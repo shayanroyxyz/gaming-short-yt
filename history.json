@@ -32,7 +32,8 @@
     "100M Sales In 48 Hours",
     "Engine Stress Test",
     "Console Launch Shock",
-    "9s Physics Burst"
+    "9s Physics Burst",
+    "Engine Stress Reality"
   ],
   "recent_scripts": [
     {
@@ -184,6 +185,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Raw burst at nine seconds. The engine spikes instantly, testing real-time inertia without cinematic cover. Meanwhile, fresh headlines confirm an unofficial PC port is making rapid progress, despite Rockstar\u2019s official PS5 and Xbox Series X|S exclusive listing. This visible stress test proves the simulation depth holds up under pressure, even while the community debates the bridge to PC. Can the hardware handle this chaos? Is the console performance pure enough to justify the platform gap? Let\u2019s debate the engine\u2019s stability in the comments. Nine seconds. After seeing that, would you?",
       "created_at": "2026-11-28T21:46:38.072898+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "Watch the physics spike at twenty seconds. This is not a trailer cut; it is raw console performance on PS5 and Xbox Series X|S. Rockstar\u2019s official launch on November 19th locked the experience to next-gen hardware, creating a distinct performance ceiling. The motion data here reveals how the engine handles sudden inertia without frame drops. While the community debates the lack of a PC port, the console build is already delivering intense, high-fidelity chaos. That visual stability is the real flex. It proves the simulation depth is real, not just marketing hype. Is this level of raw engine stability enough to justify the console-only launch, or does the missing PC option make the experience feel incomplete for your setup?",
+      "created_at": "2026-11-28T22:47:27.392706+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -373,6 +379,15 @@
       "series_number": 11,
       "video_id": "qhzZDJAR7Q0",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Engine: 20s Spike Truth? (GTA 6 Myth #12)",
+      "hook": "Engine Stress Reality",
+      "angle": "story_fact",
+      "created_at": "2026-11-28T22:47:27.392683+00:00",
+      "series_number": 12,
+      "video_id": "X5hWBCpAssw",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -408,7 +423,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@650s",
     "pcloud:[GTA6]_Clip_316.mp4@325s",
     "pcloud:[GTA6]_Clip_339.mp4@1300s",
-    "pcloud:[GTA6]_Clip_316.mp4@1690s"
+    "pcloud:[GTA6]_Clip_316.mp4@1690s",
+    "pcloud:[GTA6]_Clip_316.mp4@65s"
   ],
   "uploaded_source_windows": [
     {
@@ -706,6 +722,15 @@
       "video_id": "qhzZDJAR7Q0",
       "privacy_status": "public",
       "uploaded_at": "2026-11-28T21:47:33.855419+00:00"
+    },
+    {
+      "hash": "696475d03d40b8c69f124c33efa2a353a530f1b3a430a95b9395a4d36311d6ca",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 65.0,
+      "duration": 65.0,
+      "video_id": "X5hWBCpAssw",
+      "privacy_status": "public",
+      "uploaded_at": "2026-11-28T22:48:40.549286+00:00"
     }
   ],
   "used_source_windows": [
@@ -890,6 +915,13 @@
       "duration": 65.0,
       "hash": "3b29b8b57523306ac3ea0ea305c1f3ba09c1512c63dbf21170d6893bd2c14f5d",
       "video_id": "qhzZDJAR7Q0"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 65.0,
+      "duration": 65.0,
+      "hash": "696475d03d40b8c69f124c33efa2a353a530f1b3a430a95b9395a4d36311d6ca",
+      "video_id": "X5hWBCpAssw"
     }
   ],
   "published_source_files": [
