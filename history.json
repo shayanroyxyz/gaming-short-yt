@@ -31,7 +31,8 @@
     "Motion Spikes Reveal Truth",
     "100M Sales In 48 Hours",
     "Engine Stress Test",
-    "Console Launch Shock"
+    "Console Launch Shock",
+    "9s Physics Burst"
   ],
   "recent_scripts": [
     {
@@ -178,6 +179,11 @@
       "source": "[GTA6]_Clip_339.mp4",
       "script": "The engine just launched on PS5 and Xbox Series X|S. November 19, 2026 is the official date, and Rockstar\u2019s listing confirms console exclusivity. No PC yet. While you are watching these high-motion windows at eight and fifteen seconds, remember: the hype is real, but the platform is locked. The community is already debating if this next-gen hardware can handle the chaos without frame drops. That is the real stress test. Is the console-only launch a smart move to protect performance, or is it turning away the biggest gaming audience? After seeing that launch, would you?",
       "created_at": "2026-11-28T14:14:18.058834+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "Raw burst at nine seconds. The engine spikes instantly, testing real-time inertia without cinematic cover. Meanwhile, fresh headlines confirm an unofficial PC port is making rapid progress, despite Rockstar\u2019s official PS5 and Xbox Series X|S exclusive listing. This visible stress test proves the simulation depth holds up under pressure, even while the community debates the bridge to PC. Can the hardware handle this chaos? Is the console performance pure enough to justify the platform gap? Let\u2019s debate the engine\u2019s stability in the comments. Nine seconds. After seeing that, would you?",
+      "created_at": "2026-11-28T21:46:38.072898+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -358,6 +364,15 @@
       "series_number": 10,
       "video_id": "J6IIE5fJuVU",
       "source_key": "pcloud:[GTA6]_Clip_339.mp4"
+    },
+    {
+      "title": "9s Burst: Engine Truth vs Port Hype? (GTA 6 Myth #11)",
+      "hook": "9s Physics Burst",
+      "angle": "clip_focused",
+      "created_at": "2026-11-28T21:46:38.072878+00:00",
+      "series_number": 11,
+      "video_id": "qhzZDJAR7Q0",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -392,7 +407,8 @@
     "pcloud:[GTA6]_Clip_339.mp4@780s",
     "pcloud:[GTA6]_Clip_316.mp4@650s",
     "pcloud:[GTA6]_Clip_316.mp4@325s",
-    "pcloud:[GTA6]_Clip_339.mp4@1300s"
+    "pcloud:[GTA6]_Clip_339.mp4@1300s",
+    "pcloud:[GTA6]_Clip_316.mp4@1690s"
   ],
   "uploaded_source_windows": [
     {
@@ -681,6 +697,15 @@
       "video_id": "J6IIE5fJuVU",
       "privacy_status": "public",
       "uploaded_at": "2026-11-28T14:15:07.309537+00:00"
+    },
+    {
+      "hash": "3b29b8b57523306ac3ea0ea305c1f3ba09c1512c63dbf21170d6893bd2c14f5d",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1690.0,
+      "duration": 65.0,
+      "video_id": "qhzZDJAR7Q0",
+      "privacy_status": "public",
+      "uploaded_at": "2026-11-28T21:47:33.855419+00:00"
     }
   ],
   "used_source_windows": [
@@ -858,6 +883,13 @@
       "duration": 65.0,
       "hash": "21fcd20a511490d05120312fc3be52aeb8e7c18852ca11514396ea0376f3e668",
       "video_id": "J6IIE5fJuVU"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1690.0,
+      "duration": 65.0,
+      "hash": "3b29b8b57523306ac3ea0ea305c1f3ba09c1512c63dbf21170d6893bd2c14f5d",
+      "video_id": "qhzZDJAR7Q0"
     }
   ],
   "published_source_files": [
