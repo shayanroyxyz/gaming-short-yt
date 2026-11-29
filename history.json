@@ -36,7 +36,8 @@
     "Engine Stress Reality",
     "Two Endgame Problems",
     "14s Motion Spike",
-    "3.8B In 24 Hours"
+    "3.8B In 24 Hours",
+    "BMW at N\u00fcrburgring"
   ],
   "recent_scripts": [
     {
@@ -208,6 +209,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Three point eight billion dollars in twenty-four hours. That is the verified retail figure for GTA VI on PS5 and Xbox Series X|S. Rockstar officially called it the biggest entertainment launch in history. But is that title accurate? We compared the numbers against top-grossing movies, stadium tours, and Super Bowls. The gap is massive. While the engine handles high-motion bursts at thirty-four and fifty seconds, the financial impact is already rewriting industry records. This is not just a game release; it is a cultural event that outpaced traditional media. The hype is real, and the data confirms the scale. Can any other medium ever match this velocity? After seeing that launch, would you?",
       "created_at": "2026-11-29T10:22:55.813972+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "A real BMW raced the 24 Hours of N\u00fcrburgring so Rockstar could reverse-engineer its drifting. They needed raw telemetry, not guesses. That data now powers every tire slide you see in GTA VI. The friction model is literal race car physics. When your tires lose grip, the engine calculates it exactly like the N\u00fcrburgring did. It is a rare blend of motorsport history and open-world chaos. Does real-world telemetry make the driving feel authentic, or does it just complicate the fun? A real BMW. After seeing that, would you?",
+      "created_at": "2026-11-29T21:47:15.149543+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -433,6 +439,15 @@
       "series_number": 15,
       "video_id": "EvEKNc1HB3A",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "BMW Data Locked GTA 6 Drifting? (GTA 6 Myth #16)",
+      "hook": "BMW at N\u00fcrburgring",
+      "angle": "story_fact",
+      "created_at": "2026-11-29T21:47:15.149523+00:00",
+      "series_number": 16,
+      "video_id": "ZKiFcCQxkGA",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -472,7 +487,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@65s",
     "pcloud:[GTA6]_Clip_339.mp4@845s",
     "pcloud:[GTA6]_Clip_339.mp4@260s",
-    "pcloud:[GTA6]_Clip_316.mp4@130s"
+    "pcloud:[GTA6]_Clip_316.mp4@130s",
+    "pcloud:[GTA6]_Clip_316.mp4@780s"
   ],
   "uploaded_source_windows": [
     {
@@ -806,6 +822,15 @@
       "video_id": "EvEKNc1HB3A",
       "privacy_status": "public",
       "uploaded_at": "2026-11-29T10:24:02.555700+00:00"
+    },
+    {
+      "hash": "2d0283ccae4ec1f4190e2e3d78d6b641da14e6cc64af89d78c5b0147c5ff8caf",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 780.0,
+      "duration": 65.0,
+      "video_id": "ZKiFcCQxkGA",
+      "privacy_status": "public",
+      "uploaded_at": "2026-11-29T21:49:10.461718+00:00"
     }
   ],
   "used_source_windows": [
@@ -1018,6 +1043,13 @@
       "duration": 65.0,
       "hash": "25d72137f180f1708068730d3b3dfc620308bbc35e2cd1917c0fb6900085ee48",
       "video_id": "EvEKNc1HB3A"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 780.0,
+      "duration": 65.0,
+      "hash": "2d0283ccae4ec1f4190e2e3d78d6b641da14e6cc64af89d78c5b0147c5ff8caf",
+      "video_id": "ZKiFcCQxkGA"
     }
   ],
   "published_source_files": [
