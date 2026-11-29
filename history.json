@@ -33,7 +33,8 @@
     "Engine Stress Test",
     "Console Launch Shock",
     "9s Physics Burst",
-    "Engine Stress Reality"
+    "Engine Stress Reality",
+    "Two Endgame Problems"
   ],
   "recent_scripts": [
     {
@@ -190,6 +191,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Watch the physics spike at twenty seconds. This is not a trailer cut; it is raw console performance on PS5 and Xbox Series X|S. Rockstar\u2019s official launch on November 19th locked the experience to next-gen hardware, creating a distinct performance ceiling. The motion data here reveals how the engine handles sudden inertia without frame drops. While the community debates the lack of a PC port, the console build is already delivering intense, high-fidelity chaos. That visual stability is the real flex. It proves the simulation depth is real, not just marketing hype. Is this level of raw engine stability enough to justify the console-only launch, or does the missing PC option make the experience feel incomplete for your setup?",
       "created_at": "2026-11-28T22:47:27.392706+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_339.mp4",
+      "script": "Two main problems define the GTA 6 endgame. Fresh analysis highlights these mirrored structural flaws that impact late-game pacing. While the engine handles high-motion bursts at twenty-one and fifty-one seconds, the narrative design faces scrutiny. Rockstar launched this on PS5 and Xbox Series X|S on November 19, 2026. The console exclusivity is real, but the story structure is the debate. Players are arguing if these flaws undermine the open-world freedom. It is a critical look at the final stretch. Does the story hold up under pressure? Or does the endgame break the immersion? Let\u2019s debate the structure in the comments. Two main problems. After seeing that, would you?",
+      "created_at": "2026-11-29T01:21:53.837364+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -388,6 +394,15 @@
       "series_number": 12,
       "video_id": "X5hWBCpAssw",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Endgame: The 2 Flaws? (GTA 6 Myth #13)",
+      "hook": "Two Endgame Problems",
+      "angle": "story_fact",
+      "created_at": "2026-11-29T01:21:53.837339+00:00",
+      "series_number": 13,
+      "video_id": "XQD058ScymQ",
+      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
     }
   ],
   "used_sources": [
@@ -424,7 +439,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@325s",
     "pcloud:[GTA6]_Clip_339.mp4@1300s",
     "pcloud:[GTA6]_Clip_316.mp4@1690s",
-    "pcloud:[GTA6]_Clip_316.mp4@65s"
+    "pcloud:[GTA6]_Clip_316.mp4@65s",
+    "pcloud:[GTA6]_Clip_339.mp4@845s"
   ],
   "uploaded_source_windows": [
     {
@@ -731,6 +747,15 @@
       "video_id": "X5hWBCpAssw",
       "privacy_status": "public",
       "uploaded_at": "2026-11-28T22:48:40.549286+00:00"
+    },
+    {
+      "hash": "b07110920e14767e3fd66525df4a18646d801ac147bc7604de549d738862db4d",
+      "source": "pcloud:[GTA6]_Clip_339.mp4",
+      "start_second": 845.0,
+      "duration": 65.0,
+      "video_id": "XQD058ScymQ",
+      "privacy_status": "public",
+      "uploaded_at": "2026-11-29T01:23:23.257151+00:00"
     }
   ],
   "used_source_windows": [
@@ -922,6 +947,13 @@
       "duration": 65.0,
       "hash": "696475d03d40b8c69f124c33efa2a353a530f1b3a430a95b9395a4d36311d6ca",
       "video_id": "X5hWBCpAssw"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_339.mp4",
+      "start_second": 845.0,
+      "duration": 65.0,
+      "hash": "b07110920e14767e3fd66525df4a18646d801ac147bc7604de549d738862db4d",
+      "video_id": "XQD058ScymQ"
     }
   ],
   "published_source_files": [
