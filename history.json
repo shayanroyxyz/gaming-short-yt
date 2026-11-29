@@ -37,7 +37,8 @@
     "Two Endgame Problems",
     "14s Motion Spike",
     "3.8B In 24 Hours",
-    "BMW at N\u00fcrburgring"
+    "BMW at N\u00fcrburgring",
+    "Chaotic burst windows"
   ],
   "recent_scripts": [
     {
@@ -214,6 +215,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "A real BMW raced the 24 Hours of N\u00fcrburgring so Rockstar could reverse-engineer its drifting. They needed raw telemetry, not guesses. That data now powers every tire slide you see in GTA VI. The friction model is literal race car physics. When your tires lose grip, the engine calculates it exactly like the N\u00fcrburgring did. It is a rare blend of motorsport history and open-world chaos. Does real-world telemetry make the driving feel authentic, or does it just complicate the fun? A real BMW. After seeing that, would you?",
       "created_at": "2026-11-29T21:47:15.149543+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "Free-roam chaos spikes at four seconds. You are not in a mission; you are testing the raw collision logic of the open world. The engine handles sudden velocity shifts without breaking. At thirty-one seconds, the simulation responds instantly to impact. This is not scripted; it is real-time physics holding up under player stress. The visual stability proves the next-gen hardware can sustain this level of interactive brutality. It turns every crash into a potential exploration moment. Why do you think Rockstar prioritized this specific level of physical responsiveness? Free-roam chaos spikes at four seconds. After seeing that, would you?",
+      "created_at": "2026-11-29T23:08:27.217595+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -448,6 +454,15 @@
       "series_number": 16,
       "video_id": "ZKiFcCQxkGA",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Free-Roam: 4s Chaos Test | Myth #17? (GTA 6 Myth #17)",
+      "hook": "Chaotic burst windows",
+      "angle": "clip_focused",
+      "created_at": "2026-11-29T23:08:27.217573+00:00",
+      "series_number": 17,
+      "video_id": "o3c5uau1RDQ",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -488,7 +503,8 @@
     "pcloud:[GTA6]_Clip_339.mp4@845s",
     "pcloud:[GTA6]_Clip_339.mp4@260s",
     "pcloud:[GTA6]_Clip_316.mp4@130s",
-    "pcloud:[GTA6]_Clip_316.mp4@780s"
+    "pcloud:[GTA6]_Clip_316.mp4@780s",
+    "pcloud:[GTA6]_Clip_316.mp4@1625s"
   ],
   "uploaded_source_windows": [
     {
@@ -831,6 +847,15 @@
       "video_id": "ZKiFcCQxkGA",
       "privacy_status": "public",
       "uploaded_at": "2026-11-29T21:49:10.461718+00:00"
+    },
+    {
+      "hash": "2f183e819897cbba39f549b61fb724441c49270c262cb98cd2a8a71634b4af0c",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1625.0,
+      "duration": 65.0,
+      "video_id": "o3c5uau1RDQ",
+      "privacy_status": "public",
+      "uploaded_at": "2026-11-29T23:10:00.289000+00:00"
     }
   ],
   "used_source_windows": [
@@ -1050,6 +1075,13 @@
       "duration": 65.0,
       "hash": "2d0283ccae4ec1f4190e2e3d78d6b641da14e6cc64af89d78c5b0147c5ff8caf",
       "video_id": "ZKiFcCQxkGA"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1625.0,
+      "duration": 65.0,
+      "hash": "2f183e819897cbba39f549b61fb724441c49270c262cb98cd2a8a71634b4af0c",
+      "video_id": "o3c5uau1RDQ"
     }
   ],
   "published_source_files": [
