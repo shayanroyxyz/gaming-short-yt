@@ -35,7 +35,8 @@
     "9s Physics Burst",
     "Engine Stress Reality",
     "Two Endgame Problems",
-    "14s Motion Spike"
+    "14s Motion Spike",
+    "3.8B In 24 Hours"
   ],
   "recent_scripts": [
     {
@@ -202,6 +203,11 @@
       "source": "[GTA6]_Clip_339.mp4",
       "script": "Total physics chaos hits at fourteen seconds. This is not a trailer; it is raw console performance on PS5 and Xbox Series X|S. The engine spikes instantly, testing real-time inertia without cinematic cover. Notice how the vehicle responds immediately to the stress test at thirty-one seconds. The simulation calculates impact in milliseconds, proving the next-gen hardware holds up under pressure. While the community debates the launch, this visible stability is the real flex. It is not just graphics; it is the simulation working at full capacity. Can your reflexes keep up with this sudden burst of momentum? Would you survive this jump? After seeing that, would you?",
       "created_at": "2026-11-29T03:47:02.082419+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "Three point eight billion dollars in twenty-four hours. That is the verified retail figure for GTA VI on PS5 and Xbox Series X|S. Rockstar officially called it the biggest entertainment launch in history. But is that title accurate? We compared the numbers against top-grossing movies, stadium tours, and Super Bowls. The gap is massive. While the engine handles high-motion bursts at thirty-four and fifty seconds, the financial impact is already rewriting industry records. This is not just a game release; it is a cultural event that outpaced traditional media. The hype is real, and the data confirms the scale. Can any other medium ever match this velocity? After seeing that launch, would you?",
+      "created_at": "2026-11-29T10:22:55.813972+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -418,6 +424,15 @@
       "series_number": 14,
       "video_id": "_Kn8zKg76P0",
       "source_key": "pcloud:[GTA6]_Clip_339.mp4"
+    },
+    {
+      "title": "GTA 6 vs Movies: 3.8B Launch Truth? (GTA 6 Myth #15)",
+      "hook": "3.8B In 24 Hours",
+      "angle": "story_fact",
+      "created_at": "2026-11-29T10:22:55.813952+00:00",
+      "series_number": 15,
+      "video_id": "EvEKNc1HB3A",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -456,7 +471,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@1690s",
     "pcloud:[GTA6]_Clip_316.mp4@65s",
     "pcloud:[GTA6]_Clip_339.mp4@845s",
-    "pcloud:[GTA6]_Clip_339.mp4@260s"
+    "pcloud:[GTA6]_Clip_339.mp4@260s",
+    "pcloud:[GTA6]_Clip_316.mp4@130s"
   ],
   "uploaded_source_windows": [
     {
@@ -781,6 +797,15 @@
       "video_id": "_Kn8zKg76P0",
       "privacy_status": "public",
       "uploaded_at": "2026-11-29T03:48:11.463721+00:00"
+    },
+    {
+      "hash": "25d72137f180f1708068730d3b3dfc620308bbc35e2cd1917c0fb6900085ee48",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 130.0,
+      "duration": 65.0,
+      "video_id": "EvEKNc1HB3A",
+      "privacy_status": "public",
+      "uploaded_at": "2026-11-29T10:24:02.555700+00:00"
     }
   ],
   "used_source_windows": [
@@ -986,6 +1011,13 @@
       "duration": 65.0,
       "hash": "c161a967ccae86d00f00811bbd3f450063dbe904227e018bea55a1e76fb15f70",
       "video_id": "_Kn8zKg76P0"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 130.0,
+      "duration": 65.0,
+      "hash": "25d72137f180f1708068730d3b3dfc620308bbc35e2cd1917c0fb6900085ee48",
+      "video_id": "EvEKNc1HB3A"
     }
   ],
   "published_source_files": [
