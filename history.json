@@ -34,7 +34,8 @@
     "Console Launch Shock",
     "9s Physics Burst",
     "Engine Stress Reality",
-    "Two Endgame Problems"
+    "Two Endgame Problems",
+    "14s Motion Spike"
   ],
   "recent_scripts": [
     {
@@ -196,6 +197,11 @@
       "source": "[GTA6]_Clip_339.mp4",
       "script": "Two main problems define the GTA 6 endgame. Fresh analysis highlights these mirrored structural flaws that impact late-game pacing. While the engine handles high-motion bursts at twenty-one and fifty-one seconds, the narrative design faces scrutiny. Rockstar launched this on PS5 and Xbox Series X|S on November 19, 2026. The console exclusivity is real, but the story structure is the debate. Players are arguing if these flaws undermine the open-world freedom. It is a critical look at the final stretch. Does the story hold up under pressure? Or does the endgame break the immersion? Let\u2019s debate the structure in the comments. Two main problems. After seeing that, would you?",
       "created_at": "2026-11-29T01:21:53.837364+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_339.mp4",
+      "script": "Total physics chaos hits at fourteen seconds. This is not a trailer; it is raw console performance on PS5 and Xbox Series X|S. The engine spikes instantly, testing real-time inertia without cinematic cover. Notice how the vehicle responds immediately to the stress test at thirty-one seconds. The simulation calculates impact in milliseconds, proving the next-gen hardware holds up under pressure. While the community debates the launch, this visible stability is the real flex. It is not just graphics; it is the simulation working at full capacity. Can your reflexes keep up with this sudden burst of momentum? Would you survive this jump? After seeing that, would you?",
+      "created_at": "2026-11-29T03:47:02.082419+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -403,6 +409,15 @@
       "series_number": 13,
       "video_id": "XQD058ScymQ",
       "source_key": "pcloud:[GTA6]_Clip_339.mp4"
+    },
+    {
+      "title": "14s Spike: Real Physics Or Fake? (GTA 6 Myth #14)",
+      "hook": "14s Motion Spike",
+      "angle": "clip_focused",
+      "created_at": "2026-11-29T03:47:02.082401+00:00",
+      "series_number": 14,
+      "video_id": "_Kn8zKg76P0",
+      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
     }
   ],
   "used_sources": [
@@ -440,7 +455,8 @@
     "pcloud:[GTA6]_Clip_339.mp4@1300s",
     "pcloud:[GTA6]_Clip_316.mp4@1690s",
     "pcloud:[GTA6]_Clip_316.mp4@65s",
-    "pcloud:[GTA6]_Clip_339.mp4@845s"
+    "pcloud:[GTA6]_Clip_339.mp4@845s",
+    "pcloud:[GTA6]_Clip_339.mp4@260s"
   ],
   "uploaded_source_windows": [
     {
@@ -756,6 +772,15 @@
       "video_id": "XQD058ScymQ",
       "privacy_status": "public",
       "uploaded_at": "2026-11-29T01:23:23.257151+00:00"
+    },
+    {
+      "hash": "c161a967ccae86d00f00811bbd3f450063dbe904227e018bea55a1e76fb15f70",
+      "source": "pcloud:[GTA6]_Clip_339.mp4",
+      "start_second": 260.0,
+      "duration": 65.0,
+      "video_id": "_Kn8zKg76P0",
+      "privacy_status": "public",
+      "uploaded_at": "2026-11-29T03:48:11.463721+00:00"
     }
   ],
   "used_source_windows": [
@@ -954,6 +979,13 @@
       "duration": 65.0,
       "hash": "b07110920e14767e3fd66525df4a18646d801ac147bc7604de549d738862db4d",
       "video_id": "XQD058ScymQ"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_339.mp4",
+      "start_second": 260.0,
+      "duration": 65.0,
+      "hash": "c161a967ccae86d00f00811bbd3f450063dbe904227e018bea55a1e76fb15f70",
+      "video_id": "_Kn8zKg76P0"
     }
   ],
   "published_source_files": [
