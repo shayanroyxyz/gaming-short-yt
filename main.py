@@ -654,7 +654,7 @@ GAMING_TOPIC_ANGLES = [
     "NPC daily routines and schedules", "vehicle damage and deformation realism",
     "hidden map Easter eggs", "speedrun glitches and unintended shortcuts",
     "weather and lighting physics", "heist planning and escape mechanics",
-    "projectile and weapon physics", "map scale and traversal comparisons",
+    "vehicle suspension and collision physics", "map scale and traversal comparisons",
     "classic game callbacks and references", "stunt physics and landing outcomes",
     "wildlife behavior and ecosystem AI", "radio stations and environmental sound design",
     "wanted-level escalation and search logic", "traffic AI and road behavior",
