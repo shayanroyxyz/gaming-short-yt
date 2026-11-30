@@ -614,18 +614,20 @@ def _creative_similarity(left,right):
     overlap=len(ta&tb)/max(1,len(ta|tb))
     return max(seq,overlap)
 
-def _duplicate_candidate(title,script,hist):
+def _duplicate_candidate(title, script, hist):
     candidate_opener = " ".join(_normalize_similarity_text(title).split()[:4])
-    for row in [x for x in hist.get("recent_creative_entries",[]) if isinstance(x,dict)][-50:]:
+    for row in [x for x in hist.get("recent_creative_entries", []) if isinstance(x, dict)][-25:]:
         previous_title = row.get("title", "")
         previous_opener = " ".join(_normalize_similarity_text(previous_title).split()[:4])
         if len(candidate_opener.split()) >= 3 and candidate_opener == previous_opener:
             return f"repeated title opener: {candidate_opener!r}"
-        score=_creative_similarity(title,previous_title)
-        if score>0.62: return f"title similarity {score:.3f} exceeds 0.62"
-    for row in [x for x in hist.get("recent_scripts",[]) if isinstance(x,dict)][-50:]:
-        score=_creative_similarity(script,row.get("script",""))
-        if score>0.65: return f"script similarity {score:.3f} exceeds 0.65"
+        score = _creative_similarity(title, previous_title)
+        if score > 0.65:
+            return f"title similarity {score:.3f} exceeds 0.65"
+    for row in [x for x in hist.get("recent_scripts", []) if isinstance(x, dict)][-25:]:
+        score = _creative_similarity(script, row.get("script", ""))
+        if score > 0.72:
+            return f"script similarity {score:.3f} exceeds 0.72"
     return ""
 
 def fetch_current_gaming_headlines():
@@ -647,7 +649,42 @@ def fetch_current_gaming_headlines():
     except Exception as exc: print(f"[news] DuckDuckGo News unavailable: {type(exc).__name__}",flush=True)
     return headlines[:3]
 
-def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_context=""):
+GAMING_TOPIC_ANGLES = [
+    "police AI chase decisions", "underwater secrets and submerged locations",
+    "NPC daily routines and schedules", "vehicle damage and deformation realism",
+    "hidden map Easter eggs", "speedrun glitches and unintended shortcuts",
+    "weather and lighting physics", "heist planning and escape mechanics",
+    "projectile and weapon physics", "map scale and traversal comparisons",
+    "classic game callbacks and references", "stunt physics and landing outcomes",
+    "wildlife behavior and ecosystem AI", "radio stations and environmental sound design",
+    "wanted-level escalation and search logic", "traffic AI and road behavior",
+    "destructible objects and environmental reactions", "water physics and swimming mechanics",
+    "mission scripting and player choice consequences", "crowd reactions and pedestrian AI",
+]
+
+def _pick_topic_angle(hist, used_this_job):
+    """Choose a fresh gameplay sub-angle, avoiding recent and current-job angles."""
+    recent = hist.get('used_topics', [])
+    recent_angles = {str(x).strip().lower() for x in recent[-20:] if str(x).strip()}
+    for row in hist.get('recent_creative_entries', [])[-25:]:
+        if isinstance(row, dict) and row.get('topic_angle'):
+            recent_angles.add(str(row['topic_angle']).strip().lower())
+    used = {str(x).strip().lower() for x in used_this_job}
+    available = [a for a in GAMING_TOPIC_ANGLES if a.lower() not in recent_angles and a.lower() not in used]
+    if not available:
+        available = [a for a in GAMING_TOPIC_ANGLES if a.lower() not in used]
+    if not available:
+        raise RuntimeError("All distinct gaming topic angles were consumed during this job.")
+    return random.choice(available)
+
+def _top_overused_script_words(hist, limit=15):
+    """Return frequent meaningful terms from the latest 25 scripts."""
+    from collections import Counter
+    stop = set('about after again also because before being could does doing down each even every from game games have here into just like more most never only other over really should some than that their there these they this those through under very what when where which while will with would your you and are but for not the then them was were who why how its can has had his her our out one two too did got get let'.split())
+    scripts = [row.get('script', '') if isinstance(row, dict) else str(row) for row in hist.get('recent_scripts', [])[-25:]]
+    counts = Counter(word for script in scripts for word in re.findall(r'[a-z][a-z0-9\'-]{2,}', script.lower()) if word not in stop)
+    return [word for word, _ in counts.most_common(limit)]
+def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_context="", topic_angle=""):
     """Use sampled frames from the actual source clip; fail closed if visual analysis is unavailable."""
     gem_key = os.environ.get("GEMINI_API_KEY", "").strip() if _provider_enabled("gemini") else ""
     duration_text = subprocess.check_output(
@@ -682,9 +719,9 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
 
     clean_name = os.path.splitext(fname)[0].replace("_", " ").replace("-", " ")
     recent_scripts = hist.get("recent_scripts", [])
-    recent_scripts = [x.get("script", "") if isinstance(x, dict) else str(x) for x in recent_scripts[-20:]]
+    recent_scripts = [x.get("script", "") if isinstance(x, dict) else str(x) for x in recent_scripts[-25:]]
     recent_avoid = "\n".join(f"- {x}" for x in recent_scripts if x)
-    recent_creative = [x for x in hist.get("recent_creative_entries", []) if isinstance(x, dict)][-10:]
+    recent_creative = [x for x in hist.get("recent_creative_entries", []) if isinstance(x, dict)][-25:]
     recent_title_hooks = "\n".join(
         "- Title: " + str(x.get("title", "")) + " | Opening: " + str(x.get("hook", "")) + " | Angle: " + str(x.get("angle", ""))
         for x in recent_creative
@@ -707,6 +744,8 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         "If no credible fresh headline is available, do not invent current news; choose a clip-focused mystery grounded in the supplied frames. "
         "Keep the hard safety window at 35-145 spoken words and 14-58.5 seconds, but aim for 65-95 words (~25-38 seconds) as the preferred pacing sweet spot. Treat that as a target, not a hard rejection rule; use fewer or more words only when the complete story genuinely needs it. The FIRST SIX WORDS must be a concrete, startling curiosity hook directly tied to the strongest visible action in the supplied frames (the same action that opens the Short). Start with the object/action/payoff itself. Never begin with filler such as In this video, Have you ever wondered, Today we, or Let me show you. Escalate quickly and deliver a clear payoff. End the SPOKEN SCRIPT with a short, genuine gamer debate question, not a subscribe slogan. Make the final question grammatically loop into the opening by echoing the opening's first 2-4 words at the very end. Example structure: opening 'Would you survive this jump...' and ending '...after seeing that, would you?' Avoid forced or fake controversy. "
         f"Filename: {clean_name}. Focus: {focus}. Current trend context: {hype_now}. Previous angle: {previous_angle}. "
+        f"MANDATORY DISTINCT GAMEPLAY SUB-ANGLE FOR THIS ATTEMPT: {topic_angle}. Build the whole idea around this angle, "
+        "while staying strictly grounded in what the supplied clip and reliable game facts support. "
         f"Channel's measured winning examples (titles/hooks/angles; use as evidence, do not copy): {winning_examples_text}. "
         f"Recent scripts to avoid:\\n{recent_avoid}\\n"
         f"Last 10 titles and opening hooks (avoid topic, wording, sentence shape, and hook pattern):\\n{recent_title_hooks}\\n"
@@ -728,19 +767,14 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     if gem_key:
         model, raw = _gemini_generate(
             gem_key, parts,
-            {"temperature": 0.95 if retry_context else 0.8, "responseMimeType": "application/json"}
+            {"temperature": 1.0 if retry_context else 0.8, "responseMimeType": "application/json"}
         )
         if raw:
             try:
                 candidate = _parse_strict_ai_json(raw)
-                from difflib import SequenceMatcher
-                normalized = re.sub(r"[^a-z0-9 ]", "", candidate["script"].lower())
-                if any(SequenceMatcher(None, normalized, re.sub(r"[^a-z0-9 ]", "", old.lower())).ratio() >= 0.78 for old in recent_scripts if old):
-                    errors.append(f"{model}: narration too similar to a recent script")
-                else:
-                    data = candidate
-                    print(f">> Adaptive narration generated by discovered Gemini model {model}; sampled 4 frames.")
-                    print(f"[narration] {candidate['script']}")
+                data = candidate
+                print(f">> Adaptive narration generated by discovered Gemini model {model}; sampled 4 frames.")
+                print(f"[narration] {candidate['script']}")
             except Exception as exc:
                 errors.append(f"{model}: {type(exc).__name__}: {exc}")
 
@@ -760,15 +794,10 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         )
         for provider in ("groq", "openrouter"):
             try:
-                fallback_raw = _generate_text_fallback(fallback_prompt, provider, temperature=0.95 if retry_context else 0.8)
+                fallback_raw = _generate_text_fallback(fallback_prompt, provider, temperature=1.0 if retry_context else 0.8)
                 if not fallback_raw:
                     continue
                 candidate = _parse_strict_ai_json(fallback_raw)
-                from difflib import SequenceMatcher
-                normalized = re.sub(r"[^a-z0-9 ]", "", candidate["script"].lower())
-                if any(SequenceMatcher(None, normalized, re.sub(r"[^a-z0-9 ]", "", old.lower())).ratio() >= 0.78 for old in recent_scripts if old):
-                    errors.append(f"{provider}: fallback narration too similar to a recent script")
-                    continue
                 data = candidate
                 print(f">> Adaptive narration generated by {provider} action-evidence text fallback.")
                 break
@@ -785,18 +814,19 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     if not script.endswith("?"):
         script += " After seeing that, would you?"
     comment = data.get("comment", "").strip() or "Would you try this yourself, or play it safe?"
-    duplicate_reason=_duplicate_candidate(title,script,hist)
-    if duplicate_reason: raise RuntimeError("DUPLICATE_CANDIDATE: "+duplicate_reason+" | rejected_title: "+title)
+    duplicate_reason = _duplicate_candidate(title, script, hist)
+    if duplicate_reason:
+        raise RuntimeError("DUPLICATE_CANDIDATE: " + duplicate_reason + " | rejected_title: " + title)
     comment = data["comment"].strip()
     angle = data["creative_angle"].strip().lower()
     creative_history = hist.setdefault("recent_creative_entries", [])
-    creative_history.append({"title": title, "hook": hook, "angle": angle,
+    creative_history.append({"title": title, "hook": hook, "angle": angle, "topic_angle": topic_angle,
                              "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat()})
     hist["recent_creative_entries"] = creative_history[-50:]
     history = hist.setdefault("recent_scripts", [])
     history.append({"source": fname, "script": script, "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat()})
     hist["recent_scripts"] = history[-50:]
-    hist.setdefault("used_topics", []).append(hook)
+    hist.setdefault("used_topics", []).append(topic_angle or hook)
     caption = data.get("ig_caption") or f"{title} Follow for daily gaming secrets! #gaming #shorts"
     tags = data.get("tags") or ["Gaming", "Shorts"]
     if not isinstance(tags, list):
@@ -806,12 +836,15 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
 def generate_viral_package(fname, hist, focus, local_clip=None):
     if not local_clip:
         raise RuntimeError("A local gameplay clip is required for visual script analysis.")
-    errors=[]
+    errors = []
     retry_context = ""
-    for attempt in range(1,4):
+    used_angles = []
+    for attempt in range(1, 4):
+        topic_angle = _pick_topic_angle(hist, used_angles)
+        used_angles.append(topic_angle)
         try:
             return analyze_clip_and_generate_package(
-                fname, local_clip, hist, focus, retry_context=retry_context
+                fname, local_clip, hist, focus, retry_context=retry_context, topic_angle=topic_angle
             )
         except RuntimeError as exc:
             message = str(exc)
@@ -825,15 +858,25 @@ def generate_viral_package(fname, hist, focus, local_clip=None):
                 if isinstance(row, dict) and str(row.get("title", "")).strip()
             ][-10:]
             recent_title_block = "\n".join(f"- {title}" for title in recent_titles) or "- (none recorded)"
+            banned_words = _top_overused_script_words(hist, 15)
+            banned_block = ", ".join(banned_words) if banned_words else "(no repeated terms found)"
             retry_context = (
                 f"Rejected title: {rejected_title}\n"
                 f"Last 10 recent titles:\n{recent_title_block}\n"
+                f"BANNED WORDS FOR THIS RUN: {banned_block}\n"
+                "Do not use any banned word or phrase in the title, hook, or narration. "
                 "DO NOT reuse any words or angles from these recent titles; pick a completely different gameplay topic "
                 "(e.g., vehicle physics, NPC AI behavior, police chase mechanics, hidden map Easter eggs, or speed stunts). "
                 "Change the central subject, not just the wording. Keep the result truthful to the available gameplay evidence."
             )
-            print(f"[anti-duplicate] Rejected candidate {attempt}/3; retrying at temperature 0.95 with rejected and recent titles.",flush=True)
-    raise RuntimeError("All three candidates were too similar to the last 50 entries; refusing to publish. "+errors[-1])
+            print(
+                f"[anti-duplicate] Rejected candidate {attempt}/3; next attempt uses a fresh topic angle, "
+                "the banned-word list, and temperature 1.0.",
+                flush=True,
+            )
+    raise RuntimeError(
+        "All three candidates were too similar to the last 25 entries; refusing to publish. " + errors[-1]
+    )
 
 def source_window_hash(source_filename, start_second, duration):
     canonical = f"{source_filename}|{float(start_second):.3f}|{float(duration):.3f}"

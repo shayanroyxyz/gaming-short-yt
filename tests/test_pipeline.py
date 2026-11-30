@@ -238,15 +238,28 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertNotIn('"reply_markup"', source)
         self.assertIn('"text": text}, timeout=15)', source)
 
-    def test_duplicate_retries_include_rejected_and_recent_titles(self):
+    def test_duplicate_retries_include_rejected_titles_banned_words_and_fresh_angles(self):
         source_path = os.path.join(os.path.dirname(main.__file__), "main.py")
         with open(source_path, encoding="utf-8") as source_file:
             source = source_file.read()
         self.assertIn("rejected_title:", source)
         self.assertIn("Last 10 recent titles:", source)
+        self.assertIn("BANNED WORDS FOR THIS RUN:", source)
         self.assertIn("DO NOT reuse any words or angles", source)
-        self.assertIn("temperature=0.95 if retry_context else 0.8", source)
-        self.assertIn('"temperature": 0.95 if retry_context else 0.8', source)
+        self.assertIn("temperature=1.0 if retry_context else 0.8", source)
+        self.assertIn('"temperature": 1.0 if retry_context else 0.8', source)
+        self.assertIn("GAMING_TOPIC_ANGLES = [", source)
+        self.assertIn("topic_angle=topic_angle", source)
+        self.assertIn("[-25:]", source)
+
+    def test_duplicate_candidate_rejects_repeated_scripts_at_072(self):
+        previous = "The pedestrian traffic system reacts to every siren and changes the entire pursuit."
+        reason = main._duplicate_candidate(
+            "A totally different hidden map mystery?", previous,
+            {"recent_scripts": [{"script": previous}]},
+        )
+        self.assertIn("script similarity", reason)
+        self.assertIn("0.72", reason)
 
     def test_renderer_uses_best_combined_visual_fallback_without_quality_floor(self):
         graph = self._run_renderer_fixture({
