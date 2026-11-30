@@ -502,7 +502,12 @@ def stream_unique_action_clips(hist, focus):
     )
     return fname, local_clip, source_hash, start_second, window_seconds, source_key
 
-TELEMETRY_COPY_RE = re.compile(r"\b\d+s\b|spike|burst|telemetry|motion\s+data|stress\s+test|frame", re.IGNORECASE)
+TELEMETRY_COPY_RE = re.compile(
+    r"\b\d+\s*[- ]?(?:s|secs?|seconds?)\b|\bspik(?:e|es|ed|ing)\b|"
+    r"\bburst(?:s|ed|ing)?\b|\btelemetry\b|\bmotion\s+data\b|"
+    r"\bstress\s+tests?\b|\bframes?\b|\btimestamps?\b|\btimecodes?\b",
+    re.IGNORECASE,
+)
 
 def _validate_public_copy(title, narration):
     for field, value in (("title", title), ("narration", narration)):

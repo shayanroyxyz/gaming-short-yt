@@ -225,7 +225,7 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertIn("Never label GTA 5 footage as GTA 6", source)
 
     def test_telemetry_language_is_rejected_from_titles_and_narration(self):
-        for bad in ("14s Spike", "9s Burst", "raw telemetry", "motion data", "stress test", "frame"):
+        for bad in ("14s Spike", "14 seconds", "14 s", "9s Burst", "spiking at thirteen seconds", "raw telemetry", "motion data", "stress test", "frame", "frame drops"):
             with self.assertRaises(ValueError):
                 main._validate_public_copy(bad, "A clean narration with a real question?")
             with self.assertRaises(ValueError):
