@@ -502,6 +502,27 @@ def stream_unique_action_clips(hist, focus):
     )
     return fname, local_clip, source_hash, start_second, window_seconds, source_key
 
+TELEMETRY_COPY_RE = re.compile(r"\b\d+s\b|spike|burst|telemetry|motion\s+data|stress\s+test|frame", re.IGNORECASE)
+
+def _validate_public_copy(title, narration):
+    for field, value in (("title", title), ("narration", narration)):
+        match = TELEMETRY_COPY_RE.search(str(value or ""))
+        if match: raise ValueError(f"{field} contains disallowed production wording: {match.group(0)!r}")
+
+def _detect_game_from_source(fname, folder=""):
+    source = f"{folder} {fname}".lower().replace("_", " ").replace("-", " ")
+    if re.search(r"\b(?:gta\s*5|gtav|grand theft auto v)\b", source): return "GTA 5"
+    if re.search(r"\b(?:gta\s*6|gtavi|grand theft auto vi)\b", source): return "GTA 6"
+    if re.search(r"\bminecraft\b", source): return "Minecraft"
+    if re.search(r"\b(?:beamng|beamng\s*drive)\b", source): return "BeamNG"
+    return "Gaming"
+
+def _resolve_visual_game(value, fallback):
+    normalized = re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
+    aliases = {"gta5": "GTA 5", "gtav": "GTA 5", "grandtheftautov": "GTA 5", "gta6": "GTA 6", "gtavi": "GTA 6", "grandtheftautovi": "GTA 6", "minecraft": "Minecraft", "beamng": "BeamNG", "beamngdrive": "BeamNG"}
+    return aliases.get(normalized, fallback)
+
+
 def _parse_strict_ai_json(raw):
     cleaned = re.sub(r"^\s*\x60{3}(?:json)?\s*|\s*\x60{3}\s*$", "", str(raw).strip(), flags=re.IGNORECASE)
     data = json.loads(cleaned)
@@ -524,6 +545,7 @@ def _parse_strict_ai_json(raw):
     angle = str(data["creative_angle"]).strip().lower()
     if angle not in ("story_fact", "clip_focused"):
         raise ValueError("creative_angle must be story_fact or clip_focused")
+    _validate_public_copy(data["title"], data["script"])
     data["title"] = _repair_title(data["title"], "Gaming")
     title = data["title"].strip()
     generic_title = re.compile(
@@ -717,6 +739,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
             raise RuntimeError(f"Could not extract gameplay evidence frame {index}.")
         frame_paths.append(frame_path)
 
+    source_game = _detect_game_from_source(fname)
     clean_name = os.path.splitext(fname)[0].replace("_", " ").replace("-", " ")
     recent_scripts = hist.get("recent_scripts", [])
     recent_scripts = [x.get("script", "") if isinstance(x, dict) else str(x) for x in recent_scripts[-25:]]
@@ -733,7 +756,8 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     current_headlines=fetch_current_gaming_headlines()
     headline_context=json.dumps(current_headlines,ensure_ascii=False)
     prompt = (
-        "Adaptive US gaming Shorts creator: inspect all four gameplay frames in timestamp order and filename context first. "
+        "You are a real gaming creator reacting on mic, not a marketing narrator. Inspect the supplied gameplay images and source label. "
+        "Identify the actual game from clear visual evidence such as HUD, logos, menus, and world design. If images clearly show a different game than the filename, trust the visible game and return it as actual_game. Never label GTA 5 footage as GTA 6. If uncertain, return Gaming. "
         "Choose creative_angle exactly story_fact or clip_focused. For energetic free-roam, chases, stunts, and crashes, "
         "choose story_fact: let the action hold attention while narration tells an accurate gaming story, developer detail, "
         "or surprising fact; narration need not describe driving. For a specific experiment, object, NPC behavior, glitch, "
@@ -742,8 +766,12 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         "FACT CHECK: GTA VI launched on PS5 and Xbox Series X|S on November 19, 2026. Rockstar's official listing currently names those consoles only; no official PC release date is announced. Never say GTA VI has not launched on console, and never invent a deleted PC port, leak, cancellation, or release date. "
         f"Fresh DuckDuckGo gaming headlines (use only when directly relevant and clearly attributed; do not infer beyond the source): {headline_context}. "
         "If no credible fresh headline is available, do not invent current news; choose a clip-focused mystery grounded in the supplied frames. "
-        "Keep the hard safety window at 35-145 spoken words and 14-58.5 seconds, but aim for 65-95 words (~25-38 seconds) as the preferred pacing sweet spot. Treat that as a target, not a hard rejection rule; use fewer or more words only when the complete story genuinely needs it. The FIRST SIX WORDS must be a concrete, startling curiosity hook directly tied to the strongest visible action in the supplied frames (the same action that opens the Short). Start with the object/action/payoff itself. Never begin with filler such as In this video, Have you ever wondered, Today we, or Let me show you. Escalate quickly and deliver a clear payoff. End the SPOKEN SCRIPT with a short, genuine gamer debate question, not a subscribe slogan. Make the final question grammatically loop into the opening by echoing the opening's first 2-4 words at the very end. Example structure: opening 'Would you survive this jump...' and ending '...after seeing that, would you?' Avoid forced or fake controversy. "
-        f"Filename: {clean_name}. Focus: {focus}. Current trend context: {hype_now}. Previous angle: {previous_angle}. "
+        "Write like a real player talking over their own gameplay: short, punchy spoken sentences, natural reactions, contractions, and specific observations. "
+        "No corporate narration or hype-copy filler. Avoid phrases like proves why next-gen hardware matters, delve, or testament. "
+        "Never read out timecodes, durations, measurement values, analysis labels, or production notes. "
+        "Keep narration between 35 and 145 words; aim for 65-95 words when the story supports it. Open with the visible action, explain it plainly, and end with one genuine gamer debate question. "
+        "Do not invent developer explanations, physics systems, leaks, or details not supported by the images or reliable facts. "
+        f"Filename: {clean_name}. Filename-based game candidate: {source_game}. Focus: {focus}. Current trend context: {hype_now}. Previous angle: {previous_angle}. "
         f"MANDATORY DISTINCT GAMEPLAY SUB-ANGLE FOR THIS ATTEMPT: {topic_angle}. Build the whole idea around this angle, "
         "while staying strictly grounded in what the supplied clip and reliable game facts support. "
         f"Channel's measured winning examples (titles/hooks/angles; use as evidence, do not copy): {winning_examples_text}. "
@@ -751,14 +779,14 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         f"Last 10 titles and opening hooks (avoid topic, wording, sentence shape, and hook pattern):\\n{recent_title_hooks}\\n"
         "Never repeat the same topic angle or hook pattern twice in a row. Do not reuse the same first 3-5 title words or a stock opener such as 'GTA 6 Motion Data' across consecutive uploads; lead with a fresh, specific curiosity hook. Vary openings: mystery, challenge, "
         "counterintuitive fact, surprising claim, or a specific visual question. "
-        "Return ONLY JSON keys creative_angle, hook, script, title, comment, ig_caption, tags. "
+        "Return ONLY JSON keys actual_game, creative_angle, hook, script, title, comment, ig_caption, tags. actual_game must be GTA 5, GTA 6, Minecraft, BeamNG, or Gaming based on visible evidence. 
         "hook: 3-5 punchy words for the first-frame badge. title: under 70 characters, truthful, high-curiosity, "
         "grounded in the game/frames; avoid generic titles and unsupported secrets. "
         "comment: one short natural gamer debate question tied to this video; invite a real opinion, not spam. The spoken script must end on its debate question, never a subscribe slogan. "
         "ig_caption short; tags array. No markdown fences."
     )
     if retry_context:
-        prompt += "\n\nANTI-DUPLICATE RETRY (temperature 0.95): " + retry_context
+        prompt += "\n\nANTI-DUPLICATE RETRY: " + retry_context
     parts = [{"text": prompt}]
     for path in frame_paths:
         with open(path, "rb") as image_file:
@@ -782,15 +810,13 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         # Gemini has exhausted every discovered Flash/Pro model and its retries.
         # Now try every active Groq model with three attempts each, using measured
         # action timestamps as evidence; never fabricate unseen events.
-        action_windows = _render_engine._score_motion_windows(local_clip, duration, 3.5)[:5]
-        action_evidence = ", ".join(f"{stamp:.1f}s" for stamp in action_windows)
         fallback_prompt = (
-            prompt + "\nGemini visual generation failed after model discovery and retries. "
-            f"Measured high-motion gameplay windows occur at source timestamps: {action_evidence}. "
-            "You are text-only: do not invent what happens in those windows or describe unseen objects, rooms, characters, or events. "
-            "Use only the supplied filename, focus, reliable game facts, and timestamp evidence. "
+            prompt + "\\nGemini visual generation failed after model discovery and retries. "
+            "You are text-only: do not claim to see or describe unobserved gameplay events. "
+            "Use only the source filename, focus, and reliable game facts. Treat the clip as energetic gameplay, "
+            "but do not mention source positions, durations, measurements, or analysis output. "
             "If a specific truthful action beat cannot be stated, do not return generic filler. "
-            "Return the same strict JSON schema; keep the hard narration limits at 35-145 spoken words (14-58.5 seconds), aiming for 65-95 words (~25-38 seconds) as the preferred sweet spot."
+            "Return the same strict JSON schema; keep narration natural, concise, and grounded."
         )
         for provider in ("groq", "openrouter"):
             try:
@@ -807,10 +833,12 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     if data is None:
         raise RuntimeError("All Gemini and Groq/OpenRouter attempts failed; refusing to publish generic offline narration. " + "; ".join(errors[-8:]))
     data["title"] = _repair_title(data.get("title", ""), "Gaming")
-    title = _repair_title(data["title"], "Gaming")
+    actual_game = _resolve_visual_game(data.get("actual_game"), source_game)
+    title = _repair_title(data["title"], actual_game)
     hook = data["hook"].replace("'", "").replace('"', "").strip()
     script = data["script"].strip()
-    script=script.rstrip()
+    script = script.rstrip()
+    _validate_public_copy(title, script)
     if not script.endswith("?"):
         script += " After seeing that, would you?"
     comment = data.get("comment", "").strip() or "Would you try this yourself, or play it safe?"
@@ -820,7 +848,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     comment = data["comment"].strip()
     angle = data["creative_angle"].strip().lower()
     creative_history = hist.setdefault("recent_creative_entries", [])
-    creative_history.append({"title": title, "hook": hook, "angle": angle, "topic_angle": topic_angle,
+    creative_history.append({"title": title, "hook": hook, "angle": angle, "topic_angle": topic_angle, "game": actual_game,
                              "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat()})
     hist["recent_creative_entries"] = creative_history[-50:]
     history = hist.setdefault("recent_scripts", [])
@@ -1112,12 +1140,13 @@ if __name__ == "__main__":
         title, top_hook, script, first_comment, ig_caption, tags, creative_angle = generate_viral_package(fname, hist, focus, local_clip)
         # Reserve an episode number; increment only after YouTube confirms publication.
         series_number = max(1, int(cfg.get("series_counter", 1) or 1))
-        focus_label = str(focus or "auto").strip()
-        if focus_label.lower() in ("", "auto"):
-            series_label = "Gaming Myth"
-        else:
-            series_label = re.sub(r"\s+", " ", focus_label.upper().replace("GTA6", "GTA 6").replace("GTA5", "GTA 5")).title().replace("Gta 6", "GTA 6").replace("Gta 5", "GTA 5") + " Myth"
+        actual_game = _resolve_visual_game(
+            hist.get("recent_creative_entries", [])[-1].get("game") if hist.get("recent_creative_entries") else "",
+            _detect_game_from_source(fname),
+        )
+        series_label = f"{actual_game} Myth" if actual_game in ("GTA 5", "GTA 6", "Minecraft", "BeamNG") else "Gaming Myth"
         title = _format_series_title(title, series_label, series_number)
+        _validate_public_copy(title, script)
         top_hook = re.sub(r"\s+", " ", str(top_hook or "")).strip()[:80]
         if hist.get("recent_creative_entries"):
             hist["recent_creative_entries"][-1]["title"] = title
