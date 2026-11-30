@@ -32,7 +32,13 @@ jobs:
           python-version: "3.11"
       - name: Install project dependencies
         run: python -m pip install -q -r requirements.txt
+      - name: Install pytest
+        run: python -m pip install -q pytest
       - name: Compile Python modules
         run: python -m py_compile main.py render_engine.py loader.py
+      - name: Verify requested main.py syntax
+        run: python -m py_compile main.py
+      - name: Run requested pytest suite
+        run: pytest tests/test_pipeline.py -v
       - name: Run pipeline regression tests
         run: python -m unittest discover -s tests -v
