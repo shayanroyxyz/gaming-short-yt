@@ -517,6 +517,14 @@ def _detect_game_from_source(fname, folder=""):
     if re.search(r"\b(?:beamng|beamng\s*drive)\b", source): return "BeamNG"
     return "Gaming"
 
+def _validate_game_consistency(title, narration, game):
+    text = f"{title} {narration}"
+    if game == "GTA 5" and re.search(r"\b(?:gta\s*6|gtavi|grand theft auto vi)\b", text, re.IGNORECASE):
+        raise ValueError("GTA 6 references are not allowed in copy for a GTA 5 clip.")
+    if game == "GTA 6" and re.search(r"\b(?:gta\s*5|gtav|grand theft auto v)\b", text, re.IGNORECASE):
+        raise ValueError("GTA 5 references are not allowed in copy for a GTA 6 clip.")
+
+
 def _resolve_visual_game(value, fallback):
     normalized = re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
     aliases = {"gta5": "GTA 5", "gtav": "GTA 5", "grandtheftautov": "GTA 5", "gta6": "GTA 6", "gtavi": "GTA 6", "grandtheftautovi": "GTA 6", "minecraft": "Minecraft", "beamng": "BeamNG", "beamngdrive": "BeamNG"}
@@ -839,6 +847,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     script = data["script"].strip()
     script = script.rstrip()
     _validate_public_copy(title, script)
+    _validate_game_consistency(title, script, actual_game)
     if not script.endswith("?"):
         script += " After seeing that, would you?"
     comment = data.get("comment", "").strip() or "Would you try this yourself, or play it safe?"

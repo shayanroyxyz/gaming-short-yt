@@ -212,12 +212,33 @@ class PipelineRegressionTests(unittest.TestCase):
         )
         self.assertIn("repeated title opener", reason)
 
-    def test_ai_prompt_targets_65_to_95_words_but_keeps_flexible_limits(self):
+    def test_human_creator_prompt_replaces_telemetry_and_corporate_voice(self):
         with open(os.path.join(os.path.dirname(main.__file__), "main.py"), encoding="utf-8") as source_file:
             source = source_file.read()
-        self.assertIn("65-95 words (~25-38 seconds)", source)
-        self.assertIn("35-145 spoken words", source)
-        self.assertIn("GTA 6 Motion Data", source)
+        self.assertIn("real player talking over their own gameplay", source)
+        self.assertIn("short, punchy spoken sentences", source)
+        self.assertIn("genuine gamer debate question", source)
+        self.assertIn("actual_game", source)
+        self.assertIn("Never label GTA 5 footage as GTA 6", source)
+
+    def test_telemetry_language_is_rejected_from_titles_and_narration(self):
+        for bad in ("14s Spike", "9s Burst", "raw telemetry", "motion data", "stress test", "frame"):
+            with self.assertRaises(ValueError):
+                main._validate_public_copy(bad, "A clean narration with a real question?")
+            with self.assertRaises(ValueError):
+                main._validate_public_copy("A clean title?", f"This narration mentions {bad}. Would you?")
+
+    def test_game_detection_and_series_labels_match_source_game(self):
+        self.assertEqual(main._detect_game_from_source("[GTA5]_Clip_1.mp4"), "GTA 5")
+        self.assertEqual(main._detect_game_from_source("GTAVI_Clip_1.mp4"), "GTA 6")
+        self.assertEqual(main._detect_game_from_source("Minecraft_build.mp4"), "Minecraft")
+        self.assertEqual(main._detect_game_from_source("BeamNG_crash.mp4"), "BeamNG")
+        self.assertEqual(main._resolve_visual_game("GTAV", "GTA 6"), "GTA 5")
+        self.assertIn("(GTA 5 Myth #4)", main._format_series_title("Hidden police trick?", "GTA 5 Myth", 4))
+
+    def test_game_copy_rejects_wrong_game_claim(self):
+        with self.assertRaises(ValueError):
+            main._validate_game_consistency("GTA 6 secret?", "A GTA 6 moment. Would you?", "GTA 5")
 
     def test_renderer_adds_episode_pill_and_dynamic_progress_bar(self):
         graph = self._run_renderer_fixture({
