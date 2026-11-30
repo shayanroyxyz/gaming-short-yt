@@ -39,7 +39,8 @@
     "3.8B In 24 Hours",
     "BMW at N\u00fcrburgring",
     "Chaotic burst windows",
-    "Planes Are Harder Now"
+    "Planes Are Harder Now",
+    "Console Exclusivity Trap"
   ],
   "recent_scripts": [
     {
@@ -226,6 +227,11 @@
       "source": "[GTA6]_Clip_339.mp4",
       "script": "Rockstar completely rewrote the vehicle simulation for GTA 6. That specific choice is why flying planes is now significantly harder than in previous titles. You can see the result in these high-motion windows at thirty-two and forty-eight seconds. The physics engine treats every aircraft like a real, unstable object rather than a simple cursor. It calculates aerodynamic drag and sudden inertia in real-time, punishing sloppy inputs immediately. This raw stress test proves the new tech prioritizes weighted, realistic momentum over arcade-style floatiness. The engine is not just rendering graphics; it is calculating complex collision dynamics that demand precision. Why did they make the sky so difficult to conquer? After seeing those spikes, would you?",
       "created_at": "2026-11-30T01:58:06.711486+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_339.mp4",
+      "script": "You cannot play this on your Xbox One. Rockstar\u2019s official listing locks GTA VI to PS5 and Xbox Series X|S only. The engine requires next-gen horsepower to handle the real-time physics you see spiking at thirteen and twenty-two seconds. While the community debates the lack of a PC version, the console hardware is holding up under intense stress. This is not a demo; it is the live launch reality. The motion data proves the simulation depth is real, not just marketing hype. Can next-gen exclusivity justify the hardware gap for your setup? After seeing that launch, would you?",
+      "created_at": "2026-11-30T04:18:22.167393+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -478,6 +484,15 @@
       "series_number": 18,
       "video_id": "gGj-UoRJZcs",
       "source_key": "pcloud:[GTA6]_Clip_339.mp4"
+    },
+    {
+      "title": "GTA 6 Console Only: Xbox One Blocked? (GTA 6 Myth #19)",
+      "hook": "Console Exclusivity Trap",
+      "angle": "story_fact",
+      "created_at": "2026-11-30T04:18:22.167370+00:00",
+      "series_number": 19,
+      "video_id": "ck6-PhCnjpM",
+      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
     }
   ],
   "used_sources": [
@@ -520,7 +535,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@130s",
     "pcloud:[GTA6]_Clip_316.mp4@780s",
     "pcloud:[GTA6]_Clip_316.mp4@1625s",
-    "pcloud:[GTA6]_Clip_339.mp4@195s"
+    "pcloud:[GTA6]_Clip_339.mp4@195s",
+    "pcloud:[GTA6]_Clip_339.mp4@975s"
   ],
   "uploaded_source_windows": [
     {
@@ -881,6 +897,15 @@
       "video_id": "gGj-UoRJZcs",
       "privacy_status": "public",
       "uploaded_at": "2026-11-30T01:59:44.531749+00:00"
+    },
+    {
+      "hash": "90f9cf1c3c9eae5cb3b07b7cc3219d7a691b8f1055d40cbc37b842bc7fc87c2d",
+      "source": "pcloud:[GTA6]_Clip_339.mp4",
+      "start_second": 975.0,
+      "duration": 65.0,
+      "video_id": "ck6-PhCnjpM",
+      "privacy_status": "public",
+      "uploaded_at": "2026-11-30T04:19:48.454396+00:00"
     }
   ],
   "used_source_windows": [
@@ -1114,6 +1139,13 @@
       "duration": 65.0,
       "hash": "7765321ff0cabe739ffc2f15a4cfca075196b5f303f48f9a83aead2af65daafe",
       "video_id": "gGj-UoRJZcs"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_339.mp4",
+      "start_second": 975.0,
+      "duration": 65.0,
+      "hash": "90f9cf1c3c9eae5cb3b07b7cc3219d7a691b8f1055d40cbc37b842bc7fc87c2d",
+      "video_id": "ck6-PhCnjpM"
     }
   ],
   "published_source_files": [
