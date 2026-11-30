@@ -243,6 +243,17 @@ class PipelineRegressionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             main._validate_game_consistency("GTA 6 secret?", "A GTA 6 moment. Would you?", "GTA 5")
 
+    def test_source_game_overrides_conflicting_ai_game_guess(self):
+        self.assertEqual(main._resolve_actual_game("GTA 5", "GTA 6"), "GTA 5")
+        self.assertEqual(main._resolve_actual_game("GTA 6", "GTA 5"), "GTA 6")
+        self.assertEqual(main._resolve_actual_game("Gaming", "GTAVI"), "GTA 6")
+
+    def test_motion_context_contains_only_intensity_not_telemetry(self):
+        label = main._motion_intensity_context({"motion": 22.9, "peak_motion": 112.6})
+        self.assertEqual(label, "high-energy, fast-moving gameplay")
+        self.assertFalse(any(ch.isdigit() for ch in label))
+        self.assertNotRegex(label, r"(?i)spike|burst|telemetry|motion data|stress test|frame")
+
     def test_renderer_adds_episode_pill_and_dynamic_progress_bar(self):
         graph = self._run_renderer_fixture({
             0.0: self._metrics(18.0, True),

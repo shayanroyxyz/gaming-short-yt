@@ -531,6 +531,27 @@ def _resolve_visual_game(value, fallback):
     return aliases.get(normalized, fallback)
 
 
+def _resolve_actual_game(source_game, ai_game=""):
+    """A recognized source filename/folder beats a model guess; visual guess is fallback only."""
+    if source_game and source_game != "Gaming":
+        return source_game
+    return _resolve_visual_game(ai_game, "Gaming")
+
+
+def _motion_intensity_context(metrics):
+    """Convert numeric FFmpeg measurements to one safe, non-numeric intensity phrase."""
+    try:
+        motion = float((metrics or {}).get("motion", 0) or 0)
+        peak = float((metrics or {}).get("peak_motion", 0) or 0)
+    except (TypeError, ValueError):
+        motion, peak = 0.0, 0.0
+    if peak >= 80 and motion >= 15:
+        return "high-energy, fast-moving gameplay"
+    if peak >= 55 or motion >= 10:
+        return "active, quick-moving gameplay"
+    return "steady gameplay with lighter movement"
+
+
 def _parse_strict_ai_json(raw):
     cleaned = re.sub(r"^\s*\x60{3}(?:json)?\s*|\s*\x60{3}\s*$", "", str(raw).strip(), flags=re.IGNORECASE)
     data = json.loads(cleaned)
@@ -714,7 +735,7 @@ def _top_overused_script_words(hist, limit=15):
     scripts = [row.get('script', '') if isinstance(row, dict) else str(row) for row in hist.get('recent_scripts', [])[-25:]]
     counts = Counter(word for script in scripts for word in re.findall(r'[a-z][a-z0-9\'-]{2,}', script.lower()) if word not in stop)
     return [word for word, _ in counts.most_common(limit)]
-def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_context="", topic_angle=""):
+def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_context="", topic_angle="", source_hint=""):
     """Use sampled frames from the actual source clip; fail closed if visual analysis is unavailable."""
     gem_key = os.environ.get("GEMINI_API_KEY", "").strip() if _provider_enabled("gemini") else ""
     duration_text = subprocess.check_output(
@@ -747,7 +768,8 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
             raise RuntimeError(f"Could not extract gameplay evidence frame {index}.")
         frame_paths.append(frame_path)
 
-    source_game = _detect_game_from_source(fname)
+    source_game = _detect_game_from_source(fname, source_hint)
+    motion_context = _motion_intensity_context(opening_metrics)
     clean_name = os.path.splitext(fname)[0].replace("_", " ").replace("-", " ")
     recent_scripts = hist.get("recent_scripts", [])
     recent_scripts = [x.get("script", "") if isinstance(x, dict) else str(x) for x in recent_scripts[-25:]]
@@ -765,7 +787,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     headline_context=json.dumps(current_headlines,ensure_ascii=False)
     prompt = (
         "You are a real gaming creator reacting on mic, not a marketing narrator. Inspect the supplied gameplay images and source label. "
-        "Identify the actual game from clear visual evidence such as HUD, logos, menus, and world design. If images clearly show a different game than the filename, trust the visible game and return it as actual_game. Never label GTA 5 footage as GTA 6. If uncertain, return Gaming. "
+        "Use the source filename/folder as the authoritative game identity whenever it clearly names a game. Do not override a recognized source game with a visual guess. If the source name is ambiguous, use clear HUD, logos, menus, and world design to identify the game; if uncertain, return Gaming. Never label GTA 5 footage as GTA 6. "
         "Choose creative_angle exactly story_fact or clip_focused. For energetic free-roam, chases, stunts, and crashes, "
         "choose story_fact: let the action hold attention while narration tells an accurate gaming story, developer detail, "
         "or surprising fact; narration need not describe driving. For a specific experiment, object, NPC behavior, glitch, "
@@ -777,6 +799,8 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         "Write like a real player talking over their own gameplay: short, punchy spoken sentences, natural reactions, contractions, and specific observations. "
         "No corporate narration or hype-copy filler. Avoid phrases like proves why next-gen hardware matters, delve, or testament. "
         "Never read out timecodes, durations, measurement values, analysis labels, or production notes. "
+        "Never mention the words spike, burst, telemetry, motion data, stress test, or frame. "
+        f"Gameplay energy only (no measurements or timestamps): {motion_context}. "
         "Keep narration between 35 and 145 words; aim for 65-95 words when the story supports it. Open with the visible action, explain it plainly, and end with one genuine gamer debate question. "
         "Do not invent developer explanations, physics systems, leaks, or details not supported by the images or reliable facts. "
         f"Filename: {clean_name}. Filename-based game candidate: {source_game}. Focus: {focus}. Current trend context: {hype_now}. Previous angle: {previous_angle}. "
@@ -841,7 +865,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     if data is None:
         raise RuntimeError("All Gemini and Groq/OpenRouter attempts failed; refusing to publish generic offline narration. " + "; ".join(errors[-8:]))
     data["title"] = _repair_title(data.get("title", ""), "Gaming")
-    actual_game = _resolve_visual_game(data.get("actual_game"), source_game)
+    actual_game = _resolve_actual_game(source_game, data.get("actual_game"))
     title = _repair_title(data["title"], actual_game)
     hook = data["hook"].replace("'", "").replace('"', "").strip()
     script = data["script"].strip()
@@ -870,7 +894,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         tags = ["Gaming", "Shorts"]
     return title, hook, script, comment, caption, tags, angle
 
-def generate_viral_package(fname, hist, focus, local_clip=None):
+def generate_viral_package(fname, hist, focus, local_clip=None, source_hint=""):
     if not local_clip:
         raise RuntimeError("A local gameplay clip is required for visual script analysis.")
     errors = []
@@ -881,7 +905,7 @@ def generate_viral_package(fname, hist, focus, local_clip=None):
         used_angles.append(topic_angle)
         try:
             return analyze_clip_and_generate_package(
-                fname, local_clip, hist, focus, retry_context=retry_context, topic_angle=topic_angle
+                fname, local_clip, hist, focus, retry_context=retry_context, topic_angle=topic_angle, source_hint=source_hint
             )
         except RuntimeError as exc:
             message = str(exc)
@@ -1015,7 +1039,9 @@ def publish_everywhere(title, script, first_comment, ig_caption, tags, cfg, hist
         raise RuntimeError(f"YouTube OAuth token refresh failed: {detail}") from exc
 
     youtube = build("youtube", "v3", credentials=creds)
-    desc = f"{script}\n\nSubscribe for daily gaming myths, physics tests, and hidden secrets!\n\n#shorts #gta6 #gta5 #minecraft #gaming #viral"
+    source_game = _detect_game_from_source(source_filename)
+    game_hashtag = {"GTA 5": "#gta5", "GTA 6": "#gta6", "Minecraft": "#minecraft", "BeamNG": "#beamng"}.get(source_game, "#gaming")
+    desc = f"{script}\n\nSubscribe for daily gaming discoveries!\n\n#shorts {game_hashtag} #gaming #viral"
     body = {
         "snippet": {"title": title, "description": desc, "tags": tags, "categoryId": "20"},
         "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False}
@@ -1146,13 +1172,12 @@ if __name__ == "__main__":
             print(f"[analytics] Non-fatal tuner error: {type(analytics_error).__name__}: {analytics_error}")
         hist["winning_examples"] = cfg.get("winning_examples", [])
         fname, local_clip, source_hash, start_second, source_duration, source_key = stream_unique_action_clips(hist, focus)
-        title, top_hook, script, first_comment, ig_caption, tags, creative_angle = generate_viral_package(fname, hist, focus, local_clip)
+        title, top_hook, script, first_comment, ig_caption, tags, creative_angle = generate_viral_package(fname, hist, focus, local_clip, source_hint=source_key)
         # Reserve an episode number; increment only after YouTube confirms publication.
         series_number = max(1, int(cfg.get("series_counter", 1) or 1))
-        actual_game = _resolve_visual_game(
-            hist.get("recent_creative_entries", [])[-1].get("game") if hist.get("recent_creative_entries") else "",
-            _detect_game_from_source(fname),
-        )
+        source_game = _detect_game_from_source(fname, source_key)
+        history_game = hist.get("recent_creative_entries", [])[-1].get("game", "") if hist.get("recent_creative_entries") else ""
+        actual_game = _resolve_actual_game(source_game, history_game)
         series_label = f"{actual_game} Myth" if actual_game in ("GTA 5", "GTA 6", "Minecraft", "BeamNG") else "Gaming Myth"
         title = _format_series_title(title, series_label, series_number)
         _validate_public_copy(title, script)
