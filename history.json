@@ -38,7 +38,8 @@
     "14s Motion Spike",
     "3.8B In 24 Hours",
     "BMW at N\u00fcrburgring",
-    "Chaotic burst windows"
+    "Chaotic burst windows",
+    "Planes Are Harder Now"
   ],
   "recent_scripts": [
     {
@@ -220,6 +221,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Free-roam chaos spikes at four seconds. You are not in a mission; you are testing the raw collision logic of the open world. The engine handles sudden velocity shifts without breaking. At thirty-one seconds, the simulation responds instantly to impact. This is not scripted; it is real-time physics holding up under player stress. The visual stability proves the next-gen hardware can sustain this level of interactive brutality. It turns every crash into a potential exploration moment. Why do you think Rockstar prioritized this specific level of physical responsiveness? Free-roam chaos spikes at four seconds. After seeing that, would you?",
       "created_at": "2026-11-29T23:08:27.217595+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_339.mp4",
+      "script": "Rockstar completely rewrote the vehicle simulation for GTA 6. That specific choice is why flying planes is now significantly harder than in previous titles. You can see the result in these high-motion windows at thirty-two and forty-eight seconds. The physics engine treats every aircraft like a real, unstable object rather than a simple cursor. It calculates aerodynamic drag and sudden inertia in real-time, punishing sloppy inputs immediately. This raw stress test proves the new tech prioritizes weighted, realistic momentum over arcade-style floatiness. The engine is not just rendering graphics; it is calculating complex collision dynamics that demand precision. Why did they make the sky so difficult to conquer? After seeing those spikes, would you?",
+      "created_at": "2026-11-30T01:58:06.711486+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -463,6 +469,15 @@
       "series_number": 17,
       "video_id": "o3c5uau1RDQ",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Planes: Why They're Harder? (GTA 6 Myth #18)",
+      "hook": "Planes Are Harder Now",
+      "angle": "story_fact",
+      "created_at": "2026-11-30T01:58:06.711464+00:00",
+      "series_number": 18,
+      "video_id": "gGj-UoRJZcs",
+      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
     }
   ],
   "used_sources": [
@@ -504,7 +519,8 @@
     "pcloud:[GTA6]_Clip_339.mp4@260s",
     "pcloud:[GTA6]_Clip_316.mp4@130s",
     "pcloud:[GTA6]_Clip_316.mp4@780s",
-    "pcloud:[GTA6]_Clip_316.mp4@1625s"
+    "pcloud:[GTA6]_Clip_316.mp4@1625s",
+    "pcloud:[GTA6]_Clip_339.mp4@195s"
   ],
   "uploaded_source_windows": [
     {
@@ -856,6 +872,15 @@
       "video_id": "o3c5uau1RDQ",
       "privacy_status": "public",
       "uploaded_at": "2026-11-29T23:10:00.289000+00:00"
+    },
+    {
+      "hash": "7765321ff0cabe739ffc2f15a4cfca075196b5f303f48f9a83aead2af65daafe",
+      "source": "pcloud:[GTA6]_Clip_339.mp4",
+      "start_second": 195.0,
+      "duration": 65.0,
+      "video_id": "gGj-UoRJZcs",
+      "privacy_status": "public",
+      "uploaded_at": "2026-11-30T01:59:44.531749+00:00"
     }
   ],
   "used_source_windows": [
@@ -1082,6 +1107,13 @@
       "duration": 65.0,
       "hash": "2f183e819897cbba39f549b61fb724441c49270c262cb98cd2a8a71634b4af0c",
       "video_id": "o3c5uau1RDQ"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_339.mp4",
+      "start_second": 195.0,
+      "duration": 65.0,
+      "hash": "7765321ff0cabe739ffc2f15a4cfca075196b5f303f48f9a83aead2af65daafe",
+      "video_id": "gGj-UoRJZcs"
     }
   ],
   "published_source_files": [
