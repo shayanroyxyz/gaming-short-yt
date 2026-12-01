@@ -46,7 +46,8 @@
     "wanted-level escalation and search logic",
     "destructible objects and environmental reactions",
     "traffic AI and road behavior",
-    "weather and lighting physics"
+    "weather and lighting physics",
+    "heist planning and escape mechanics"
   ],
   "recent_scripts": [
     {
@@ -268,6 +269,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Look at how the light hits the wet pavement. It is not just a texture swap. The engine is tracking the time of day and weather in real-time. Shadows stretch, sources shift, and the atmosphere changes weight instantly. In older entries, the sky felt static, like a backdrop. Here, the environment responds to your speed and position. It creates a mood that you actually feel, not just see. The transition from bright noon to overcast gloom is seamless. No loading screens, no pop-in. Just a world that breathes. It changes how you drive, because the visibility is part of the puzzle. Do you prefer the chaotic clarity of a clear day, or the hidden dangers of a rainy night? Tell me which one keeps you on edge. After seeing that, would you?",
       "created_at": "2026-12-01T11:54:41.950290+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "This is where the heist actually gets dangerous. You are not just driving away; you are executing the escape. In GTA 6, the getaway phase feels way more tactical than the old games. The police don\u2019t just spawn in front of you; they cut off routes and box you in based on your speed. You have to think like a getaway driver, using the environment to create gaps. It turns the drive home into a puzzle, not just a sprint. The tension here is real because one wrong turn means the heat never fades. Do you think this smarter escape design makes heists feel earned, or does it just make the endgame too stressful?",
+      "created_at": "2026-12-01T19:15:21.964231+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -595,6 +601,17 @@
       "series_number": 25,
       "video_id": "Z-u8uRk12LU",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Heists: Why Escapes Feel Harder? (GTA 6 Myth #26)",
+      "hook": "Heist Escape Logic",
+      "angle": "story_fact",
+      "topic_angle": "heist planning and escape mechanics",
+      "game": "GTA 6",
+      "created_at": "2026-12-01T19:15:21.964212+00:00",
+      "series_number": 26,
+      "video_id": "pcTklr2cSZc",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -644,7 +661,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@845s",
     "pcloud:[GTA6]_Clip_316.mp4@910s",
     "pcloud:[GTA6]_Clip_316.mp4@520s",
-    "pcloud:[GTA6]_Clip_316.mp4@1105s"
+    "pcloud:[GTA6]_Clip_316.mp4@1105s",
+    "pcloud:[GTA6]_Clip_316.mp4@1820s"
   ],
   "uploaded_source_windows": [
     {
@@ -1068,6 +1086,15 @@
       "video_id": "Z-u8uRk12LU",
       "privacy_status": "public",
       "uploaded_at": "2026-12-01T11:56:26.766298+00:00"
+    },
+    {
+      "hash": "1bda153720d34a125063fb859f4c8459d5dc61b3a296f8c3298af6656f76a87d",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1820.0,
+      "duration": 65.0,
+      "video_id": "pcTklr2cSZc",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-01T19:16:58.358698+00:00"
     }
   ],
   "used_source_windows": [
@@ -1350,6 +1377,13 @@
       "duration": 65.0,
       "hash": "601cd62af071099576ff1e80ae8614892f43b479b448ffd372941db784fe4bf7",
       "video_id": "Z-u8uRk12LU"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1820.0,
+      "duration": 65.0,
+      "hash": "1bda153720d34a125063fb859f4c8459d5dc61b3a296f8c3298af6656f76a87d",
+      "video_id": "pcTklr2cSZc"
     }
   ],
   "published_source_files": [
