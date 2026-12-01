@@ -44,7 +44,8 @@
     "classic game callbacks and references",
     "speedrun glitches and unintended shortcuts",
     "wanted-level escalation and search logic",
-    "destructible objects and environmental reactions"
+    "destructible objects and environmental reactions",
+    "traffic AI and road behavior"
   ],
   "recent_scripts": [
     {
@@ -256,6 +257,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Look at how that barrier just crumbles. In GTA 6, the environment isn\u2019t static background; it\u2019s a physics object that reacts instantly to your impact. That is a massive shift from older titles where walls were just invisible boxes. Here, the destruction logic calculates weight and force, turning every crash into a chaotic puzzle. You are not just driving through the city; you are reshaping it in real time. Rockstar clearly prioritized this level of interactive brutality, making every wrong turn feel consequential. It changes how you navigate tight streets. Do you think this destructibility makes the open world feel more alive, or does it just make getting in and out of trouble too easy?",
       "created_at": "2026-12-01T07:44:40.157297+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "Watch how the traffic in this clip behaves. It is not just random spawning; the AI is reacting to your speed and position in real-time. In older titles, cars often just sat there or drove in straight lines. Here, the road behavior is dynamic. They brake, swerve, and create gaps that you have to exploit if you want to stay clean. It changes the whole chase dynamic because you cannot just muscle through; you have to dance with the flow. The density feels alive, making every free-roam drive a tactical puzzle rather than just a straight line to the destination. It adds a layer of chaos that keeps you guessing. Do you think smarter traffic AI makes driving more fun, or does it just make getting to the next location more frustrating?",
+      "created_at": "2026-12-01T09:25:53.401350+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -561,6 +567,17 @@
       "series_number": 23,
       "video_id": "KJiSlJ_3_Is",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Traffic: Is It Smarter? (GTA 6 Myth #24)",
+      "hook": "Traffic AI Shift",
+      "angle": "story_fact",
+      "topic_angle": "traffic AI and road behavior",
+      "game": "GTA 6",
+      "created_at": "2026-12-01T09:25:53.401331+00:00",
+      "series_number": 24,
+      "video_id": "jMn0cnPp-H8",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -608,7 +625,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@1170s",
     "pcloud:[GTA6]_Clip_339.mp4@520s",
     "pcloud:[GTA6]_Clip_316.mp4@845s",
-    "pcloud:[GTA6]_Clip_316.mp4@910s"
+    "pcloud:[GTA6]_Clip_316.mp4@910s",
+    "pcloud:[GTA6]_Clip_316.mp4@520s"
   ],
   "uploaded_source_windows": [
     {
@@ -1014,6 +1032,15 @@
       "video_id": "KJiSlJ_3_Is",
       "privacy_status": "public",
       "uploaded_at": "2026-12-01T07:46:06.443177+00:00"
+    },
+    {
+      "hash": "8b495a7ba1047a7b97954ddcdc9c416d5e8f35034cf7c2d1bba1cb960b70ae2b",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 520.0,
+      "duration": 65.0,
+      "video_id": "jMn0cnPp-H8",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-01T09:27:16.090519+00:00"
     }
   ],
   "used_source_windows": [
@@ -1282,6 +1309,13 @@
       "duration": 65.0,
       "hash": "2e28ecc1e236bdae7f60106ad26d9099f14c175754e941a96d74348856e2a58d",
       "video_id": "KJiSlJ_3_Is"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 520.0,
+      "duration": 65.0,
+      "hash": "8b495a7ba1047a7b97954ddcdc9c416d5e8f35034cf7c2d1bba1cb960b70ae2b",
+      "video_id": "jMn0cnPp-H8"
     }
   ],
   "published_source_files": [
