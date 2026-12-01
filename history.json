@@ -42,7 +42,8 @@
     "Planes Are Harder Now",
     "Console Exclusivity Trap",
     "classic game callbacks and references",
-    "speedrun glitches and unintended shortcuts"
+    "speedrun glitches and unintended shortcuts",
+    "wanted-level escalation and search logic"
   ],
   "recent_scripts": [
     {
@@ -244,6 +245,11 @@
       "source": "[GTA6]_Clip_339.mp4",
       "script": "You just clipped through the wall. Or did you? This is the kind of unintended shortcut that has speedrunners losing their minds. In a game this dense, geometry glitches are inevitable, but is this a bug or a hidden dev path? We are testing the map boundaries right here, trying to see if the collision logic holds up or if I can zip straight to the next mission. It\u2019s chaotic, it\u2019s risky, and if it works, it\u2019s a massive time save. But if it breaks the save, that\u2019s on me. Do you think Rockstar will patch these shortcuts immediately, or leave some in for the chaos community?",
       "created_at": "2026-11-30T16:53:58.505429+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "Chaos is happening right here in the streets of Vice City. You crash, you run, and suddenly the whole city turns on you. In GTA 6, that wanted level escalation feels way more chaotic than the old days. Cops do not just teleport; they actually try to box you in using real search patterns. Helicopters sweep the area systematically, checking rooftops and blind spots that used to be safe havens. It creates genuine tension because you cannot just hide in a closet forever. The police AI is hunting you with purpose, not just random spawns. It changes how you play. Do you think this smarter chase system makes the game too stressful, or does it make the escapes actually feel earned?",
+      "created_at": "2026-12-01T04:43:24.354684+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -527,6 +533,17 @@
       "series_number": 21,
       "video_id": "GIf-2M4MVH8",
       "source_key": "pcloud:[GTA6]_Clip_339.mp4"
+    },
+    {
+      "title": "GTA 6 Police AI: Smarter Chases? (GTA 6 Myth #22)",
+      "hook": "Wanted Level Logic",
+      "angle": "story_fact",
+      "topic_angle": "wanted-level escalation and search logic",
+      "game": "GTA 6",
+      "created_at": "2026-12-01T04:43:24.354665+00:00",
+      "series_number": 22,
+      "video_id": "7M-tqdEIoHE",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -572,7 +589,8 @@
     "pcloud:[GTA6]_Clip_339.mp4@195s",
     "pcloud:[GTA6]_Clip_339.mp4@975s",
     "pcloud:[GTA6]_Clip_316.mp4@1170s",
-    "pcloud:[GTA6]_Clip_339.mp4@520s"
+    "pcloud:[GTA6]_Clip_339.mp4@520s",
+    "pcloud:[GTA6]_Clip_316.mp4@845s"
   ],
   "uploaded_source_windows": [
     {
@@ -960,6 +978,15 @@
       "video_id": "GIf-2M4MVH8",
       "privacy_status": "public",
       "uploaded_at": "2026-11-30T16:55:18.912279+00:00"
+    },
+    {
+      "hash": "0af966d7d989ed96622cb94e0e06338c8acc112247e64e381af8f0554c05c4b7",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 845.0,
+      "duration": 65.0,
+      "video_id": "7M-tqdEIoHE",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-01T04:45:16.762990+00:00"
     }
   ],
   "used_source_windows": [
@@ -1214,6 +1241,13 @@
       "duration": 65.0,
       "hash": "5889835c5e022c2e332c5ab2243185dac06932d72d9e84a52204998709fb0515",
       "video_id": "GIf-2M4MVH8"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 845.0,
+      "duration": 65.0,
+      "hash": "0af966d7d989ed96622cb94e0e06338c8acc112247e64e381af8f0554c05c4b7",
+      "video_id": "7M-tqdEIoHE"
     }
   ],
   "published_source_files": [
