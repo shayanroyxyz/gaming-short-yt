@@ -45,7 +45,8 @@
     "speedrun glitches and unintended shortcuts",
     "wanted-level escalation and search logic",
     "destructible objects and environmental reactions",
-    "traffic AI and road behavior"
+    "traffic AI and road behavior",
+    "weather and lighting physics"
   ],
   "recent_scripts": [
     {
@@ -262,6 +263,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Watch how the traffic in this clip behaves. It is not just random spawning; the AI is reacting to your speed and position in real-time. In older titles, cars often just sat there or drove in straight lines. Here, the road behavior is dynamic. They brake, swerve, and create gaps that you have to exploit if you want to stay clean. It changes the whole chase dynamic because you cannot just muscle through; you have to dance with the flow. The density feels alive, making every free-roam drive a tactical puzzle rather than just a straight line to the destination. It adds a layer of chaos that keeps you guessing. Do you think smarter traffic AI makes driving more fun, or does it just make getting to the next location more frustrating?",
       "created_at": "2026-12-01T09:25:53.401350+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "Look at how the light hits the wet pavement. It is not just a texture swap. The engine is tracking the time of day and weather in real-time. Shadows stretch, sources shift, and the atmosphere changes weight instantly. In older entries, the sky felt static, like a backdrop. Here, the environment responds to your speed and position. It creates a mood that you actually feel, not just see. The transition from bright noon to overcast gloom is seamless. No loading screens, no pop-in. Just a world that breathes. It changes how you drive, because the visibility is part of the puzzle. Do you prefer the chaotic clarity of a clear day, or the hidden dangers of a rainy night? Tell me which one keeps you on edge. After seeing that, would you?",
+      "created_at": "2026-12-01T11:54:41.950290+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -578,6 +584,17 @@
       "series_number": 24,
       "video_id": "jMn0cnPp-H8",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Lighting: Real World Or Fake? (GTA 6 Myth #25)",
+      "hook": "Lighting Logic Shift",
+      "angle": "story_fact",
+      "topic_angle": "weather and lighting physics",
+      "game": "GTA 6",
+      "created_at": "2026-12-01T11:54:41.950268+00:00",
+      "series_number": 25,
+      "video_id": "Z-u8uRk12LU",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -626,7 +643,8 @@
     "pcloud:[GTA6]_Clip_339.mp4@520s",
     "pcloud:[GTA6]_Clip_316.mp4@845s",
     "pcloud:[GTA6]_Clip_316.mp4@910s",
-    "pcloud:[GTA6]_Clip_316.mp4@520s"
+    "pcloud:[GTA6]_Clip_316.mp4@520s",
+    "pcloud:[GTA6]_Clip_316.mp4@1105s"
   ],
   "uploaded_source_windows": [
     {
@@ -1041,6 +1059,15 @@
       "video_id": "jMn0cnPp-H8",
       "privacy_status": "public",
       "uploaded_at": "2026-12-01T09:27:16.090519+00:00"
+    },
+    {
+      "hash": "601cd62af071099576ff1e80ae8614892f43b479b448ffd372941db784fe4bf7",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1105.0,
+      "duration": 65.0,
+      "video_id": "Z-u8uRk12LU",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-01T11:56:26.766298+00:00"
     }
   ],
   "used_source_windows": [
@@ -1316,6 +1343,13 @@
       "duration": 65.0,
       "hash": "8b495a7ba1047a7b97954ddcdc9c416d5e8f35034cf7c2d1bba1cb960b70ae2b",
       "video_id": "jMn0cnPp-H8"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1105.0,
+      "duration": 65.0,
+      "hash": "601cd62af071099576ff1e80ae8614892f43b479b448ffd372941db784fe4bf7",
+      "video_id": "Z-u8uRk12LU"
     }
   ],
   "published_source_files": [
