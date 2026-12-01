@@ -43,7 +43,8 @@
     "Console Exclusivity Trap",
     "classic game callbacks and references",
     "speedrun glitches and unintended shortcuts",
-    "wanted-level escalation and search logic"
+    "wanted-level escalation and search logic",
+    "destructible objects and environmental reactions"
   ],
   "recent_scripts": [
     {
@@ -250,6 +251,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Chaos is happening right here in the streets of Vice City. You crash, you run, and suddenly the whole city turns on you. In GTA 6, that wanted level escalation feels way more chaotic than the old days. Cops do not just teleport; they actually try to box you in using real search patterns. Helicopters sweep the area systematically, checking rooftops and blind spots that used to be safe havens. It creates genuine tension because you cannot just hide in a closet forever. The police AI is hunting you with purpose, not just random spawns. It changes how you play. Do you think this smarter chase system makes the game too stressful, or does it make the escapes actually feel earned?",
       "created_at": "2026-12-01T04:43:24.354684+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "Look at how that barrier just crumbles. In GTA 6, the environment isn\u2019t static background; it\u2019s a physics object that reacts instantly to your impact. That is a massive shift from older titles where walls were just invisible boxes. Here, the destruction logic calculates weight and force, turning every crash into a chaotic puzzle. You are not just driving through the city; you are reshaping it in real time. Rockstar clearly prioritized this level of interactive brutality, making every wrong turn feel consequential. It changes how you navigate tight streets. Do you think this destructibility makes the open world feel more alive, or does it just make getting in and out of trouble too easy?",
+      "created_at": "2026-12-01T07:44:40.157297+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -544,6 +550,17 @@
       "series_number": 22,
       "video_id": "7M-tqdEIoHE",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Destruction: Real Physics? (GTA 6 Myth #23)",
+      "hook": "Environment Breaks Real",
+      "angle": "story_fact",
+      "topic_angle": "destructible objects and environmental reactions",
+      "game": "GTA 6",
+      "created_at": "2026-12-01T07:44:40.157274+00:00",
+      "series_number": 23,
+      "video_id": "KJiSlJ_3_Is",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -590,7 +607,8 @@
     "pcloud:[GTA6]_Clip_339.mp4@975s",
     "pcloud:[GTA6]_Clip_316.mp4@1170s",
     "pcloud:[GTA6]_Clip_339.mp4@520s",
-    "pcloud:[GTA6]_Clip_316.mp4@845s"
+    "pcloud:[GTA6]_Clip_316.mp4@845s",
+    "pcloud:[GTA6]_Clip_316.mp4@910s"
   ],
   "uploaded_source_windows": [
     {
@@ -987,6 +1005,15 @@
       "video_id": "7M-tqdEIoHE",
       "privacy_status": "public",
       "uploaded_at": "2026-12-01T04:45:16.762990+00:00"
+    },
+    {
+      "hash": "2e28ecc1e236bdae7f60106ad26d9099f14c175754e941a96d74348856e2a58d",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 910.0,
+      "duration": 65.0,
+      "video_id": "KJiSlJ_3_Is",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-01T07:46:06.443177+00:00"
     }
   ],
   "used_source_windows": [
@@ -1248,6 +1275,13 @@
       "duration": 65.0,
       "hash": "0af966d7d989ed96622cb94e0e06338c8acc112247e64e381af8f0554c05c4b7",
       "video_id": "7M-tqdEIoHE"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 910.0,
+      "duration": 65.0,
+      "hash": "2e28ecc1e236bdae7f60106ad26d9099f14c175754e941a96d74348856e2a58d",
+      "video_id": "KJiSlJ_3_Is"
     }
   ],
   "published_source_files": [
