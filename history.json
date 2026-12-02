@@ -51,7 +51,8 @@
     "vehicle damage and deformation realism",
     "mission scripting and player choice consequences",
     "radio stations and environmental sound design",
-    "police AI chase decisions"
+    "police AI chase decisions",
+    "water physics and swimming mechanics"
   ],
   "recent_scripts": [
     {
@@ -298,6 +299,11 @@
       "source": "[GTA6]_Clip_339.mp4",
       "script": "Watch the sirens cut out. That is not a glitch; that is the AI deciding you are not worth their time. In older GTA titles, cops just spawned in your face forever, creating that annoying, repetitive chase loop. Here, the system actually evaluates your situation. If you are too far, too fast, or in a position they cannot safely engage, they break off. It feels less like a video game script and more like real police resource management. They are not just chasing pixels; they are making tactical choices to preserve their unit. It changes the pacing completely. You have to keep moving to stay ahead of their attention, not just outrun their bullets. Does this smarter disengagement make the game feel more realistic, or does it just make the danger feel less constant?",
       "created_at": "2026-12-02T16:14:42.391439+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "Diving into the water is never just a splash. In GTA 6, the swimming mechanics feel completely different from the old titles. Once you go under, the resistance is real. Your movement slows down, and the water actually pushes back against your inputs. It is not just a cosmetic effect; it changes how you navigate underwater obstacles. If you are trying to sneak past a patrol boat or escape a chase by submerging, that added weight matters. You cannot just sprint through the ocean like it is air. The physics simulate buoyancy and drag, making every stroke feel deliberate. It turns the water into a genuine tactical challenge rather than a quick shortcut. Do you think realistic water resistance makes swimming more immersive, or does it just make getting out of the pool a chore?",
+      "created_at": "2026-12-02T18:16:22.598519+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -680,6 +686,17 @@
       "series_number": 30,
       "video_id": "-WsWNPp981Y",
       "source_key": "pcloud:[GTA6]_Clip_339.mp4"
+    },
+    {
+      "title": "GTA 6 Swimming: Real Water Resistance? (GTA 6 Myth #31)",
+      "hook": "Deep Water Physics",
+      "angle": "story_fact",
+      "topic_angle": "water physics and swimming mechanics",
+      "game": "GTA 6",
+      "created_at": "2026-12-02T18:16:22.598498+00:00",
+      "series_number": 31,
+      "video_id": "55XungBeBxg",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -734,7 +751,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@975s",
     "pcloud:[GTA6]_Clip_316.mp4@1755s",
     "pcloud:[GTA6]_Clip_316.mp4@1365s",
-    "pcloud:[GTA6]_Clip_339.mp4@0s"
+    "pcloud:[GTA6]_Clip_339.mp4@0s",
+    "pcloud:[GTA6]_Clip_316.mp4@1300s"
   ],
   "uploaded_source_windows": [
     {
@@ -1203,6 +1221,15 @@
       "video_id": "-WsWNPp981Y",
       "privacy_status": "public",
       "uploaded_at": "2026-12-02T16:16:13.581448+00:00"
+    },
+    {
+      "hash": "60ce363dee949683379b7856227ac123ce817a51877d9e2c83ec028ebf523e4e",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1300.0,
+      "duration": 65.0,
+      "video_id": "55XungBeBxg",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-02T18:18:15.402012+00:00"
     }
   ],
   "used_source_windows": [
@@ -1520,6 +1547,13 @@
       "duration": 65.0,
       "hash": "b1e84f835acda0e6343df274b17265bad09a35bd549b06fafd412d333a463d38",
       "video_id": "-WsWNPp981Y"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1300.0,
+      "duration": 65.0,
+      "hash": "60ce363dee949683379b7856227ac123ce817a51877d9e2c83ec028ebf523e4e",
+      "video_id": "55XungBeBxg"
     }
   ],
   "published_source_files": [
