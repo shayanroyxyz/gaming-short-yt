@@ -50,7 +50,8 @@
     "heist planning and escape mechanics",
     "vehicle damage and deformation realism",
     "mission scripting and player choice consequences",
-    "radio stations and environmental sound design"
+    "radio stations and environmental sound design",
+    "police AI chase decisions"
   ],
   "recent_scripts": [
     {
@@ -292,6 +293,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "You are cruising through the streets, but listen closely. The radio is not just background noise; it is part of the world. In GTA 6, the environmental sound design layers traffic, weather, and distant sirens over the music, creating a dense audio mix that reacts to your speed. It is not a static track; it is a living soundscape. Rockstar has always used radio to build atmosphere, but here it feels integrated into the physics of the drive. The shift from a quiet highway to a chaotic city center changes the audio profile instantly. It makes the open world feel more immersive because you are hearing the environment as much as seeing it. Do you prefer curated radio stations that match your vibe, or does the raw environmental noise add more tension?",
       "created_at": "2026-12-02T14:31:57.551014+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_339.mp4",
+      "script": "Watch the sirens cut out. That is not a glitch; that is the AI deciding you are not worth their time. In older GTA titles, cops just spawned in your face forever, creating that annoying, repetitive chase loop. Here, the system actually evaluates your situation. If you are too far, too fast, or in a position they cannot safely engage, they break off. It feels less like a video game script and more like real police resource management. They are not just chasing pixels; they are making tactical choices to preserve their unit. It changes the pacing completely. You have to keep moving to stay ahead of their attention, not just outrun their bullets. Does this smarter disengagement make the game feel more realistic, or does it just make the danger feel less constant?",
+      "created_at": "2026-12-02T16:14:42.391439+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -663,6 +669,17 @@
       "series_number": 29,
       "video_id": "Rb1bnGgfdL4",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Cops: Why They Stop Chasing? (GTA 6 Myth #30)",
+      "hook": "Cops Stop Chasing?",
+      "angle": "story_fact",
+      "topic_angle": "police AI chase decisions",
+      "game": "GTA 6",
+      "created_at": "2026-12-02T16:14:42.391416+00:00",
+      "series_number": 30,
+      "video_id": "-WsWNPp981Y",
+      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
     }
   ],
   "used_sources": [
@@ -716,7 +733,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@1820s",
     "pcloud:[GTA6]_Clip_316.mp4@975s",
     "pcloud:[GTA6]_Clip_316.mp4@1755s",
-    "pcloud:[GTA6]_Clip_316.mp4@1365s"
+    "pcloud:[GTA6]_Clip_316.mp4@1365s",
+    "pcloud:[GTA6]_Clip_339.mp4@0s"
   ],
   "uploaded_source_windows": [
     {
@@ -1176,6 +1194,15 @@
       "video_id": "Rb1bnGgfdL4",
       "privacy_status": "public",
       "uploaded_at": "2026-12-02T14:33:08.058481+00:00"
+    },
+    {
+      "hash": "b1e84f835acda0e6343df274b17265bad09a35bd549b06fafd412d333a463d38",
+      "source": "pcloud:[GTA6]_Clip_339.mp4",
+      "start_second": 0.0,
+      "duration": 65.0,
+      "video_id": "-WsWNPp981Y",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-02T16:16:13.581448+00:00"
     }
   ],
   "used_source_windows": [
@@ -1486,6 +1513,13 @@
       "duration": 65.0,
       "hash": "d01c4153e416ce6cb34d151d84116112054ea8fba5c293835f3c0e15d471483f",
       "video_id": "Rb1bnGgfdL4"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_339.mp4",
+      "start_second": 0.0,
+      "duration": 65.0,
+      "hash": "b1e84f835acda0e6343df274b17265bad09a35bd549b06fafd412d333a463d38",
+      "video_id": "-WsWNPp981Y"
     }
   ],
   "published_source_files": [
