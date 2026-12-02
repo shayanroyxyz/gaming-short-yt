@@ -49,7 +49,8 @@
     "weather and lighting physics",
     "heist planning and escape mechanics",
     "vehicle damage and deformation realism",
-    "mission scripting and player choice consequences"
+    "mission scripting and player choice consequences",
+    "radio stations and environmental sound design"
   ],
   "recent_scripts": [
     {
@@ -286,6 +287,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "You are not just clicking 'yes' here. In GTA 6, that decision actually rewires the mission ahead. Usually, Rockstar gives you options that feel cosmetic, but this feels permanent. It changes who shows up, maybe even the payout. The scripting is tight; no weird loading cuts, just an immediate shift in the narrative flow. It makes you hesitate before you commit because you genuinely do not know the cost. That uncertainty is rare in these open worlds. It turns a standard job into a tactical puzzle. Do you think these branching choices actually matter for the ending, or is it just extra flavor for the replay value?",
       "created_at": "2026-12-02T12:29:07.905439+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "You are cruising through the streets, but listen closely. The radio is not just background noise; it is part of the world. In GTA 6, the environmental sound design layers traffic, weather, and distant sirens over the music, creating a dense audio mix that reacts to your speed. It is not a static track; it is a living soundscape. Rockstar has always used radio to build atmosphere, but here it feels integrated into the physics of the drive. The shift from a quiet highway to a chaotic city center changes the audio profile instantly. It makes the open world feel more immersive because you are hearing the environment as much as seeing it. Do you prefer curated radio stations that match your vibe, or does the raw environmental noise add more tension?",
+      "created_at": "2026-12-02T14:31:57.551014+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -646,6 +652,17 @@
       "series_number": 28,
       "video_id": "kqi3hdT8caM",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Radio: Sound Design Shift? (GTA 6 Myth #29)",
+      "hook": "Radio Station Mystery",
+      "angle": "story_fact",
+      "topic_angle": "radio stations and environmental sound design",
+      "game": "GTA 6",
+      "created_at": "2026-12-02T14:31:57.550993+00:00",
+      "series_number": 29,
+      "video_id": "Rb1bnGgfdL4",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -698,7 +715,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@1105s",
     "pcloud:[GTA6]_Clip_316.mp4@1820s",
     "pcloud:[GTA6]_Clip_316.mp4@975s",
-    "pcloud:[GTA6]_Clip_316.mp4@1755s"
+    "pcloud:[GTA6]_Clip_316.mp4@1755s",
+    "pcloud:[GTA6]_Clip_316.mp4@1365s"
   ],
   "uploaded_source_windows": [
     {
@@ -1149,6 +1167,15 @@
       "video_id": "kqi3hdT8caM",
       "privacy_status": "public",
       "uploaded_at": "2026-12-02T12:30:57.828716+00:00"
+    },
+    {
+      "hash": "d01c4153e416ce6cb34d151d84116112054ea8fba5c293835f3c0e15d471483f",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1365.0,
+      "duration": 65.0,
+      "video_id": "Rb1bnGgfdL4",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-02T14:33:08.058481+00:00"
     }
   ],
   "used_source_windows": [
@@ -1452,6 +1479,13 @@
       "duration": 65.0,
       "hash": "2d86a996d21a4fa8d6dd2764d354bbbc729b064bbff05a942abd4249cf467f26",
       "video_id": "kqi3hdT8caM"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1365.0,
+      "duration": 65.0,
+      "hash": "d01c4153e416ce6cb34d151d84116112054ea8fba5c293835f3c0e15d471483f",
+      "video_id": "Rb1bnGgfdL4"
     }
   ],
   "published_source_files": [
