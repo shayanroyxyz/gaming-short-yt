@@ -48,7 +48,8 @@
     "traffic AI and road behavior",
     "weather and lighting physics",
     "heist planning and escape mechanics",
-    "vehicle damage and deformation realism"
+    "vehicle damage and deformation realism",
+    "mission scripting and player choice consequences"
   ],
   "recent_scripts": [
     {
@@ -280,6 +281,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "You hit that barrier, and the metal doesn't just clip through. It crumple. That is the new standard for GTA 6. In older games, you could bounce off a wall and keep driving like nothing happened. Here, the damage is structural. The hood creases, the bumper hangs loose, and the suspension reacts to the weight of the wreck. It is not cosmetic; it changes how the car feels. You are not just rendering objects; you are interacting with a world that remembers every impact. It makes every near-miss feel heavier. Do you think realistic damage makes driving more fun, or does it just punish you for mistakes?",
       "created_at": "2026-12-01T23:52:12.091390+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "You are not just clicking 'yes' here. In GTA 6, that decision actually rewires the mission ahead. Usually, Rockstar gives you options that feel cosmetic, but this feels permanent. It changes who shows up, maybe even the payout. The scripting is tight; no weird loading cuts, just an immediate shift in the narrative flow. It makes you hesitate before you commit because you genuinely do not know the cost. That uncertainty is rare in these open worlds. It turns a standard job into a tactical puzzle. Do you think these branching choices actually matter for the ending, or is it just extra flavor for the replay value?",
+      "created_at": "2026-12-02T12:29:07.905439+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -629,6 +635,17 @@
       "series_number": 27,
       "video_id": "OhRC77VJIM8",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Choice: Does It Stick? Myth #28? (GTA 6 Myth #28)",
+      "hook": "Choice Changes Everything",
+      "angle": "story_fact",
+      "topic_angle": "mission scripting and player choice consequences",
+      "game": "GTA 6",
+      "created_at": "2026-12-02T12:29:07.905412+00:00",
+      "series_number": 28,
+      "video_id": "kqi3hdT8caM",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -680,7 +697,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@520s",
     "pcloud:[GTA6]_Clip_316.mp4@1105s",
     "pcloud:[GTA6]_Clip_316.mp4@1820s",
-    "pcloud:[GTA6]_Clip_316.mp4@975s"
+    "pcloud:[GTA6]_Clip_316.mp4@975s",
+    "pcloud:[GTA6]_Clip_316.mp4@1755s"
   ],
   "uploaded_source_windows": [
     {
@@ -1122,6 +1140,15 @@
       "video_id": "OhRC77VJIM8",
       "privacy_status": "public",
       "uploaded_at": "2026-12-01T23:53:59.096863+00:00"
+    },
+    {
+      "hash": "2d86a996d21a4fa8d6dd2764d354bbbc729b064bbff05a942abd4249cf467f26",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1755.0,
+      "duration": 65.0,
+      "video_id": "kqi3hdT8caM",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-02T12:30:57.828716+00:00"
     }
   ],
   "used_source_windows": [
@@ -1418,6 +1445,13 @@
       "duration": 65.0,
       "hash": "53703418d15667d1d14ae177c5b59ecf7730a25ec1819bbe152c8e5df6e0a857",
       "video_id": "OhRC77VJIM8"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1755.0,
+      "duration": 65.0,
+      "hash": "2d86a996d21a4fa8d6dd2764d354bbbc729b064bbff05a942abd4249cf467f26",
+      "video_id": "kqi3hdT8caM"
     }
   ],
   "published_source_files": [
