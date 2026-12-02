@@ -47,7 +47,8 @@
     "destructible objects and environmental reactions",
     "traffic AI and road behavior",
     "weather and lighting physics",
-    "heist planning and escape mechanics"
+    "heist planning and escape mechanics",
+    "vehicle damage and deformation realism"
   ],
   "recent_scripts": [
     {
@@ -274,6 +275,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "This is where the heist actually gets dangerous. You are not just driving away; you are executing the escape. In GTA 6, the getaway phase feels way more tactical than the old games. The police don\u2019t just spawn in front of you; they cut off routes and box you in based on your speed. You have to think like a getaway driver, using the environment to create gaps. It turns the drive home into a puzzle, not just a sprint. The tension here is real because one wrong turn means the heat never fades. Do you think this smarter escape design makes heists feel earned, or does it just make the endgame too stressful?",
       "created_at": "2026-12-01T19:15:21.964231+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "You hit that barrier, and the metal doesn't just clip through. It crumple. That is the new standard for GTA 6. In older games, you could bounce off a wall and keep driving like nothing happened. Here, the damage is structural. The hood creases, the bumper hangs loose, and the suspension reacts to the weight of the wreck. It is not cosmetic; it changes how the car feels. You are not just rendering objects; you are interacting with a world that remembers every impact. It makes every near-miss feel heavier. Do you think realistic damage makes driving more fun, or does it just punish you for mistakes?",
+      "created_at": "2026-12-01T23:52:12.091390+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -612,6 +618,17 @@
       "series_number": 26,
       "video_id": "pcTklr2cSZc",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Dents: Why Hitting Walls Feels Real? (GTA 6 Myth #27)",
+      "hook": "Cars Dont Bounce",
+      "angle": "story_fact",
+      "topic_angle": "vehicle damage and deformation realism",
+      "game": "GTA 6",
+      "created_at": "2026-12-01T23:52:12.091365+00:00",
+      "series_number": 27,
+      "video_id": "OhRC77VJIM8",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -662,7 +679,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@910s",
     "pcloud:[GTA6]_Clip_316.mp4@520s",
     "pcloud:[GTA6]_Clip_316.mp4@1105s",
-    "pcloud:[GTA6]_Clip_316.mp4@1820s"
+    "pcloud:[GTA6]_Clip_316.mp4@1820s",
+    "pcloud:[GTA6]_Clip_316.mp4@975s"
   ],
   "uploaded_source_windows": [
     {
@@ -1095,6 +1113,15 @@
       "video_id": "pcTklr2cSZc",
       "privacy_status": "public",
       "uploaded_at": "2026-12-01T19:16:58.358698+00:00"
+    },
+    {
+      "hash": "53703418d15667d1d14ae177c5b59ecf7730a25ec1819bbe152c8e5df6e0a857",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 975.0,
+      "duration": 65.0,
+      "video_id": "OhRC77VJIM8",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-01T23:53:59.096863+00:00"
     }
   ],
   "used_source_windows": [
@@ -1384,6 +1411,13 @@
       "duration": 65.0,
       "hash": "1bda153720d34a125063fb859f4c8459d5dc61b3a296f8c3298af6656f76a87d",
       "video_id": "pcTklr2cSZc"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 975.0,
+      "duration": 65.0,
+      "hash": "53703418d15667d1d14ae177c5b59ecf7730a25ec1819bbe152c8e5df6e0a857",
+      "video_id": "OhRC77VJIM8"
     }
   ],
   "published_source_files": [
