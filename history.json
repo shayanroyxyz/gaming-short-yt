@@ -56,14 +56,10 @@
     "stunt physics and landing outcomes",
     "map scale and traversal comparisons",
     "vehicle suspension and collision physics",
-    "hidden map Easter eggs"
+    "hidden map Easter eggs",
+    "underwater secrets and submerged locations"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA5]_Clip_6697.mp4",
-      "script": "CHOP DISAPPEARED IN SECONDS! Even a simple walk in Los Santos can go wrong. We are out in the hills with Franklin and Chop. It starts as a peaceful hike across this dry ridge, but watch what happens next. A random cloud of grey smoke suddenly erupts exactly where the dog was standing. There is no visible projectile or warning, just a quick explosion that leaves Franklin completely alone on the hillside. Is this a rare physics glitch or did the game just break? Tell us your theories, because CHOP DISAPPEARED IN SECONDS.",
-      "created_at": "2026-11-24T04:29:54.547643+00:00"
-    },
     {
       "source": "[GTA5]_Clip_6723.mp4",
       "script": "ONE SHOT CHANGES EVERYTHING. We\u2019re at the Sandy Shores airfield testing the hidden physics of this red Vapid Bullet. First, Franklin aims a single pistol round at the fuel cap. One precise hit triggers a leak that eventually turns the car into a fireball. Next, we target the front tires. Watch as the wheels ignite, sending flames licking up the side of the door. Finally, we floor it down the runway to see the fire react to high speed. The way sparks trail behind burning rims is insane. ONE SHOT CHANGES EVERYTHING.",
@@ -308,6 +304,11 @@
       "source": "[GTA5]_Clip_5092.mp4",
       "script": "We are deep in Los Santos here, cruising past the usual spots, but my eyes are scanning for the hidden stuff. Rockstar loves burying Easter eggs right in plain sight. You know how they hide classic references in the map design? It is not just a city; it is a remix. Every corner feels like a nod to the old San Andreas vibe, but with that new engine polish. I am looking for those subtle architectural callbacks that only the true fans spot. It is a love letter to the players who grew up on the originals. Do you think these hidden references make the game feel like a homecoming, or is it just nostalgia bait?",
       "created_at": "2026-12-03T18:51:02.098566+00:00"
+    },
+    {
+      "source": "[GTA5]_Clip_6734.mp4",
+      "script": "So, we are off the coast of Los Santos, but the real action is down here in the murky depths. You think the ocean is just a barrier? Think again. Rockstar buried massive secrets in these submerged zones. Wrecks, hidden docks, and that legendary submarine all sit right there under the waves. In GTA 5, the water isn\u2019t just a place to drown; it is a secret layer of the map waiting for you to explore. Most players just drive around the perimeter, missing the treasure entirely. It changes how you approach the open world. Do you think these underwater locations add enough depth to justify the swim, or are they just too hard to reach?",
+      "created_at": "2026-12-03T20:35:58.605506+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -745,6 +746,17 @@
       "series_number": 35,
       "video_id": "T6Y8_lJV5V8",
       "source_key": "pcloud:[GTA5]_Clip_5092.mp4"
+    },
+    {
+      "title": "GTA 5: The Secret Underwater World? (GTA 5 Myth #36)",
+      "hook": "Underwater Map Secrets",
+      "angle": "story_fact",
+      "topic_angle": "underwater secrets and submerged locations",
+      "game": "GTA 5",
+      "created_at": "2026-12-03T20:35:58.605489+00:00",
+      "series_number": 36,
+      "video_id": "GNTJlLAvtbE",
+      "source_key": "pcloud:[GTA5]_Clip_6734.mp4"
     }
   ],
   "used_sources": [
@@ -804,7 +816,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@1950s",
     "pcloud:[GTA6]_Clip_316.mp4@1560s",
     "pcloud:[GTA5]_Clip_6723.mp4@0s",
-    "pcloud:[GTA5]_Clip_5092.mp4@65s"
+    "pcloud:[GTA5]_Clip_5092.mp4@65s",
+    "pcloud:[GTA5]_Clip_6734.mp4@0s"
   ],
   "uploaded_source_windows": [
     {
@@ -1318,6 +1331,15 @@
       "video_id": "T6Y8_lJV5V8",
       "privacy_status": "public",
       "uploaded_at": "2026-12-03T18:52:11.815684+00:00"
+    },
+    {
+      "hash": "bf43264524596cc624a3d677d09ed402726bec471235a8ccbc859168ee3e5149",
+      "source": "pcloud:[GTA5]_Clip_6734.mp4",
+      "start_second": 0.0,
+      "duration": 65.0,
+      "video_id": "GNTJlLAvtbE",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-03T20:38:10.723713+00:00"
     }
   ],
   "used_source_windows": [
@@ -1670,6 +1692,13 @@
       "duration": 65.0,
       "hash": "be2efc7ec1b217b7ad345e6c113d5fb2ea98825dfff69e7b9155f898a980ad93",
       "video_id": "T6Y8_lJV5V8"
+    },
+    {
+      "source": "pcloud:[GTA5]_Clip_6734.mp4",
+      "start_second": 0.0,
+      "duration": 65.0,
+      "hash": "bf43264524596cc624a3d677d09ed402726bec471235a8ccbc859168ee3e5149",
+      "video_id": "GNTJlLAvtbE"
     }
   ],
   "published_source_files": [
@@ -1684,6 +1713,7 @@
     "mega:[GTA5]_Clip_6697.mp4",
     "pcloud:[GTA6]_Clip_339.mp4",
     "pcloud:[GTA5]_Clip_6723.mp4",
-    "pcloud:[GTA5]_Clip_5092.mp4"
+    "pcloud:[GTA5]_Clip_5092.mp4",
+    "pcloud:[GTA5]_Clip_6734.mp4"
   ]
 }
