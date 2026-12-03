@@ -52,14 +52,10 @@
     "mission scripting and player choice consequences",
     "radio stations and environmental sound design",
     "police AI chase decisions",
-    "water physics and swimming mechanics"
+    "water physics and swimming mechanics",
+    "stunt physics and landing outcomes"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA5]_Clip_6734.mp4",
-      "script": "With GTA Six on the horizon, players are returning to the classics. We're cruising down the sun-soaked coastline before taking to the skies in a massive jet. The scale of this world still feels incredible today.",
-      "created_at": "2026-11-23T02:44:22.614203+00:00"
-    },
     {
       "source": "[GTA5]_Clip_6697.mp4",
       "script": "We are revisiting Los Santos as the hype for the next title reaches a fever pitch. From selecting grenades in the hills with Chop to Franklin\u2019s intense reactions, these classic moments define the experience.",
@@ -304,6 +300,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Diving into the water is never just a splash. In GTA 6, the swimming mechanics feel completely different from the old titles. Once you go under, the resistance is real. Your movement slows down, and the water actually pushes back against your inputs. It is not just a cosmetic effect; it changes how you navigate underwater obstacles. If you are trying to sneak past a patrol boat or escape a chase by submerging, that added weight matters. You cannot just sprint through the ocean like it is air. The physics simulate buoyancy and drag, making every stroke feel deliberate. It turns the water into a genuine tactical challenge rather than a quick shortcut. Do you think realistic water resistance makes swimming more immersive, or does it just make getting out of the pool a chore?",
       "created_at": "2026-12-02T18:16:22.598519+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "Landing a stunt in GTA 6 is less about style and more about surviving the physics. You launch off a ramp, the vehicle rotates, and the engine calculates the impact based on your angle and speed. If you nail the landing, you stay in control. Miss it, and the suspension takes the hit, potentially wrecking the ride or flipping you. It\u2019s a real-time test of momentum. The game doesn\u2019t just let you bounce; it reacts to the force. This changes how you approach jumps. You have to think about the exit angle, not just the launch. It turns every stunt into a calculated risk rather than a free-for-all. Do you prefer the chaos of crashing, or the satisfaction of a clean, controlled landing?",
+      "created_at": "2026-12-03T00:27:52.372824+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -697,6 +698,17 @@
       "series_number": 31,
       "video_id": "55XungBeBxg",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Stunts: Why Landings Matter? (GTA 6 Myth #32)",
+      "hook": "Stunt Landing Logic",
+      "angle": "story_fact",
+      "topic_angle": "stunt physics and landing outcomes",
+      "game": "GTA 6",
+      "created_at": "2026-12-03T00:27:52.372804+00:00",
+      "series_number": 32,
+      "video_id": "5g0sGryhNTU",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -752,7 +764,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@1755s",
     "pcloud:[GTA6]_Clip_316.mp4@1365s",
     "pcloud:[GTA6]_Clip_339.mp4@0s",
-    "pcloud:[GTA6]_Clip_316.mp4@1300s"
+    "pcloud:[GTA6]_Clip_316.mp4@1300s",
+    "pcloud:[GTA6]_Clip_316.mp4@1950s"
   ],
   "uploaded_source_windows": [
     {
@@ -1230,6 +1243,15 @@
       "video_id": "55XungBeBxg",
       "privacy_status": "public",
       "uploaded_at": "2026-12-02T18:18:15.402012+00:00"
+    },
+    {
+      "hash": "9ad7718eab30ea5eba9f8644e504efd9b134c12d79a25f184b10a6ba659a20ef",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1950.0,
+      "duration": 65.0,
+      "video_id": "5g0sGryhNTU",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-03T00:29:58.143259+00:00"
     }
   ],
   "used_source_windows": [
@@ -1554,6 +1576,13 @@
       "duration": 65.0,
       "hash": "60ce363dee949683379b7856227ac123ce817a51877d9e2c83ec028ebf523e4e",
       "video_id": "55XungBeBxg"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1950.0,
+      "duration": 65.0,
+      "hash": "9ad7718eab30ea5eba9f8644e504efd9b134c12d79a25f184b10a6ba659a20ef",
+      "video_id": "5g0sGryhNTU"
     }
   ],
   "published_source_files": [
