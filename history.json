@@ -53,14 +53,10 @@
     "radio stations and environmental sound design",
     "police AI chase decisions",
     "water physics and swimming mechanics",
-    "stunt physics and landing outcomes"
+    "stunt physics and landing outcomes",
+    "map scale and traversal comparisons"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA5]_Clip_6697.mp4",
-      "script": "We are revisiting Los Santos as the hype for the next title reaches a fever pitch. From selecting grenades in the hills with Chop to Franklin\u2019s intense reactions, these classic moments define the experience.",
-      "created_at": "2026-11-23T03:46:12.592953+00:00"
-    },
     {
       "source": "[GTA5]_Clip_6723.mp4",
       "script": "We are pushing the limits of Los Santos while waiting for the next big release. From navigating alleys on bikes to sending trucks down steep ridges or ending up underwater, the physics engine still delivers absolute chaos.",
@@ -305,6 +301,11 @@
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Landing a stunt in GTA 6 is less about style and more about surviving the physics. You launch off a ramp, the vehicle rotates, and the engine calculates the impact based on your angle and speed. If you nail the landing, you stay in control. Miss it, and the suspension takes the hit, potentially wrecking the ride or flipping you. It\u2019s a real-time test of momentum. The game doesn\u2019t just let you bounce; it reacts to the force. This changes how you approach jumps. You have to think about the exit angle, not just the launch. It turns every stunt into a calculated risk rather than a free-for-all. Do you prefer the chaos of crashing, or the satisfaction of a clean, controlled landing?",
       "created_at": "2026-12-03T00:27:52.372824+00:00"
+    },
+    {
+      "source": "[GTA6]_Clip_316.mp4",
+      "script": "You are moving fast, but notice the layout. It is not just a bigger map; it is a denser one. In older entries, you could rubber-band across empty zones in seconds. Here, the world is packed with traffic, pedestrians, and vertical layers that force you to navigate rather than just sprint. That density changes the pacing entirely. You cannot ignore the environment anymore; it actively resists your speed. It turns traversal into a tactical puzzle instead of a simple commute. The scale feels real because every meter is filled with potential chaos. How do you handle a map that refuses to let you coast? Does the density make the world feel alive, or does it just slow down your free-roam? Tell me if this pacing or the old speed wins for you. After seeing that, would you?",
+      "created_at": "2026-12-03T05:01:38.199226+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -709,6 +710,17 @@
       "series_number": 32,
       "video_id": "5g0sGryhNTU",
       "source_key": "pcloud:[GTA6]_Clip_316.mp4"
+    },
+    {
+      "title": "GTA 6 Map: Why Distance Feels Different? (GTA 6 Myth #33)",
+      "hook": "Map Scale Shift",
+      "angle": "story_fact",
+      "topic_angle": "map scale and traversal comparisons",
+      "game": "GTA 6",
+      "created_at": "2026-12-03T05:01:38.199204+00:00",
+      "series_number": 33,
+      "video_id": "m9HxbBxDvuY",
+      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
     }
   ],
   "used_sources": [
@@ -765,7 +777,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@1365s",
     "pcloud:[GTA6]_Clip_339.mp4@0s",
     "pcloud:[GTA6]_Clip_316.mp4@1300s",
-    "pcloud:[GTA6]_Clip_316.mp4@1950s"
+    "pcloud:[GTA6]_Clip_316.mp4@1950s",
+    "pcloud:[GTA6]_Clip_316.mp4@1560s"
   ],
   "uploaded_source_windows": [
     {
@@ -1252,6 +1265,15 @@
       "video_id": "5g0sGryhNTU",
       "privacy_status": "public",
       "uploaded_at": "2026-12-03T00:29:58.143259+00:00"
+    },
+    {
+      "hash": "bc4c9e7141501e82f0db35f64a5337b3be6c95717752e0b9e099e5d36baad592",
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1560.0,
+      "duration": 65.0,
+      "video_id": "m9HxbBxDvuY",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-03T05:03:29.586636+00:00"
     }
   ],
   "used_source_windows": [
@@ -1583,6 +1605,13 @@
       "duration": 65.0,
       "hash": "9ad7718eab30ea5eba9f8644e504efd9b134c12d79a25f184b10a6ba659a20ef",
       "video_id": "5g0sGryhNTU"
+    },
+    {
+      "source": "pcloud:[GTA6]_Clip_316.mp4",
+      "start_second": 1560.0,
+      "duration": 65.0,
+      "hash": "bc4c9e7141501e82f0db35f64a5337b3be6c95717752e0b9e099e5d36baad592",
+      "video_id": "m9HxbBxDvuY"
     }
   ],
   "published_source_files": [
