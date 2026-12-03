@@ -57,14 +57,10 @@
     "map scale and traversal comparisons",
     "vehicle suspension and collision physics",
     "hidden map Easter eggs",
-    "underwater secrets and submerged locations"
+    "underwater secrets and submerged locations",
+    "wildlife behavior and ecosystem AI"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA5]_Clip_6723.mp4",
-      "script": "ONE SHOT CHANGES EVERYTHING. We\u2019re at the Sandy Shores airfield testing the hidden physics of this red Vapid Bullet. First, Franklin aims a single pistol round at the fuel cap. One precise hit triggers a leak that eventually turns the car into a fireball. Next, we target the front tires. Watch as the wheels ignite, sending flames licking up the side of the door. Finally, we floor it down the runway to see the fire react to high speed. The way sparks trail behind burning rims is insane. ONE SHOT CHANGES EVERYTHING.",
-      "created_at": "2026-11-24T05:04:30.803929+00:00"
-    },
     {
       "source": "[GTA5]_Clip_6723.mp4",
       "script": "TRUCK DRIVES ON OCEAN FLOOR. At Del Perro Pier, the driver is in scuba gear behind the wheel of a black pickup. He drives straight into the ocean. Once submerged, the physics hold up. The truck keeps traction on the sandy floor as the water turns murky blue. But look at the stars. Even at the bottom of the sea, we have a two-star wanted level. The LSPD is tracking us through the seaweed. If the police find you here, where can you hide? You\u2019ll need a snorkel when TRUCK DRIVES ON OCEAN FLOOR.",
@@ -309,6 +305,11 @@
       "source": "[GTA5]_Clip_6734.mp4",
       "script": "So, we are off the coast of Los Santos, but the real action is down here in the murky depths. You think the ocean is just a barrier? Think again. Rockstar buried massive secrets in these submerged zones. Wrecks, hidden docks, and that legendary submarine all sit right there under the waves. In GTA 5, the water isn\u2019t just a place to drown; it is a secret layer of the map waiting for you to explore. Most players just drive around the perimeter, missing the treasure entirely. It changes how you approach the open world. Do you think these underwater locations add enough depth to justify the swim, or are they just too hard to reach?",
       "created_at": "2026-12-03T20:35:58.605506+00:00"
+    },
+    {
+      "source": "[GTA5]_Clip_6723.mp4",
+      "script": "You think the animals in Los Santos are just background props? Think again. Rockstar actually programmed specific behavioral states for the wildlife, making them react to your presence rather than just standing still. In the wild zones, you will see birds scatter or animals flee based on your speed and proximity. It is a subtle detail that makes the ecosystem feel populated. Most players ignore the deer or ignore the birds, but that AI logic is working in real time. It changes how you traverse the less urban areas because you are not just driving through a map; you are disturbing a habitat. Do you think these small AI behaviors make the open world feel more alive, or do they just get in the way of the speed?",
+      "created_at": "2026-12-03T22:09:36.342800+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -757,6 +758,17 @@
       "series_number": 36,
       "video_id": "GNTJlLAvtbE",
       "source_key": "pcloud:[GTA5]_Clip_6734.mp4"
+    },
+    {
+      "title": "GTA 5 Wildlife: Do They React? (GTA 5 Myth #37)",
+      "hook": "Wildlife AI Secrets",
+      "angle": "story_fact",
+      "topic_angle": "wildlife behavior and ecosystem AI",
+      "game": "GTA 5",
+      "created_at": "2026-12-03T22:09:36.342780+00:00",
+      "series_number": 37,
+      "video_id": "GWma5fOWDjA",
+      "source_key": "pcloud:[GTA5]_Clip_6723.mp4"
     }
   ],
   "used_sources": [
@@ -817,7 +829,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@1560s",
     "pcloud:[GTA5]_Clip_6723.mp4@0s",
     "pcloud:[GTA5]_Clip_5092.mp4@65s",
-    "pcloud:[GTA5]_Clip_6734.mp4@0s"
+    "pcloud:[GTA5]_Clip_6734.mp4@0s",
+    "pcloud:[GTA5]_Clip_6723.mp4@65s"
   ],
   "uploaded_source_windows": [
     {
@@ -1340,6 +1353,15 @@
       "video_id": "GNTJlLAvtbE",
       "privacy_status": "public",
       "uploaded_at": "2026-12-03T20:38:10.723713+00:00"
+    },
+    {
+      "hash": "24a011acdbc887ce115002f81032bc188d20cd2fecdcdff8aefec1dc1437ab41",
+      "source": "pcloud:[GTA5]_Clip_6723.mp4",
+      "start_second": 65.0,
+      "duration": 65.0,
+      "video_id": "GWma5fOWDjA",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-03T22:11:50.452387+00:00"
     }
   ],
   "used_source_windows": [
@@ -1699,6 +1721,13 @@
       "duration": 65.0,
       "hash": "bf43264524596cc624a3d677d09ed402726bec471235a8ccbc859168ee3e5149",
       "video_id": "GNTJlLAvtbE"
+    },
+    {
+      "source": "pcloud:[GTA5]_Clip_6723.mp4",
+      "start_second": 65.0,
+      "duration": 65.0,
+      "hash": "24a011acdbc887ce115002f81032bc188d20cd2fecdcdff8aefec1dc1437ab41",
+      "video_id": "GWma5fOWDjA"
     }
   ],
   "published_source_files": [
