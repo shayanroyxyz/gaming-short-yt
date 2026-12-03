@@ -55,14 +55,10 @@
     "water physics and swimming mechanics",
     "stunt physics and landing outcomes",
     "map scale and traversal comparisons",
-    "vehicle suspension and collision physics"
+    "vehicle suspension and collision physics",
+    "hidden map Easter eggs"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "We are tracking down leads across this sprawling map, from checking motel walls for wanted posters to navigating tense domestic scenes. Whether you are cruising past vintage gold coupes or sprinting through palm-lined plazas, every detail matters.",
-      "created_at": "2026-11-24T01:41:44.021074+00:00"
-    },
     {
       "source": "[GTA5]_Clip_6697.mp4",
       "script": "CHOP DISAPPEARED IN SECONDS! Even a simple walk in Los Santos can go wrong. We are out in the hills with Franklin and Chop. It starts as a peaceful hike across this dry ridge, but watch what happens next. A random cloud of grey smoke suddenly erupts exactly where the dog was standing. There is no visible projectile or warning, just a quick explosion that leaves Franklin completely alone on the hillside. Is this a rare physics glitch or did the game just break? Tell us your theories, because CHOP DISAPPEARED IN SECONDS.",
@@ -307,6 +303,11 @@
       "source": "[GTA5]_Clip_6723.mp4",
       "script": "Yeah, you see that bounce? That is pure GTA 5 suspension logic kicking in. You hit that curb hard, and the chassis doesn\u2019t just slide; it reacts to the weight shift instantly. This is the physics foundation that Rockstar built for Los Santos years ago. Every time you drive through this city, the engine is calculating how the tires grip the asphalt versus the shock of hitting debris. It feels responsive because the collision data is tight. You are not just rolling a box around; you are feeling the car push back against your inputs. That specific handling model is why the free-roam driving still holds up. Do you prefer that weighty, responsive suspension, or do you wish the cars felt a bit more arcadey and forgiving?",
       "created_at": "2026-12-03T16:34:54.687613+00:00"
+    },
+    {
+      "source": "[GTA5]_Clip_5092.mp4",
+      "script": "We are deep in Los Santos here, cruising past the usual spots, but my eyes are scanning for the hidden stuff. Rockstar loves burying Easter eggs right in plain sight. You know how they hide classic references in the map design? It is not just a city; it is a remix. Every corner feels like a nod to the old San Andreas vibe, but with that new engine polish. I am looking for those subtle architectural callbacks that only the true fans spot. It is a love letter to the players who grew up on the originals. Do you think these hidden references make the game feel like a homecoming, or is it just nostalgia bait?",
+      "created_at": "2026-12-03T18:51:02.098566+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -733,6 +734,17 @@
       "series_number": 34,
       "video_id": "lhNr2aknwuw",
       "source_key": "pcloud:[GTA5]_Clip_6723.mp4"
+    },
+    {
+      "title": "GTA 5 Map: Hidden Secrets You Missed? (GTA 5 Myth #35)",
+      "hook": "Map Secret Hunt",
+      "angle": "story_fact",
+      "topic_angle": "hidden map Easter eggs",
+      "game": "GTA 5",
+      "created_at": "2026-12-03T18:51:02.098545+00:00",
+      "series_number": 35,
+      "video_id": "T6Y8_lJV5V8",
+      "source_key": "pcloud:[GTA5]_Clip_5092.mp4"
     }
   ],
   "used_sources": [
@@ -791,7 +803,8 @@
     "pcloud:[GTA6]_Clip_316.mp4@1300s",
     "pcloud:[GTA6]_Clip_316.mp4@1950s",
     "pcloud:[GTA6]_Clip_316.mp4@1560s",
-    "pcloud:[GTA5]_Clip_6723.mp4@0s"
+    "pcloud:[GTA5]_Clip_6723.mp4@0s",
+    "pcloud:[GTA5]_Clip_5092.mp4@65s"
   ],
   "uploaded_source_windows": [
     {
@@ -1296,6 +1309,15 @@
       "video_id": "lhNr2aknwuw",
       "privacy_status": "public",
       "uploaded_at": "2026-12-03T16:36:45.986899+00:00"
+    },
+    {
+      "hash": "be2efc7ec1b217b7ad345e6c113d5fb2ea98825dfff69e7b9155f898a980ad93",
+      "source": "pcloud:[GTA5]_Clip_5092.mp4",
+      "start_second": 65.0,
+      "duration": 65.0,
+      "video_id": "T6Y8_lJV5V8",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-03T18:52:11.815684+00:00"
     }
   ],
   "used_source_windows": [
@@ -1641,6 +1663,13 @@
       "duration": 65.0,
       "hash": "588832d7b0ed9ab0c0052378cd67615568245fd6612bc70a07ca48617bf0f188",
       "video_id": "lhNr2aknwuw"
+    },
+    {
+      "source": "pcloud:[GTA5]_Clip_5092.mp4",
+      "start_second": 65.0,
+      "duration": 65.0,
+      "hash": "be2efc7ec1b217b7ad345e6c113d5fb2ea98825dfff69e7b9155f898a980ad93",
+      "video_id": "T6Y8_lJV5V8"
     }
   ],
   "published_source_files": [
@@ -1654,6 +1683,7 @@
     "pcloud:[GTA6]_Clip_316.mp4",
     "mega:[GTA5]_Clip_6697.mp4",
     "pcloud:[GTA6]_Clip_339.mp4",
-    "pcloud:[GTA5]_Clip_6723.mp4"
+    "pcloud:[GTA5]_Clip_6723.mp4",
+    "pcloud:[GTA5]_Clip_5092.mp4"
   ]
 }
