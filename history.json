@@ -60,14 +60,10 @@
     "underwater secrets and submerged locations",
     "wildlife behavior and ecosystem AI",
     "crowd reactions and pedestrian AI",
-    "NPC daily routines and schedules"
+    "NPC daily routines and schedules",
+    "mission scripting and player choice consequences"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "Dart hit leads to abduction in this intense GTA mission. You are suddenly tranquilized in the field, blacking out instantly. When consciousness returns, you are trapped inside a mysterious red-lit shipping container. A voice commands you to rise and shine, leaving you with only one option: kick the heavy door until you break free. Will you escape this confined nightmare before time runs out?",
-      "created_at": "2026-11-24T23:29:54.837636+00:00"
-    },
     {
       "source": "[GTA5]_Clip_6697.mp4",
       "script": "This moment shows why GTA5 keeps players coming back. The world gives every small decision room to become something unexpected. There is no need for a scripted cutscene when the game systems create their own stories. Watch the details, notice how the moment unfolds, and decide what stands out most. That unpredictability is the reason these games are still worth revisiting.",
@@ -312,17 +308,14 @@
       "source": "[GTA5]_Clip_6751_mp4_mp4.mp4",
       "script": "You\u2019re cruising through Los Santos, but keep your eyes on the sidewalk. In GTA 5, those pedestrians aren\u2019t just standing around waiting for you to bump into them. Rockstar actually programmed real daily routines for them. Some are on lunch breaks, others are rushing to work, and a few are just chilling. It\u2019s a level of detail most people miss because they are too busy chasing stars. The city feels populated because the AI is actually living their lives while you cause chaos. It changes how you engage with the world. Do you think these background routines make the city feel alive, or do you just see them as obstacles to avoid?",
       "created_at": "2026-12-04T11:34:16.415460+00:00"
+    },
+    {
+      "source": "[GTA5]_Clip_5092.mp4",
+      "script": "You are deep in a mission, but that decision you just made? It\u2019s not just decorative. In GTA 5, Rockstar hides real consequences inside the scripting. Choosing one path over another can change who shows up, how the police react, or even the payout you get at the end. It\u2019s subtle, but the code tracks it. You are not just clicking buttons; you are altering the mission flow in real-time. It forces you to think before you commit, because one wrong turn might lock you out of a better outcome. It adds a layer of tactical weight that most open-world games skip. Do you think these hidden branching paths make missions feel more personal, or do you prefer the straightforward, linear rush of just getting it done?",
+      "created_at": "2026-12-04T22:01:36.542085+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "Abducted in GTA: The Dart Trap Mystery?",
-      "hook": "Dart hit leads to abduction",
-      "angle": "clip_focused",
-      "created_at": "2026-11-24T23:29:54.837615+00:00",
-      "video_id": "Bp-PXdt24Q4",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA5: What Happens Next",
       "hook": "GTA5 Moment",
@@ -793,6 +786,17 @@
       "series_number": 39,
       "video_id": "34tFVeGU9fA",
       "source_key": "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4"
+    },
+    {
+      "title": "GTA 5: Do Mission Choices Actually Matter? (GTA 5 Myth #40)",
+      "hook": "Mission Choices Matter?",
+      "angle": "story_fact",
+      "topic_angle": "mission scripting and player choice consequences",
+      "game": "GTA 5",
+      "created_at": "2026-12-04T22:01:36.542061+00:00",
+      "series_number": 40,
+      "video_id": "6_4EMOnLDpU",
+      "source_key": "pcloud:[GTA5]_Clip_5092.mp4"
     }
   ],
   "used_sources": [
@@ -856,7 +860,8 @@
     "pcloud:[GTA5]_Clip_6734.mp4@0s",
     "pcloud:[GTA5]_Clip_6723.mp4@65s",
     "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4@65s",
-    "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4@0s"
+    "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4@0s",
+    "pcloud:[GTA5]_Clip_5092.mp4@0s"
   ],
   "uploaded_source_windows": [
     {
@@ -1406,6 +1411,15 @@
       "video_id": "34tFVeGU9fA",
       "privacy_status": "public",
       "uploaded_at": "2026-12-04T11:35:54.048727+00:00"
+    },
+    {
+      "hash": "9870f9382841dc9c211b5e12aa4315afd6ea41277bb07531648a525a6db1f36b",
+      "source": "pcloud:[GTA5]_Clip_5092.mp4",
+      "start_second": 0.0,
+      "duration": 65.0,
+      "video_id": "6_4EMOnLDpU",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-04T22:03:14.773851+00:00"
     }
   ],
   "used_source_windows": [
@@ -1786,6 +1800,13 @@
       "duration": 65.0,
       "hash": "e6c91463e70eb281977d9d361a6850680c9cf307830430aa3731164d2e990332",
       "video_id": "34tFVeGU9fA"
+    },
+    {
+      "source": "pcloud:[GTA5]_Clip_5092.mp4",
+      "start_second": 0.0,
+      "duration": 65.0,
+      "hash": "9870f9382841dc9c211b5e12aa4315afd6ea41277bb07531648a525a6db1f36b",
+      "video_id": "6_4EMOnLDpU"
     }
   ],
   "published_source_files": [
