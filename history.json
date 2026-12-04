@@ -58,14 +58,10 @@
     "vehicle suspension and collision physics",
     "hidden map Easter eggs",
     "underwater secrets and submerged locations",
-    "wildlife behavior and ecosystem AI"
+    "wildlife behavior and ecosystem AI",
+    "crowd reactions and pedestrian AI"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA5]_Clip_6723.mp4",
-      "script": "TRUCK DRIVES ON OCEAN FLOOR. At Del Perro Pier, the driver is in scuba gear behind the wheel of a black pickup. He drives straight into the ocean. Once submerged, the physics hold up. The truck keeps traction on the sandy floor as the water turns murky blue. But look at the stars. Even at the bottom of the sea, we have a two-star wanted level. The LSPD is tracking us through the seaweed. If the police find you here, where can you hide? You\u2019ll need a snorkel when TRUCK DRIVES ON OCEAN FLOOR.",
-      "created_at": "2026-11-24T07:13:49.520135+00:00"
-    },
     {
       "source": "[GTA5]_Clip_6734.mp4",
       "script": "FIRE CANNOT STOP THIS. We are testing vehicle survival at Del Perro beach while the world waits for GTA Six. This white sports car is completely engulfed in flames, yet the engine keeps roaring. We\u2019re tearing through the sand, leaving thick smoke right under the Ferris wheel. Instead of jumping out, we\u2019re aiming for a tiny tide pool. Watch the physics kick in. One splash into the water and the fire is instantly extinguished. It\u2019s a total save. Will the next game have even better physics? Let us know, because FIRE CANNOT STOP THIS.",
@@ -310,6 +306,11 @@
       "source": "[GTA5]_Clip_6723.mp4",
       "script": "You think the animals in Los Santos are just background props? Think again. Rockstar actually programmed specific behavioral states for the wildlife, making them react to your presence rather than just standing still. In the wild zones, you will see birds scatter or animals flee based on your speed and proximity. It is a subtle detail that makes the ecosystem feel populated. Most players ignore the deer or ignore the birds, but that AI logic is working in real time. It changes how you traverse the less urban areas because you are not just driving through a map; you are disturbing a habitat. Do you think these small AI behaviors make the open world feel more alive, or do they just get in the way of the speed?",
       "created_at": "2026-12-03T22:09:36.342800+00:00"
+    },
+    {
+      "source": "[GTA5]_Clip_6751_mp4_mp4.mp4",
+      "script": "You see the car screaming down the street, but look at the people. That is the real show here. In Los Santos, pedestrians aren't just standing props; they have panic states. When you tear into a crowd, the AI instantly registers the threat. They scatter, duck, or freeze in pure terror. It is not random spawning; it is reactive simulation. The world reacts to your chaos in real time. You are not just driving; you are disrupting the daily routine of every NPC in your path. It makes the city feel alive because the civilians actually fear you. Do you find that level of pedestrian reactivity fun, or does it just make the streets feel too crowded when you are trying to speed?",
+      "created_at": "2026-12-04T03:11:33.536726+00:00"
     }
   ],
   "recent_creative_entries": [
@@ -769,6 +770,17 @@
       "series_number": 37,
       "video_id": "GWma5fOWDjA",
       "source_key": "pcloud:[GTA5]_Clip_6723.mp4"
+    },
+    {
+      "title": "GTA 5: Why Do Peds Panic? (AI Deep Dive)? (GTA 5 Myth #38)",
+      "hook": "Pedestrian Panic Logic",
+      "angle": "clip_focused",
+      "topic_angle": "crowd reactions and pedestrian AI",
+      "game": "GTA 5",
+      "created_at": "2026-12-04T03:11:33.536705+00:00",
+      "series_number": 38,
+      "video_id": "OIenBA3Na44",
+      "source_key": "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4"
     }
   ],
   "used_sources": [
@@ -830,7 +842,8 @@
     "pcloud:[GTA5]_Clip_6723.mp4@0s",
     "pcloud:[GTA5]_Clip_5092.mp4@65s",
     "pcloud:[GTA5]_Clip_6734.mp4@0s",
-    "pcloud:[GTA5]_Clip_6723.mp4@65s"
+    "pcloud:[GTA5]_Clip_6723.mp4@65s",
+    "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4@65s"
   ],
   "uploaded_source_windows": [
     {
@@ -1362,6 +1375,15 @@
       "video_id": "GWma5fOWDjA",
       "privacy_status": "public",
       "uploaded_at": "2026-12-03T22:11:50.452387+00:00"
+    },
+    {
+      "hash": "51425d8141a4060e97e76521939765329cbd859530f5709e483596c0f338d2ba",
+      "source": "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4",
+      "start_second": 65.0,
+      "duration": 65.0,
+      "video_id": "OIenBA3Na44",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-04T03:13:50.619454+00:00"
     }
   ],
   "used_source_windows": [
@@ -1728,6 +1750,13 @@
       "duration": 65.0,
       "hash": "24a011acdbc887ce115002f81032bc188d20cd2fecdcdff8aefec1dc1437ab41",
       "video_id": "GWma5fOWDjA"
+    },
+    {
+      "source": "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4",
+      "start_second": 65.0,
+      "duration": 65.0,
+      "hash": "51425d8141a4060e97e76521939765329cbd859530f5709e483596c0f338d2ba",
+      "video_id": "OIenBA3Na44"
     }
   ],
   "published_source_files": [
@@ -1743,6 +1772,7 @@
     "pcloud:[GTA6]_Clip_339.mp4",
     "pcloud:[GTA5]_Clip_6723.mp4",
     "pcloud:[GTA5]_Clip_5092.mp4",
-    "pcloud:[GTA5]_Clip_6734.mp4"
+    "pcloud:[GTA5]_Clip_6734.mp4",
+    "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4"
   ]
 }
