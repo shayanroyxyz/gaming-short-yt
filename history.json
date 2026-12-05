@@ -61,14 +61,10 @@
     "wildlife behavior and ecosystem AI",
     "crowd reactions and pedestrian AI",
     "NPC daily routines and schedules",
-    "mission scripting and player choice consequences"
+    "mission scripting and player choice consequences",
+    "water physics and swimming mechanics"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA5]_Clip_6697.mp4",
-      "script": "This moment shows why GTA5 keeps players coming back. The world gives every small decision room to become something unexpected. There is no need for a scripted cutscene when the game systems create their own stories. Watch the details, notice how the moment unfolds, and decide what stands out most. That unpredictability is the reason these games are still worth revisiting.",
-      "created_at": "2026-11-25T00:59:19.139087+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "GTA 6 PC release date remains a mystery. The hype is breaking the internet, with players debating if eighty dollars is worth the wait. Meanwhile, we are stuck grinding Los Santos one last time. Is the delay worth it for better graphics? Or are we already missing this classic world? Drop your theory below before the next update drops, because GTA 6 PC release date remains a mystery.",
@@ -313,17 +309,14 @@
       "source": "[GTA5]_Clip_5092.mp4",
       "script": "You are deep in a mission, but that decision you just made? It\u2019s not just decorative. In GTA 5, Rockstar hides real consequences inside the scripting. Choosing one path over another can change who shows up, how the police react, or even the payout you get at the end. It\u2019s subtle, but the code tracks it. You are not just clicking buttons; you are altering the mission flow in real-time. It forces you to think before you commit, because one wrong turn might lock you out of a better outcome. It adds a layer of tactical weight that most open-world games skip. Do you think these hidden branching paths make missions feel more personal, or do you prefer the straightforward, linear rush of just getting it done?",
       "created_at": "2026-12-04T22:01:36.542085+00:00"
+    },
+    {
+      "source": "[GTA5]_Clip_6734.mp4",
+      "script": "You think the ocean is a dead zone? In GTA 5, it is actually a tactical layer most players ignore. Once you dive, the water resistance is immediate. You cannot just sprint like you are on land; the drag slows you down, forcing you to pick your strokes carefully. This matters if you are escaping a car chase or sneaking past patrol boats near the coast. The physics here simulate buoyancy in a way that changes your movement speed significantly. It is not just a cosmetic splash; it is a gameplay mechanic that punishes rushed inputs. Most players just drive around the perimeter, missing the fact that the water itself is a barrier you have to respect. Do you use the swims for stealth escapes, or do you just stick to driving and avoid the water entirely?",
+      "created_at": "2026-12-05T14:22:48.417617+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA5: What Happens Next",
-      "hook": "GTA5 Moment",
-      "angle": "story_fact",
-      "created_at": "2026-11-25T00:59:19.139068+00:00",
-      "video_id": "bsDaC_eSgR8",
-      "source_key": "mega:[GTA5]_Clip_6697.mp4"
-    },
     {
       "title": "GTA 6 PC Delay: Why We\u2019re Still Playing GTA 5?",
       "hook": "GTA 6 PC Delay",
@@ -797,6 +790,17 @@
       "series_number": 40,
       "video_id": "6_4EMOnLDpU",
       "source_key": "pcloud:[GTA5]_Clip_5092.mp4"
+    },
+    {
+      "title": "GTA 5 Swimming: Why Water Slows You Down? (GTA 5 Myth #41)",
+      "hook": "Underwater Escape Logic",
+      "angle": "clip_focused",
+      "topic_angle": "water physics and swimming mechanics",
+      "game": "GTA 5",
+      "created_at": "2026-12-05T14:22:48.417595+00:00",
+      "series_number": 41,
+      "video_id": "a5QquRwYA-U",
+      "source_key": "pcloud:[GTA5]_Clip_6734.mp4"
     }
   ],
   "used_sources": [
@@ -861,7 +865,8 @@
     "pcloud:[GTA5]_Clip_6723.mp4@65s",
     "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4@65s",
     "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4@0s",
-    "pcloud:[GTA5]_Clip_5092.mp4@0s"
+    "pcloud:[GTA5]_Clip_5092.mp4@0s",
+    "pcloud:[GTA5]_Clip_6734.mp4@65s"
   ],
   "uploaded_source_windows": [
     {
@@ -1420,6 +1425,15 @@
       "video_id": "6_4EMOnLDpU",
       "privacy_status": "public",
       "uploaded_at": "2026-12-04T22:03:14.773851+00:00"
+    },
+    {
+      "hash": "6344032f69a750a121263f15a58aff1ea92e5b1aba12e9778ae4d682e76b421f",
+      "source": "pcloud:[GTA5]_Clip_6734.mp4",
+      "start_second": 65.0,
+      "duration": 65.0,
+      "video_id": "a5QquRwYA-U",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-05T14:25:23.136782+00:00"
     }
   ],
   "used_source_windows": [
@@ -1807,6 +1821,13 @@
       "duration": 65.0,
       "hash": "9870f9382841dc9c211b5e12aa4315afd6ea41277bb07531648a525a6db1f36b",
       "video_id": "6_4EMOnLDpU"
+    },
+    {
+      "source": "pcloud:[GTA5]_Clip_6734.mp4",
+      "start_second": 65.0,
+      "duration": 65.0,
+      "hash": "6344032f69a750a121263f15a58aff1ea92e5b1aba12e9778ae4d682e76b421f",
+      "video_id": "a5QquRwYA-U"
     }
   ],
   "published_source_files": [
