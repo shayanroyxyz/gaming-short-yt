@@ -66,14 +66,10 @@
     "speedrun glitches and unintended shortcuts",
     "stunt physics and landing outcomes",
     "hidden map Easter eggs",
-    "vehicle damage and deformation realism"
+    "vehicle damage and deformation realism",
+    "classic game callbacks and references"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "Rockstar deleted the PC port in hours. The community cracked the engine, but the publisher pulled the plug instantly. It is the ultimate power move. While hackers fight for access, we are stuck navigating Los Santos in GTA Five. The physics here still hold up, but the hype is breaking the internet. Is the delay worth it for better graphics? Or are we already missing this classic world? Drop your theory below before the next update drops, because Rockstar just nuked the unofficial GTA Six PC port.",
-      "created_at": "2026-11-26T01:00:43.520432+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "GTA 6 motion data is already breaking the internet. We see high-motion windows at 36 seconds, 5 seconds, and 57 seconds. This raw movement data suggests the new physics engine handles chaotic stunts with unprecedented fluidity. While Chapter 1 is too good to finish, this technical foundation proves why the wait is painful. The engine isn't just rendering graphics; it is simulating real-world inertia and collision in real-time. That is why players fear the hype will make the actual release feel like a letdown. It is the most anticipated physics update in a decade. The motion is too smooth to ignore. GTA 6 motion data is already breaking the internet.",
@@ -318,17 +314,14 @@
       "source": "[GTA4]_Clip_202.mp4",
       "script": "We are testing the damage persistence here. In older open worlds, hitting a wall usually just bounced you back with zero lasting harm. But look at how the chassis reacts to that impact. The metal crumples, the bumper dislodges, and the suspension hangs loose. It is not a cosmetic sticker pack; the geometry is actually deforming based on the force of the hit. That means if you keep driving, the car handles differently. The weight shifts, the balance changes, and you have to compensate for the wreck you created. It turns every crash into a tactical decision rather than a reset button. Do you prefer cars that remember every scratch, or do you want instant repairs to keep the flow going?",
       "created_at": "2026-12-06T21:53:29.394252+00:00"
+    },
+    {
+      "source": "[GTA4]_Clip_202.mp4",
+      "script": "We are cruising through the streets, but keep your eyes peeled. Rockstar has a habit of hiding massive easter eggs in plain sight, and this run is all about spotting them. You know how they love to remix old map designs or drop subtle architectural nods to previous titles? It\u2019s not just background noise; it\u2019s a love letter to the veterans. Every corner feels like a potential reference, waiting for you to clock it. It changes how you explore, turning a simple drive into a scavenger hunt for lore drops. You\u2019re not just moving from A to B; you\u2019re decoding the world. Do you think these hidden references make the game feel richer, or is it just nostalgia bait for the old guard?",
+      "created_at": "2026-12-06T23:22:55.993282+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "Rockstar Deletes GTA 6 PC Port",
-      "hook": "GTA 6 Code Leaked",
-      "angle": "story_fact",
-      "created_at": "2026-11-26T01:00:43.520412+00:00",
-      "video_id": "-w22nTIsv9U",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Physics Data Leaked? | The Motion Proof?",
       "hook": "GTA 6 Motion Leaked",
@@ -817,6 +810,17 @@
       "series_number": 45,
       "video_id": "NZT30MxxHrY",
       "source_key": "pcloud:[GTA4]_Clip_202.mp4"
+    },
+    {
+      "title": "GTA: Hidden Callbacks You Missed? (Gaming Myth #46)",
+      "hook": "Hidden GTA Callbacks",
+      "angle": "clip_focused",
+      "topic_angle": "classic game callbacks and references",
+      "game": "Gaming",
+      "created_at": "2026-12-06T23:22:55.993258+00:00",
+      "series_number": 46,
+      "video_id": "3nUkNLBO6XI",
+      "source_key": "pcloud:[GTA4]_Clip_202.mp4"
     }
   ],
   "used_sources": [
@@ -886,7 +890,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@2080s",
     "pcloud:[Telegram]_Clip_529.mp4@2015s",
     "pcloud:[Telegram]_Clip_529.mp4@195s",
-    "pcloud:[GTA4]_Clip_202.mp4@520s"
+    "pcloud:[GTA4]_Clip_202.mp4@520s",
+    "pcloud:[GTA4]_Clip_202.mp4@390s"
   ],
   "uploaded_source_windows": [
     {
@@ -1490,6 +1495,15 @@
       "video_id": "NZT30MxxHrY",
       "privacy_status": "public",
       "uploaded_at": "2026-12-06T21:54:38.000968+00:00"
+    },
+    {
+      "hash": "456c87175647d4b7cb1ea18838989cd40fa775f5c8dd3fade321c044226f1f9b",
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 390.0,
+      "duration": 65.0,
+      "video_id": "3nUkNLBO6XI",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-06T23:24:23.610779+00:00"
     }
   ],
   "used_source_windows": [
@@ -1912,6 +1926,13 @@
       "duration": 65.0,
       "hash": "c854d864e7126e1913ef5a487f0237e273dfafca30efc209803b660b22a46658",
       "video_id": "NZT30MxxHrY"
+    },
+    {
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 390.0,
+      "duration": 65.0,
+      "hash": "456c87175647d4b7cb1ea18838989cd40fa775f5c8dd3fade321c044226f1f9b",
+      "video_id": "3nUkNLBO6XI"
     }
   ],
   "published_source_files": [
