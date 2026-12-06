@@ -62,14 +62,10 @@
     "crowd reactions and pedestrian AI",
     "NPC daily routines and schedules",
     "mission scripting and player choice consequences",
-    "water physics and swimming mechanics"
+    "water physics and swimming mechanics",
+    "speedrun glitches and unintended shortcuts"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "GTA 6 PC release date remains a mystery. The hype is breaking the internet, with players debating if eighty dollars is worth the wait. Meanwhile, we are stuck grinding Los Santos one last time. Is the delay worth it for better graphics? Or are we already missing this classic world? Drop your theory below before the next update drops, because GTA 6 PC release date remains a mystery.",
-      "created_at": "2026-11-25T01:28:25.977596+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "The physics engine in Los Santos is about to glitch out. We are hitting high speeds through the city, but watch the car\u2019s handling. Instead of stabilizing, the vehicle begins to bounce violently against the asphalt. This is a known quirk in the collision detection when speed exceeds a certain threshold. The tires lose traction, and the chassis starts flipping unpredictably. It looks like a crash, but it is actually a physics stress test. The game struggles to calculate the rotation, resulting in this chaotic, ragdoll-like behavior. It is not a bug you can fix; it is a limitation of the old engine pushing its limits. Can you survive this bounce without flipping over? The physics engine breaks.",
@@ -314,17 +310,14 @@
       "source": "[GTA5]_Clip_6734.mp4",
       "script": "You think the ocean is a dead zone? In GTA 5, it is actually a tactical layer most players ignore. Once you dive, the water resistance is immediate. You cannot just sprint like you are on land; the drag slows you down, forcing you to pick your strokes carefully. This matters if you are escaping a car chase or sneaking past patrol boats near the coast. The physics here simulate buoyancy in a way that changes your movement speed significantly. It is not just a cosmetic splash; it is a gameplay mechanic that punishes rushed inputs. Most players just drive around the perimeter, missing the fact that the water itself is a barrier you have to respect. Do you use the swims for stealth escapes, or do you just stick to driving and avoid the water entirely?",
       "created_at": "2026-12-05T14:22:48.417617+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "I am trying to see if the collision logic actually holds up when I push the map boundaries. In a game this dense, geometry glitches are inevitable, but is this a bug or a hidden dev path? I am testing the shortcuts here, trying to see if I can zip straight to the next mission without loading. It\u2019s chaotic and risky because if it breaks the save, that\u2019s on me. But if it works, it\u2019s a massive time save for the speedrun community. The engine is holding up under the stress, which is wild for a title this big. Do you think Rockstar will patch these shortcuts immediately, or leave some in for the chaos community?",
+      "created_at": "2026-12-06T01:45:14.710488+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 PC Delay: Why We\u2019re Still Playing GTA 5?",
-      "hook": "GTA 6 PC Delay",
-      "angle": "story_fact",
-      "created_at": "2026-11-25T01:28:25.977576+00:00",
-      "video_id": "ELrvCfbbzd8",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "GTA 5 Physics Glitch: High Speed Bounce?",
       "hook": "Physics Engine Breaks",
@@ -801,6 +794,17 @@
       "series_number": 41,
       "video_id": "a5QquRwYA-U",
       "source_key": "pcloud:[GTA5]_Clip_6734.mp4"
+    },
+    {
+      "title": "GTA 6 Speedrun: Can You Clip The Map? (GTA 6 Myth #42)",
+      "hook": "Map Clip Test",
+      "angle": "clip_focused",
+      "topic_angle": "speedrun glitches and unintended shortcuts",
+      "game": "GTA 6",
+      "created_at": "2026-12-06T01:45:14.710470+00:00",
+      "series_number": 42,
+      "video_id": "rBFy6YroZKY",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -866,7 +870,8 @@
     "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4@65s",
     "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4@0s",
     "pcloud:[GTA5]_Clip_5092.mp4@0s",
-    "pcloud:[GTA5]_Clip_6734.mp4@65s"
+    "pcloud:[GTA5]_Clip_6734.mp4@65s",
+    "pcloud:[Telegram]_Clip_529.mp4@2080s"
   ],
   "uploaded_source_windows": [
     {
@@ -1434,6 +1439,15 @@
       "video_id": "a5QquRwYA-U",
       "privacy_status": "public",
       "uploaded_at": "2026-12-05T14:25:23.136782+00:00"
+    },
+    {
+      "hash": "8468eabc3df1831b4b587afba54fddc05bc68e343c36c4aa1472636d76fcc965",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 2080.0,
+      "duration": 65.0,
+      "video_id": "rBFy6YroZKY",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-06T01:46:53.621455+00:00"
     }
   ],
   "used_source_windows": [
@@ -1828,6 +1842,13 @@
       "duration": 65.0,
       "hash": "6344032f69a750a121263f15a58aff1ea92e5b1aba12e9778ae4d682e76b421f",
       "video_id": "a5QquRwYA-U"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 2080.0,
+      "duration": 65.0,
+      "hash": "8468eabc3df1831b4b587afba54fddc05bc68e343c36c4aa1472636d76fcc965",
+      "video_id": "rBFy6YroZKY"
     }
   ],
   "published_source_files": [
@@ -1844,6 +1865,7 @@
     "pcloud:[GTA5]_Clip_6723.mp4",
     "pcloud:[GTA5]_Clip_5092.mp4",
     "pcloud:[GTA5]_Clip_6734.mp4",
-    "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4"
+    "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4",
+    "pcloud:[Telegram]_Clip_529.mp4"
   ]
 }
