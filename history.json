@@ -64,14 +64,10 @@
     "mission scripting and player choice consequences",
     "water physics and swimming mechanics",
     "speedrun glitches and unintended shortcuts",
-    "stunt physics and landing outcomes"
+    "stunt physics and landing outcomes",
+    "hidden map Easter eggs"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "GTA 6 engine chaos. This is why the wait feels painful. Rockstar\u2019s new tech is pushing real-time simulation to the limit. Players are debating if Chapter 1 is too good to finish. Meanwhile, Los Santos still holds up under high-speed stress tests. The physics engine here is already impressive. Can the next title handle even more complex interactions? Drop your theory below before the next update drops, because GTA 6 engine chaos.",
-      "created_at": "2026-11-25T15:36:33.398090+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "Rockstar just nuked the unofficial GTA Six PC port. You thought waiting was boring? The community proved the engine runs on consumer hardware, but the publisher shut it down instantly. It is the ultimate power move. While hackers fight for access, we are stuck navigating Los Santos in GTA Five. The physics here still hold up, but the hype is breaking the internet. Is the delay worth it for better graphics? Or are we already missing this classic world? Drop your theory below before the next update drops, because Rockstar just nuked the unofficial GTA Six PC port.",
@@ -316,17 +312,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "You hit that launch, and the physics engine takes over instantly. Speed and rotation are the only things keeping you airborne. You have to trust the exit angle because the game calculates impact force based on your trajectory. If the suspension absorbs the shock, you keep control. If the angle is off, the chassis takes the hit, and the ride is done. It\u2019s not just about jumping; it\u2019s about landing with intent. The game doesn't forgive sloppy inputs here. Every stunt is a calculated risk against the collision logic. Do you push for the big air, or stick to safe, controlled routes? Tell me which approach you prefer in the comments. After seeing that, would you?",
       "created_at": "2026-12-06T04:00:52.079113+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "I am pushing right up against the edge of the map here, trying to see where the collision logic actually stops. In a game this dense, the world boundaries are critical. I am checking if there are hidden gaps or dev paths tucked into the geometry that speedrunners might exploit. It is a risky test because clipping through the void can break the save. I am just running along the perimeter to see if the map holds up or if I can find a shortcut to the next zone. The engine seems stable, but these edges are where the secrets usually hide. Do you think Rockstar will patch any map clipping issues immediately, or leave them in for the chaos community to discover?",
+      "created_at": "2026-12-06T14:28:13.346883+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Engine: Why Wait 5 Years",
-      "hook": "GTA 6 Engine Chaos",
-      "angle": "story_fact",
-      "created_at": "2026-11-25T15:36:33.398073+00:00",
-      "video_id": "0c69nYEjwUE",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "Rockstar Deletes GTA 6 PC Port?",
       "hook": "Rockstar Kills Unofficial Port",
@@ -809,6 +802,17 @@
       "series_number": 43,
       "video_id": "2NZBaA9va5c",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA 6 Map Edge: Hidden Glitch? (GTA 6 Myth #44)",
+      "hook": "Map Boundary Test",
+      "angle": "clip_focused",
+      "topic_angle": "hidden map Easter eggs",
+      "game": "GTA 6",
+      "created_at": "2026-12-06T14:28:13.346862+00:00",
+      "series_number": 44,
+      "video_id": "XwIFZnLw5LE",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -876,7 +880,8 @@
     "pcloud:[GTA5]_Clip_5092.mp4@0s",
     "pcloud:[GTA5]_Clip_6734.mp4@65s",
     "pcloud:[Telegram]_Clip_529.mp4@2080s",
-    "pcloud:[Telegram]_Clip_529.mp4@2015s"
+    "pcloud:[Telegram]_Clip_529.mp4@2015s",
+    "pcloud:[Telegram]_Clip_529.mp4@195s"
   ],
   "uploaded_source_windows": [
     {
@@ -1462,6 +1467,15 @@
       "video_id": "2NZBaA9va5c",
       "privacy_status": "public",
       "uploaded_at": "2026-12-06T04:02:21.448073+00:00"
+    },
+    {
+      "hash": "03d71433daa308d7785ac4f2935bcf739394d0ede1556bbccb5f7eec73ca192c",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 195.0,
+      "duration": 65.0,
+      "video_id": "XwIFZnLw5LE",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-06T14:29:52.118879+00:00"
     }
   ],
   "used_source_windows": [
@@ -1870,6 +1884,13 @@
       "duration": 65.0,
       "hash": "5b5d6c02f9a95ec4eb3dde1dd9f7ad84af7a54497ea0d0989a0313e4a9e3d72b",
       "video_id": "2NZBaA9va5c"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 195.0,
+      "duration": 65.0,
+      "hash": "03d71433daa308d7785ac4f2935bcf739394d0ede1556bbccb5f7eec73ca192c",
+      "video_id": "XwIFZnLw5LE"
     }
   ],
   "published_source_files": [
