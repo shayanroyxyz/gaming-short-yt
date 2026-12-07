@@ -69,14 +69,10 @@
     "vehicle damage and deformation realism",
     "classic game callbacks and references",
     "water physics and swimming mechanics",
-    "wanted-level escalation and search logic"
+    "wanted-level escalation and search logic",
+    "destructible objects and environmental reactions"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "High-speed collisions are about to break. We are stress-testing the engine limits in Los Santos, pushing the vehicle through chaotic maneuvers. The motion data from recent trailers hints at even faster reactions in the next title, but for now, we are watching the current physics buckle under pressure. Every bounce and spin is a real-time calculation. Can you survive the impact without flipping? The engine is pushing its limits. High-speed collisions are about to break.",
-      "created_at": "2026-11-26T10:53:29.394014+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "GTA 6 motion data is leaking real-time physics secrets. High-energy windows spike at forty-seven and fifty-nine seconds. These are not cinematic cuts; they are raw engine stress tests. The vehicle inertia suggests a simulation depth that breaks current console limits. While players debate the delay, this technical foundation proves why the wait feels painful. The engine isn't just rendering graphics; it is calculating complex collision dynamics in real-time. That fluidity is rare. Is this the new standard for open-world chaos, or just a demo trick? Drop your theory below before the next update drops, because GTA 6 motion data is leaking real-time physics secrets.",
@@ -321,17 +317,14 @@
       "source": "[GTA4]_Clip_202.mp4",
       "script": "You just crossed a red line, and the city is waking up. In these open-world classics, the wanted system isn't just a timer; it\u2019s a search algorithm. The game tracks your exact position, but it also predicts where you\u2019re headed. That\u2019s why the first few units are slow, but the backup gets smarter. They stop spawning randomly and start cutting off your escape routes based on your speed. It\u2019s not just about outrunning them; it\u2019s about breaking their line of sight long enough for the heat to drop. If you keep weaving, the system resets, but if you sprint straight, they tighten the net. It\u2019s a real-time puzzle of visibility versus velocity. Do you think the police AI is too smart, or do you find it satisfying when they finally box you in?",
       "created_at": "2026-12-07T04:18:55.593493+00:00"
+    },
+    {
+      "source": "[GTA4]_Clip_202.mp4",
+      "script": "You slam into that roadside clutter, and the world doesn\u2019t just clip through. Objects shatter, fly, and stack up in a mess that actually blocks your path. In older open worlds, trash was often static or phased through you. Here, the debris has weight. It tumbles, rolls, and creates temporary barriers you have to navigate around. It changes the flow of a chase instantly because you are no longer just dodging traffic; you are weaving through a chaotic pile of wreckage you created. The environment reacts to your momentum, turning a simple collision into a puzzle. Do you find this level of environmental destructibility adds to the thrill, or does it just clutter the streets with annoying obstacles?",
+      "created_at": "2026-12-07T11:32:47.571222+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 5 Physics: Can It Handle This Speed",
-      "hook": "Physics Chaos Test",
-      "angle": "story_fact",
-      "created_at": "2026-11-26T10:53:29.394000+00:00",
-      "video_id": "OXhFP65L4Vo",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "GTA 6 Physics Leak: Is It Real",
       "hook": "GTA 6 Motion Data",
@@ -829,6 +822,17 @@
       "series_number": 48,
       "video_id": "adIStF8Z9cw",
       "source_key": "pcloud:[GTA4]_Clip_202.mp4"
+    },
+    {
+      "title": "GTA: Why Trash Blocks Your Path? (Physics Test)? (Gaming Myth #49)",
+      "hook": "Debris Chaos Test",
+      "angle": "story_fact",
+      "topic_angle": "destructible objects and environmental reactions",
+      "game": "Gaming",
+      "created_at": "2026-12-07T11:32:47.571201+00:00",
+      "series_number": 49,
+      "video_id": "PV9vCo3V7iI",
+      "source_key": "pcloud:[GTA4]_Clip_202.mp4"
     }
   ],
   "used_sources": [
@@ -901,7 +905,8 @@
     "pcloud:[GTA4]_Clip_202.mp4@520s",
     "pcloud:[GTA4]_Clip_202.mp4@390s",
     "pcloud:[Telegram]_Clip_529.mp4@650s",
-    "pcloud:[GTA4]_Clip_202.mp4@715s"
+    "pcloud:[GTA4]_Clip_202.mp4@715s",
+    "pcloud:[GTA4]_Clip_202.mp4@325s"
   ],
   "uploaded_source_windows": [
     {
@@ -1532,6 +1537,15 @@
       "video_id": "adIStF8Z9cw",
       "privacy_status": "public",
       "uploaded_at": "2026-12-07T04:20:16.546407+00:00"
+    },
+    {
+      "hash": "78ea2116632ae7737579d7655fb087d511f1c3ec0b7956eb1f47840169cfaa43",
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 325.0,
+      "duration": 65.0,
+      "video_id": "PV9vCo3V7iI",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-07T11:34:28.605953+00:00"
     }
   ],
   "used_source_windows": [
@@ -1975,6 +1989,13 @@
       "duration": 65.0,
       "hash": "c5e056a754aeea1389b662453bc4be7317ce7e2c42c2d648a89f138b5a7cbd84",
       "video_id": "adIStF8Z9cw"
+    },
+    {
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 325.0,
+      "duration": 65.0,
+      "hash": "78ea2116632ae7737579d7655fb087d511f1c3ec0b7956eb1f47840169cfaa43",
+      "video_id": "PV9vCo3V7iI"
     }
   ],
   "published_source_files": [
