@@ -70,14 +70,10 @@
     "classic game callbacks and references",
     "water physics and swimming mechanics",
     "wanted-level escalation and search logic",
-    "destructible objects and environmental reactions"
+    "destructible objects and environmental reactions",
+    "traffic AI and road behavior"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "GTA 6 motion data is leaking real-time physics secrets. High-energy windows spike at forty-seven and fifty-nine seconds. These are not cinematic cuts; they are raw engine stress tests. The vehicle inertia suggests a simulation depth that breaks current console limits. While players debate the delay, this technical foundation proves why the wait feels painful. The engine isn't just rendering graphics; it is calculating complex collision dynamics in real-time. That fluidity is rare. Is this the new standard for open-world chaos, or just a demo trick? Drop your theory below before the next update drops, because GTA 6 motion data is leaking real-time physics secrets.",
-      "created_at": "2026-11-26T15:13:07.006159+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "Velocity spikes at fifty-six seconds. We are pushing a standard sedan through the chaotic traffic of Los Santos. The motion data shows a sudden, violent acceleration that tests the collision detection limits. While the world debates the unauthorized PC port shutdown, the official console build is still holding up under intense stress. This raw speed isn't just visual flair; it\u2019s a real-time physics calculation happening at sixty frames per second. The engine doesn\u2019t break; it calculates. But can your reflexes keep up with this sudden burst of momentum? Would you survive this speed?",
@@ -322,17 +318,14 @@
       "source": "[GTA4]_Clip_202.mp4",
       "script": "You slam into that roadside clutter, and the world doesn\u2019t just clip through. Objects shatter, fly, and stack up in a mess that actually blocks your path. In older open worlds, trash was often static or phased through you. Here, the debris has weight. It tumbles, rolls, and creates temporary barriers you have to navigate around. It changes the flow of a chase instantly because you are no longer just dodging traffic; you are weaving through a chaotic pile of wreckage you created. The environment reacts to your momentum, turning a simple collision into a puzzle. Do you find this level of environmental destructibility adds to the thrill, or does it just clutter the streets with annoying obstacles?",
       "created_at": "2026-12-07T11:32:47.571222+00:00"
+    },
+    {
+      "source": "[GTA4]_Clip_202.mp4",
+      "script": "You are weaving through heavy traffic, but notice how those background cars behave. They are not just static props; they have distinct AI logic. In these open worlds, civilian drivers react to your speed and intrusion. They brake hard, swerve to avoid collision, or accelerate to clear the lane. It is a simple system, but when it works right, the streets feel populated. You are not driving in a vacuum; you are disrupting a flow. The tension comes from reading their next move. Do you think smarter traffic AI makes driving more immersive, or does it just add too many obstacles to your escape route?",
+      "created_at": "2026-12-07T16:59:09.983172+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Physics Leak: Is It Real",
-      "hook": "GTA 6 Motion Data",
-      "angle": "story_fact",
-      "created_at": "2026-11-26T15:13:07.006145+00:00",
-      "video_id": "1JkI0PrKSGc",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "GTA 6 Myth #1: GTA 6 Speed Test: Engine Limits?",
       "hook": "High Speed Burst",
@@ -833,6 +826,17 @@
       "series_number": 49,
       "video_id": "PV9vCo3V7iI",
       "source_key": "pcloud:[GTA4]_Clip_202.mp4"
+    },
+    {
+      "title": "GTA: Do Traffic Cars React To You? \u2014 What Happens Next? (Gaming Myth #50)",
+      "hook": "Traffic AI Deep Dive",
+      "angle": "story_fact",
+      "topic_angle": "traffic AI and road behavior",
+      "game": "Gaming",
+      "created_at": "2026-12-07T16:59:09.983146+00:00",
+      "series_number": 50,
+      "video_id": "TcjgU2_0iWE",
+      "source_key": "pcloud:[GTA4]_Clip_202.mp4"
     }
   ],
   "used_sources": [
@@ -906,7 +910,8 @@
     "pcloud:[GTA4]_Clip_202.mp4@390s",
     "pcloud:[Telegram]_Clip_529.mp4@650s",
     "pcloud:[GTA4]_Clip_202.mp4@715s",
-    "pcloud:[GTA4]_Clip_202.mp4@325s"
+    "pcloud:[GTA4]_Clip_202.mp4@325s",
+    "pcloud:[GTA4]_Clip_202.mp4@260s"
   ],
   "uploaded_source_windows": [
     {
@@ -1546,6 +1551,15 @@
       "video_id": "PV9vCo3V7iI",
       "privacy_status": "public",
       "uploaded_at": "2026-12-07T11:34:28.605953+00:00"
+    },
+    {
+      "hash": "7a10ce53dc0f14ad688064bf2b692f298637929a4156e935029dbc0ca4150f71",
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 260.0,
+      "duration": 65.0,
+      "video_id": "TcjgU2_0iWE",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-07T17:01:24.343720+00:00"
     }
   ],
   "used_source_windows": [
@@ -1996,6 +2010,13 @@
       "duration": 65.0,
       "hash": "78ea2116632ae7737579d7655fb087d511f1c3ec0b7956eb1f47840169cfaa43",
       "video_id": "PV9vCo3V7iI"
+    },
+    {
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 260.0,
+      "duration": 65.0,
+      "hash": "7a10ce53dc0f14ad688064bf2b692f298637929a4156e935029dbc0ca4150f71",
+      "video_id": "TcjgU2_0iWE"
     }
   ],
   "published_source_files": [
