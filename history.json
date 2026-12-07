@@ -67,14 +67,10 @@
     "stunt physics and landing outcomes",
     "hidden map Easter eggs",
     "vehicle damage and deformation realism",
-    "classic game callbacks and references"
+    "classic game callbacks and references",
+    "water physics and swimming mechanics"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "GTA 6 motion data is already breaking the internet. We see high-motion windows at 36 seconds, 5 seconds, and 57 seconds. This raw movement data suggests the new physics engine handles chaotic stunts with unprecedented fluidity. While Chapter 1 is too good to finish, this technical foundation proves why the wait is painful. The engine isn't just rendering graphics; it is simulating real-world inertia and collision in real-time. That is why players fear the hype will make the actual release feel like a letdown. It is the most anticipated physics update in a decade. The motion is too smooth to ignore. GTA 6 motion data is already breaking the internet.",
-      "created_at": "2026-11-26T02:53:53.799367+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "GTA 6 physics data is already terrifying. Official trailers show high-motion windows at thirty-five, thirty-two, and thirty-nine seconds. These aren't cutscenes; they are raw engine stress tests. The vehicle handling suggests real-time inertia simulation that pushes beyond current console limits. While players debate if Chapter 1 is too good to finish, this technical foundation proves why the wait feels painful. The engine isn't just rendering graphics; it is calculating complex collision dynamics in real-time. That level of fluidity is rare. Is this the new standard for open-world chaos, or just a demo trick? Drop your theory below before the next update drops, because GTA 6 physics data is already terrifying.",
@@ -319,17 +315,14 @@
       "source": "[GTA4]_Clip_202.mp4",
       "script": "We are cruising through the streets, but keep your eyes peeled. Rockstar has a habit of hiding massive easter eggs in plain sight, and this run is all about spotting them. You know how they love to remix old map designs or drop subtle architectural nods to previous titles? It\u2019s not just background noise; it\u2019s a love letter to the veterans. Every corner feels like a potential reference, waiting for you to clock it. It changes how you explore, turning a simple drive into a scavenger hunt for lore drops. You\u2019re not just moving from A to B; you\u2019re decoding the world. Do you think these hidden references make the game feel richer, or is it just nostalgia bait for the old guard?",
       "created_at": "2026-12-06T23:22:55.993282+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "Okay, I just dove in here to test something specific. In the older games, swimming was basically just walking underwater, right? You could sprint across the ocean with almost zero penalty. But look at how the character moves now. There is a distinct heaviness to the strokes. The water actually pushes back against the input, creating that drag effect. It is not just a visual splash; it changes the traversal speed significantly. If you are trying to escape a car chase by submerging, you cannot just rush the bank. You have to plan the exit angle and manage your stamina before you break the surface. It turns the water into a genuine tactical barrier rather than a quick shortcut. Do you prefer realistic water resistance that forces you to think, or do you miss the old arcade-style sprint through the ocean?",
+      "created_at": "2026-12-07T01:56:02.551593+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Physics Data Leaked? | The Motion Proof?",
-      "hook": "GTA 6 Motion Leaked",
-      "angle": "story_fact",
-      "created_at": "2026-11-26T02:53:53.799354+00:00",
-      "video_id": "Roy5L7W9bLg",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Physics Data: Why It Breaks Engines",
       "hook": "Unseen GTA 6 Speed",
@@ -821,6 +814,17 @@
       "series_number": 46,
       "video_id": "3nUkNLBO6XI",
       "source_key": "pcloud:[GTA4]_Clip_202.mp4"
+    },
+    {
+      "title": "GTA 6 Swimming: Why It Feels Heavy? (GTA 6 Myth #47)",
+      "hook": "Underwater Drag Test",
+      "angle": "clip_focused",
+      "topic_angle": "water physics and swimming mechanics",
+      "game": "GTA 6",
+      "created_at": "2026-12-07T01:56:02.551569+00:00",
+      "series_number": 47,
+      "video_id": "RhHqWbcOa3E",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -891,7 +895,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@2015s",
     "pcloud:[Telegram]_Clip_529.mp4@195s",
     "pcloud:[GTA4]_Clip_202.mp4@520s",
-    "pcloud:[GTA4]_Clip_202.mp4@390s"
+    "pcloud:[GTA4]_Clip_202.mp4@390s",
+    "pcloud:[Telegram]_Clip_529.mp4@650s"
   ],
   "uploaded_source_windows": [
     {
@@ -1504,6 +1509,15 @@
       "video_id": "3nUkNLBO6XI",
       "privacy_status": "public",
       "uploaded_at": "2026-12-06T23:24:23.610779+00:00"
+    },
+    {
+      "hash": "928106a0878a11c518836ab2cee61041bf43363626bde6c83e73f1c1d3585471",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 650.0,
+      "duration": 65.0,
+      "video_id": "RhHqWbcOa3E",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-07T01:58:01.928578+00:00"
     }
   ],
   "used_source_windows": [
@@ -1933,6 +1947,13 @@
       "duration": 65.0,
       "hash": "456c87175647d4b7cb1ea18838989cd40fa775f5c8dd3fade321c044226f1f9b",
       "video_id": "3nUkNLBO6XI"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 650.0,
+      "duration": 65.0,
+      "hash": "928106a0878a11c518836ab2cee61041bf43363626bde6c83e73f1c1d3585471",
+      "video_id": "RhHqWbcOa3E"
     }
   ],
   "published_source_files": [
