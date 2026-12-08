@@ -75,14 +75,10 @@
     "weather and lighting physics",
     "heist planning and escape mechanics",
     "speedrun glitches and unintended shortcuts",
-    "hidden map Easter eggs"
+    "hidden map Easter eggs",
+    "radio stations and environmental sound design"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "GTA VI is officially live. It launched on November 19th for PS5 and Xbox Series X|S. But here is the shock: Rockstar just shut down an unauthorized PC port. Yes, the community cracked the engine, but Take-Two pulled the plug within days. Meanwhile, Rockstar workers voted against a union, signaling a tense shift behind the scenes. We are watching raw motion data from the new console build, with high-energy spikes at thirty-six and fifty seconds. The physics are holding up, but the platform war is messy. Is the console-exclusive launch a smart move, or did Rockstar just make an enemy of the PC community? After seeing that, would you?",
-      "created_at": "2026-11-27T10:53:53.755563+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "Rockstar workers just voted NO. You might be grinding through the new engine, but the studio behind it is facing a major internal shift. Employees at Rockstar Games overwhelmingly rejected a union recognition effort. This is huge context for your play session right now. While you are exploring the open world, the developers who built it chose a new path. It creates a tense backdrop to the launch hype. Does the workplace impact the game? That is the debate. Rockstar workers just voted NO. After seeing that, would you?",
@@ -327,18 +323,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "I\u2019m scanning the horizon for something specific. In these massive open worlds, the map is never just a grid; it\u2019s a puzzle box. I\u2019m looking for the subtle architectural nods, the weird geometry that doesn\u2019t quite fit, or the background details that hint at a deeper lore layer. It\u2019s not about finding a cheat code; it\u2019s about spotting the developer\u2019s fingerprints in the environment. Every corner could be a reference to a previous title or a hidden narrative clue waiting to be decoded. This is the scavenger hunt most players skip because they\u2019re too busy driving. But the real fun is in the discovery. Do you think these hidden references make the game feel richer, or do they just add unnecessary complexity to an already dense world? Let me know in the comments. After seeing that, would you?",
       "created_at": "2026-12-08T08:17:39.043238+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "I am pulling up to this spot to check the audio layer. In GTA 6, the radio stations are not just background noise; they are environmental anchors. Listen to how the track cuts off sharply when you step out of the car versus when the doors close. It creates a physical sense of space that older titles lacked. The sound design here is spatial, meaning the music wraps around you based on your proximity to open areas versus tight alleys. It is a subtle detail that makes the world feel populated and reactive. You are not just listening to a playlist; you are interacting with the city's sonic identity. Every station has a specific vibe that matches the district you are in. Do you think detailed audio design makes the world feel more realistic, or do you just want a good beat without the complexity?",
+      "created_at": "2026-12-08T13:13:41.612125+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Myth #5: GTA VI Launched, But Rockstar Is in Trouble \u2014 What Happens Next?",
-      "hook": "GTA VI Is Out",
-      "angle": "story_fact",
-      "created_at": "2026-11-27T10:53:53.755546+00:00",
-      "series_number": 5,
-      "video_id": "hd6H3gNBBAg",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "Rockstar Workers Reject Union: What It Means \u2014 What Happens Next? (GTA 6 Myth #6)",
       "hook": "Union Vote Shock",
@@ -849,6 +841,17 @@
       "series_number": 54,
       "video_id": "gG4LD53wTZo",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA 6 Radio: Why The Sound Feels Different? (GTA 6 Myth #55)",
+      "hook": "Radio Signal Check",
+      "angle": "clip_focused",
+      "topic_angle": "radio stations and environmental sound design",
+      "game": "GTA 6",
+      "created_at": "2026-12-08T13:13:41.612110+00:00",
+      "series_number": 55,
+      "video_id": "CcaWuLhoyrk",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -927,7 +930,8 @@
     "pcloud:[GTA4]_Clip_202.mp4@130s",
     "pcloud:[Telegram]_Clip_529.mp4@1430s",
     "pcloud:[Telegram]_Clip_529.mp4@1560s",
-    "pcloud:[Telegram]_Clip_529.mp4@260s"
+    "pcloud:[Telegram]_Clip_529.mp4@260s",
+    "pcloud:[Telegram]_Clip_529.mp4@1495s"
   ],
   "uploaded_source_windows": [
     {
@@ -1612,6 +1616,15 @@
       "video_id": "gG4LD53wTZo",
       "privacy_status": "public",
       "uploaded_at": "2026-12-08T08:19:21.967752+00:00"
+    },
+    {
+      "hash": "8148abff3edbe66671e8a2a6d96cab67780a058e8609a985e7b85e889cd5851b",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1495.0,
+      "duration": 65.0,
+      "video_id": "CcaWuLhoyrk",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-08T13:15:53.225949+00:00"
     }
   ],
   "used_source_windows": [
@@ -2097,6 +2110,13 @@
       "duration": 65.0,
       "hash": "7ad9c47ca6553bc2e12477abdfe66de588debd98b315847b9c0db7eba2005748",
       "video_id": "gG4LD53wTZo"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1495.0,
+      "duration": 65.0,
+      "hash": "8148abff3edbe66671e8a2a6d96cab67780a058e8609a985e7b85e889cd5851b",
+      "video_id": "CcaWuLhoyrk"
     }
   ],
   "published_source_files": [
