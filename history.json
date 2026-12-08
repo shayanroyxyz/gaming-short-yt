@@ -71,14 +71,10 @@
     "water physics and swimming mechanics",
     "wanted-level escalation and search logic",
     "destructible objects and environmental reactions",
-    "traffic AI and road behavior"
+    "traffic AI and road behavior",
+    "weather and lighting physics"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "Velocity spikes at fifty-six seconds. We are pushing a standard sedan through the chaotic traffic of Los Santos. The motion data shows a sudden, violent acceleration that tests the collision detection limits. While the world debates the unauthorized PC port shutdown, the official console build is still holding up under intense stress. This raw speed isn't just visual flair; it\u2019s a real-time physics calculation happening at sixty frames per second. The engine doesn\u2019t break; it calculates. But can your reflexes keep up with this sudden burst of momentum? Would you survive this speed?",
-      "created_at": "2026-11-26T23:01:28.156451+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "High-motion windows hit at forty-one and fifty-nine seconds. These timestamps mark intense gameplay bursts, not idle footage. While the community debates if Chapter 1 is too good to finish, this raw data proves the engine stress is real. The movement suggests complex physics interactions happening in real-time. It is not just graphics; it is the simulation engine working hard to keep the world stable during chaotic maneuvers. The hype is breaking the internet, and this motion footprint confirms why players are afraid to move on from the first chapter. The intensity is measurable. Do you think this motion data proves the next title will be the most demanding open-world experience yet?",
@@ -323,18 +319,14 @@
       "source": "[GTA4]_Clip_202.mp4",
       "script": "You are weaving through heavy traffic, but notice how those background cars behave. They are not just static props; they have distinct AI logic. In these open worlds, civilian drivers react to your speed and intrusion. They brake hard, swerve to avoid collision, or accelerate to clear the lane. It is a simple system, but when it works right, the streets feel populated. You are not driving in a vacuum; you are disrupting a flow. The tension comes from reading their next move. Do you think smarter traffic AI makes driving more immersive, or does it just add too many obstacles to your escape route?",
       "created_at": "2026-12-07T16:59:09.983172+00:00"
+    },
+    {
+      "source": "[GTA4]_Clip_202.mp4",
+      "script": "We are pushing the weather system to its limit here. In these open worlds, lighting isn't just a backdrop; it\u2019s a dynamic layer that reacts to the time of day. When you drive through heavy rain or golden hour, the shadows stretch, and the wet asphalt reflects every light source in real time. It\u2019s not just a filter; the engine is recalculating visibility and surface friction based on the atmospheric conditions. That visual clarity changes how you navigate tight corners because you can actually see the road ahead. It turns a standard drive into a test of reading the environment. Do you prefer clear, high-visibility driving, or does the chaotic lighting add more tension to the chase?",
+      "created_at": "2026-12-08T03:33:45.449472+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Myth #1: GTA 6 Speed Test: Engine Limits?",
-      "hook": "High Speed Burst",
-      "angle": "story_fact",
-      "created_at": "2026-11-26T23:01:28.156433+00:00",
-      "series_number": 1,
-      "video_id": "b-wxZtQnWIA",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "GTA 6 Myth #2: GTA 6 Motion Data: Is Chapter 1 Too Hard",
       "hook": "Motion Data Spikes",
@@ -837,6 +829,17 @@
       "series_number": 50,
       "video_id": "TcjgU2_0iWE",
       "source_key": "pcloud:[GTA4]_Clip_202.mp4"
+    },
+    {
+      "title": "GTA: Does Weather Change The Drive? (Gaming Myth #51)",
+      "hook": "Weather Physics Test",
+      "angle": "story_fact",
+      "topic_angle": "weather and lighting physics",
+      "game": "Gaming",
+      "created_at": "2026-12-08T03:33:45.449448+00:00",
+      "series_number": 51,
+      "video_id": "muzbJdeAn7s",
+      "source_key": "pcloud:[GTA4]_Clip_202.mp4"
     }
   ],
   "used_sources": [
@@ -911,7 +914,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@650s",
     "pcloud:[GTA4]_Clip_202.mp4@715s",
     "pcloud:[GTA4]_Clip_202.mp4@325s",
-    "pcloud:[GTA4]_Clip_202.mp4@260s"
+    "pcloud:[GTA4]_Clip_202.mp4@260s",
+    "pcloud:[GTA4]_Clip_202.mp4@130s"
   ],
   "uploaded_source_windows": [
     {
@@ -1560,6 +1564,15 @@
       "video_id": "TcjgU2_0iWE",
       "privacy_status": "public",
       "uploaded_at": "2026-12-07T17:01:24.343720+00:00"
+    },
+    {
+      "hash": "9517161b24c7354b7f293601c5dba33d14e7dd36e3da8788582fcd771ff9c858",
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 130.0,
+      "duration": 65.0,
+      "video_id": "muzbJdeAn7s",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-08T03:35:16.851427+00:00"
     }
   ],
   "used_source_windows": [
@@ -2017,6 +2030,13 @@
       "duration": 65.0,
       "hash": "7a10ce53dc0f14ad688064bf2b692f298637929a4156e935029dbc0ca4150f71",
       "video_id": "TcjgU2_0iWE"
+    },
+    {
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 130.0,
+      "duration": 65.0,
+      "hash": "9517161b24c7354b7f293601c5dba33d14e7dd36e3da8788582fcd771ff9c858",
+      "video_id": "muzbJdeAn7s"
     }
   ],
   "published_source_files": [
