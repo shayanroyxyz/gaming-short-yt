@@ -74,14 +74,10 @@
     "traffic AI and road behavior",
     "weather and lighting physics",
     "heist planning and escape mechanics",
-    "speedrun glitches and unintended shortcuts"
+    "speedrun glitches and unintended shortcuts",
+    "hidden map Easter eggs"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "Five motion spikes at 3, 19, 22, 35, and 47 seconds. This is raw engine data from GTA 6, not a trailer. Each spike marks a moment where the physics engine calculates complex real-time inertia. It is not just graphics; it is the simulation working at full capacity. While players debate if Chapter 1 is too good to finish, this technical foundation proves why the wait feels painful. The engine handles chaotic stunts with unprecedented fluidity. That level of detail is rare in current-gen open worlds. The motion is too smooth to ignore. Is this the new standard for open-world chaos, or just a demo trick? Drop your theory below before the next update drops, because five motion spikes. After seeing that, would you?",
-      "created_at": "2026-11-27T05:06:53.977238+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "GTA VI is officially live. It launched on November 19th for PS5 and Xbox Series X|S. But here is the shock: Rockstar just shut down an unauthorized PC port. Yes, the community cracked the engine, but Take-Two pulled the plug within days. Meanwhile, Rockstar workers voted against a union, signaling a tense shift behind the scenes. We are watching raw motion data from the new console build, with high-energy spikes at thirty-six and fifty seconds. The physics are holding up, but the platform war is messy. Is the console-exclusive launch a smart move, or did Rockstar just make an enemy of the PC community? After seeing that, would you?",
@@ -326,18 +322,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "I\u2019m testing a specific geometry exploit here to see if I can skip a loading zone. In dense open worlds, walls often have invisible collision gaps that let you phase through into restricted areas. I\u2019m pushing right up against that barrier to check if the clipping logic holds or if I can pop through to the next sector instantly. It\u2019s a high-risk move; if the engine rejects the input, I just bounce back. But if it accepts the clip, that\u2019s a massive time save for speedrunners who want to bypass standard traversal. The physics engine is calculating the collision in real-time, and I\u2019m right on the edge of breaking through. Do you think developers should patch these shortcuts immediately, or leave them in for the chaos community to exploit?",
       "created_at": "2026-12-08T06:48:17.982229+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "I\u2019m scanning the horizon for something specific. In these massive open worlds, the map is never just a grid; it\u2019s a puzzle box. I\u2019m looking for the subtle architectural nods, the weird geometry that doesn\u2019t quite fit, or the background details that hint at a deeper lore layer. It\u2019s not about finding a cheat code; it\u2019s about spotting the developer\u2019s fingerprints in the environment. Every corner could be a reference to a previous title or a hidden narrative clue waiting to be decoded. This is the scavenger hunt most players skip because they\u2019re too busy driving. But the real fun is in the discovery. Do you think these hidden references make the game feel richer, or do they just add unnecessary complexity to an already dense world? Let me know in the comments. After seeing that, would you?",
+      "created_at": "2026-12-08T08:17:39.043238+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Myth #4: GTA 6 Motion Data: 5 Spikes Reveal Engine Truth?",
-      "hook": "Five Motion Spikes",
-      "angle": "story_fact",
-      "created_at": "2026-11-27T05:06:53.977215+00:00",
-      "series_number": 4,
-      "video_id": "Tau8f82iP4Y",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Myth #5: GTA VI Launched, But Rockstar Is in Trouble \u2014 What Happens Next?",
       "hook": "GTA VI Is Out",
@@ -846,6 +838,17 @@
       "series_number": 53,
       "video_id": "TTbJ-iJ9yBg",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "Gaming: Do You Spot The Hidden Details? (Gaming Myth #54)",
+      "hook": "Hidden Map Easter Eggs",
+      "angle": "clip_focused",
+      "topic_angle": "hidden map Easter eggs",
+      "game": "Gaming",
+      "created_at": "2026-12-08T08:17:39.043215+00:00",
+      "series_number": 54,
+      "video_id": "gG4LD53wTZo",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -923,7 +926,8 @@
     "pcloud:[GTA4]_Clip_202.mp4@260s",
     "pcloud:[GTA4]_Clip_202.mp4@130s",
     "pcloud:[Telegram]_Clip_529.mp4@1430s",
-    "pcloud:[Telegram]_Clip_529.mp4@1560s"
+    "pcloud:[Telegram]_Clip_529.mp4@1560s",
+    "pcloud:[Telegram]_Clip_529.mp4@260s"
   ],
   "uploaded_source_windows": [
     {
@@ -1599,6 +1603,15 @@
       "video_id": "TTbJ-iJ9yBg",
       "privacy_status": "public",
       "uploaded_at": "2026-12-08T06:49:52.158446+00:00"
+    },
+    {
+      "hash": "7ad9c47ca6553bc2e12477abdfe66de588debd98b315847b9c0db7eba2005748",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 260.0,
+      "duration": 65.0,
+      "video_id": "gG4LD53wTZo",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-08T08:19:21.967752+00:00"
     }
   ],
   "used_source_windows": [
@@ -2077,6 +2090,13 @@
       "duration": 65.0,
       "hash": "8ee2f534afac365f64cc94b05a75fefd0878b7f7f38fe4a43a0fc2f855d52055",
       "video_id": "TTbJ-iJ9yBg"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 260.0,
+      "duration": 65.0,
+      "hash": "7ad9c47ca6553bc2e12477abdfe66de588debd98b315847b9c0db7eba2005748",
+      "video_id": "gG4LD53wTZo"
     }
   ],
   "published_source_files": [
