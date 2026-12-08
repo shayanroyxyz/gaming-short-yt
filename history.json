@@ -76,14 +76,10 @@
     "heist planning and escape mechanics",
     "speedrun glitches and unintended shortcuts",
     "hidden map Easter eggs",
-    "radio stations and environmental sound design"
+    "radio stations and environmental sound design",
+    "police AI chase decisions"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "Rockstar workers just voted NO. You might be grinding through the new engine, but the studio behind it is facing a major internal shift. Employees at Rockstar Games overwhelmingly rejected a union recognition effort. This is huge context for your play session right now. While you are exploring the open world, the developers who built it chose a new path. It creates a tense backdrop to the launch hype. Does the workplace impact the game? That is the debate. Rockstar workers just voted NO. After seeing that, would you?",
-      "created_at": "2026-11-27T15:05:02.009657+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "Motion spikes hit at fourteen and seventeen seconds. We see raw engine stress in the console build, not a trailer cut. The physics engine calculates real-time inertia during these chaotic bursts. It is a visible limit test, showing how the new tech handles sudden acceleration without breaking. The motion is too smooth to ignore, proving the simulation depth is real. Is this the new standard for open-world chaos, or just a demo trick? Drop your theory below before the next update drops, because motion spikes hit at fourteen seconds. After seeing that, would you?",
@@ -328,18 +324,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "I am pulling up to this spot to check the audio layer. In GTA 6, the radio stations are not just background noise; they are environmental anchors. Listen to how the track cuts off sharply when you step out of the car versus when the doors close. It creates a physical sense of space that older titles lacked. The sound design here is spatial, meaning the music wraps around you based on your proximity to open areas versus tight alleys. It is a subtle detail that makes the world feel populated and reactive. You are not just listening to a playlist; you are interacting with the city's sonic identity. Every station has a specific vibe that matches the district you are in. Do you think detailed audio design makes the world feel more realistic, or do you just want a good beat without the complexity?",
       "created_at": "2026-12-08T13:13:41.612125+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "You are weaving through traffic, and the police are not just spawning randomly. Watch how they cut off your escape routes. In GTA VI, the response isn't just about speed; it's about prediction. The AI tracks your last few inputs to anticipate your next turn. That is why the backup feels so aggressive here. They are positioning themselves to block your path before you even commit to the lane. It turns the chase into a tactical puzzle rather than just a test of top speed. You have to break their pattern to lose the heat. Do you find the predictive police AI too smart, or do you prefer the old-school star system where you could just outrun them?",
+      "created_at": "2026-12-08T16:42:46.168148+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "Rockstar Workers Reject Union: What It Means \u2014 What Happens Next? (GTA 6 Myth #6)",
-      "hook": "Union Vote Shock",
-      "angle": "story_fact",
-      "created_at": "2026-11-27T15:05:02.009637+00:00",
-      "series_number": 6,
-      "video_id": "jE5AAonyHqg",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "GTA 6 Motion Spikes: 14s vs 17s | Real Physics? (GTA 6 Myth #7)",
       "hook": "Motion Spikes Reveal Truth",
@@ -852,6 +844,17 @@
       "series_number": 55,
       "video_id": "CcaWuLhoyrk",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA 6 Police: Do They Predict Your Moves? (GTA 6 Myth #56)",
+      "hook": "Police AI Chase Logic",
+      "angle": "clip_focused",
+      "topic_angle": "police AI chase decisions",
+      "game": "GTA 6",
+      "created_at": "2026-12-08T16:42:46.168125+00:00",
+      "series_number": 56,
+      "video_id": "cYG22z84NBE",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -931,7 +934,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@1430s",
     "pcloud:[Telegram]_Clip_529.mp4@1560s",
     "pcloud:[Telegram]_Clip_529.mp4@260s",
-    "pcloud:[Telegram]_Clip_529.mp4@1495s"
+    "pcloud:[Telegram]_Clip_529.mp4@1495s",
+    "pcloud:[Telegram]_Clip_529.mp4@715s"
   ],
   "uploaded_source_windows": [
     {
@@ -1625,6 +1629,15 @@
       "video_id": "CcaWuLhoyrk",
       "privacy_status": "public",
       "uploaded_at": "2026-12-08T13:15:53.225949+00:00"
+    },
+    {
+      "hash": "433d7b63b3efb4962e4b3308871d438556b9167954a45d757f9c3e31eda6af01",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 715.0,
+      "duration": 65.0,
+      "video_id": "cYG22z84NBE",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-08T16:44:11.867887+00:00"
     }
   ],
   "used_source_windows": [
@@ -2117,6 +2130,13 @@
       "duration": 65.0,
       "hash": "8148abff3edbe66671e8a2a6d96cab67780a058e8609a985e7b85e889cd5851b",
       "video_id": "CcaWuLhoyrk"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 715.0,
+      "duration": 65.0,
+      "hash": "433d7b63b3efb4962e4b3308871d438556b9167954a45d757f9c3e31eda6af01",
+      "video_id": "cYG22z84NBE"
     }
   ],
   "published_source_files": [
