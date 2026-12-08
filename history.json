@@ -73,14 +73,10 @@
     "destructible objects and environmental reactions",
     "traffic AI and road behavior",
     "weather and lighting physics",
-    "heist planning and escape mechanics"
+    "heist planning and escape mechanics",
+    "speedrun glitches and unintended shortcuts"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "November 19, 2026. That is the only date that matters right now. Rockstar\u2019s official listing names PS5 and Xbox Series X|S exclusively. No PC. No PS4. No Xbox One. Just next-gen hardware. While the community debates if Chapter 1 is too good to finish, the platform war is already decided. You cannot buy your way onto PC yet. The engine is locked to current-gen specs. So, if you are waiting for a day-one PC port to make your decision, you are waiting for a ghost. Is console-only the new standard for AAA open worlds? Let\u2019s debate the platform split in the comments, because November 19, 2026. After seeing that, would you?",
-      "created_at": "2026-11-27T02:54:26.770411+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Five motion spikes at 3, 19, 22, 35, and 47 seconds. This is raw engine data from GTA 6, not a trailer. Each spike marks a moment where the physics engine calculates complex real-time inertia. It is not just graphics; it is the simulation working at full capacity. While players debate if Chapter 1 is too good to finish, this technical foundation proves why the wait feels painful. The engine handles chaotic stunts with unprecedented fluidity. That level of detail is rare in current-gen open worlds. The motion is too smooth to ignore. Is this the new standard for open-world chaos, or just a demo trick? Drop your theory below before the next update drops, because five motion spikes. After seeing that, would you?",
@@ -325,18 +321,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "You are not just running; you are executing a pre-planned extraction. In GTA 6, heist missions aren't just about the breach. The real tension is the exit strategy. You have to manage the heat timer while navigating escape routes that change based on your entry point. If you stick to the script, the backup is positioned perfectly. But if you improvise, the AI adapts, cutting off shortcuts and tightening the net. It forces you to think like a crew member, not just a shooter. Every turn you take affects the police deployment in real-time. It turns the getaway from a simple sprint into a tactical puzzle where hesitation means failure. Do you prefer strict, pre-planned escape routes, or do you want the freedom to improvise your getaway even if it triggers massive consequences?",
       "created_at": "2026-12-08T05:41:55.756510+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "I\u2019m testing a specific geometry exploit here to see if I can skip a loading zone. In dense open worlds, walls often have invisible collision gaps that let you phase through into restricted areas. I\u2019m pushing right up against that barrier to check if the clipping logic holds or if I can pop through to the next sector instantly. It\u2019s a high-risk move; if the engine rejects the input, I just bounce back. But if it accepts the clip, that\u2019s a massive time save for speedrunners who want to bypass standard traversal. The physics engine is calculating the collision in real-time, and I\u2019m right on the edge of breaking through. Do you think developers should patch these shortcuts immediately, or leave them in for the chaos community to exploit?",
+      "created_at": "2026-12-08T06:48:17.982229+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Myth #3: GTA 6: No PC? The 2026 Truth?",
-      "hook": "GTA 6 Console Lock",
-      "angle": "story_fact",
-      "created_at": "2026-11-27T02:54:26.770390+00:00",
-      "series_number": 3,
-      "video_id": "mDzKseOl1eg",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Myth #4: GTA 6 Motion Data: 5 Spikes Reveal Engine Truth?",
       "hook": "Five Motion Spikes",
@@ -843,6 +835,17 @@
       "series_number": 52,
       "video_id": "21IQbk-r0MQ",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA 6 Glitch: Can You Phase Through Walls? (GTA 6 Myth #53)",
+      "hook": "Speedrun Shortcut Test",
+      "angle": "clip_focused",
+      "topic_angle": "speedrun glitches and unintended shortcuts",
+      "game": "GTA 6",
+      "created_at": "2026-12-08T06:48:17.982210+00:00",
+      "series_number": 53,
+      "video_id": "TTbJ-iJ9yBg",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -919,7 +922,8 @@
     "pcloud:[GTA4]_Clip_202.mp4@325s",
     "pcloud:[GTA4]_Clip_202.mp4@260s",
     "pcloud:[GTA4]_Clip_202.mp4@130s",
-    "pcloud:[Telegram]_Clip_529.mp4@1430s"
+    "pcloud:[Telegram]_Clip_529.mp4@1430s",
+    "pcloud:[Telegram]_Clip_529.mp4@1560s"
   ],
   "uploaded_source_windows": [
     {
@@ -1586,6 +1590,15 @@
       "video_id": "21IQbk-r0MQ",
       "privacy_status": "public",
       "uploaded_at": "2026-12-08T05:44:04.457783+00:00"
+    },
+    {
+      "hash": "8ee2f534afac365f64cc94b05a75fefd0878b7f7f38fe4a43a0fc2f855d52055",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1560.0,
+      "duration": 65.0,
+      "video_id": "TTbJ-iJ9yBg",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-08T06:49:52.158446+00:00"
     }
   ],
   "used_source_windows": [
@@ -2057,6 +2070,13 @@
       "duration": 65.0,
       "hash": "ba32faa2983238e0c0f05b74c74a8bc0ce5df61f2ce44ca8e1f3b7cf4fabd6a6",
       "video_id": "21IQbk-r0MQ"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1560.0,
+      "duration": 65.0,
+      "hash": "8ee2f534afac365f64cc94b05a75fefd0878b7f7f38fe4a43a0fc2f855d52055",
+      "video_id": "TTbJ-iJ9yBg"
     }
   ],
   "published_source_files": [
