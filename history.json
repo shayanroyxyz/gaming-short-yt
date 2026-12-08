@@ -72,14 +72,10 @@
     "wanted-level escalation and search logic",
     "destructible objects and environmental reactions",
     "traffic AI and road behavior",
-    "weather and lighting physics"
+    "weather and lighting physics",
+    "heist planning and escape mechanics"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "High-motion windows hit at forty-one and fifty-nine seconds. These timestamps mark intense gameplay bursts, not idle footage. While the community debates if Chapter 1 is too good to finish, this raw data proves the engine stress is real. The movement suggests complex physics interactions happening in real-time. It is not just graphics; it is the simulation engine working hard to keep the world stable during chaotic maneuvers. The hype is breaking the internet, and this motion footprint confirms why players are afraid to move on from the first chapter. The intensity is measurable. Do you think this motion data proves the next title will be the most demanding open-world experience yet?",
-      "created_at": "2026-11-27T01:01:25.832808+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "November 19, 2026. That is the only date that matters right now. Rockstar\u2019s official listing names PS5 and Xbox Series X|S exclusively. No PC. No PS4. No Xbox One. Just next-gen hardware. While the community debates if Chapter 1 is too good to finish, the platform war is already decided. You cannot buy your way onto PC yet. The engine is locked to current-gen specs. So, if you are waiting for a day-one PC port to make your decision, you are waiting for a ghost. Is console-only the new standard for AAA open worlds? Let\u2019s debate the platform split in the comments, because November 19, 2026. After seeing that, would you?",
@@ -324,18 +320,14 @@
       "source": "[GTA4]_Clip_202.mp4",
       "script": "We are pushing the weather system to its limit here. In these open worlds, lighting isn't just a backdrop; it\u2019s a dynamic layer that reacts to the time of day. When you drive through heavy rain or golden hour, the shadows stretch, and the wet asphalt reflects every light source in real time. It\u2019s not just a filter; the engine is recalculating visibility and surface friction based on the atmospheric conditions. That visual clarity changes how you navigate tight corners because you can actually see the road ahead. It turns a standard drive into a test of reading the environment. Do you prefer clear, high-visibility driving, or does the chaotic lighting add more tension to the chase?",
       "created_at": "2026-12-08T03:33:45.449472+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "You are not just running; you are executing a pre-planned extraction. In GTA 6, heist missions aren't just about the breach. The real tension is the exit strategy. You have to manage the heat timer while navigating escape routes that change based on your entry point. If you stick to the script, the backup is positioned perfectly. But if you improvise, the AI adapts, cutting off shortcuts and tightening the net. It forces you to think like a crew member, not just a shooter. Every turn you take affects the police deployment in real-time. It turns the getaway from a simple sprint into a tactical puzzle where hesitation means failure. Do you prefer strict, pre-planned escape routes, or do you want the freedom to improvise your getaway even if it triggers massive consequences?",
+      "created_at": "2026-12-08T05:41:55.756510+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Myth #2: GTA 6 Motion Data: Is Chapter 1 Too Hard",
-      "hook": "Motion Data Spikes",
-      "angle": "story_fact",
-      "created_at": "2026-11-27T01:01:25.832796+00:00",
-      "series_number": 2,
-      "video_id": "bSbULas90sU",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Myth #3: GTA 6: No PC? The 2026 Truth?",
       "hook": "GTA 6 Console Lock",
@@ -840,6 +832,17 @@
       "series_number": 51,
       "video_id": "muzbJdeAn7s",
       "source_key": "pcloud:[GTA4]_Clip_202.mp4"
+    },
+    {
+      "title": "GTA 6 Heists: Why The Escape Matters Most? (GTA 6 Myth #52)",
+      "hook": "The Escape Route",
+      "angle": "story_fact",
+      "topic_angle": "heist planning and escape mechanics",
+      "game": "GTA 6",
+      "created_at": "2026-12-08T05:41:55.756489+00:00",
+      "series_number": 52,
+      "video_id": "21IQbk-r0MQ",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -915,7 +918,8 @@
     "pcloud:[GTA4]_Clip_202.mp4@715s",
     "pcloud:[GTA4]_Clip_202.mp4@325s",
     "pcloud:[GTA4]_Clip_202.mp4@260s",
-    "pcloud:[GTA4]_Clip_202.mp4@130s"
+    "pcloud:[GTA4]_Clip_202.mp4@130s",
+    "pcloud:[Telegram]_Clip_529.mp4@1430s"
   ],
   "uploaded_source_windows": [
     {
@@ -1573,6 +1577,15 @@
       "video_id": "muzbJdeAn7s",
       "privacy_status": "public",
       "uploaded_at": "2026-12-08T03:35:16.851427+00:00"
+    },
+    {
+      "hash": "ba32faa2983238e0c0f05b74c74a8bc0ce5df61f2ce44ca8e1f3b7cf4fabd6a6",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1430.0,
+      "duration": 65.0,
+      "video_id": "21IQbk-r0MQ",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-08T05:44:04.457783+00:00"
     }
   ],
   "used_source_windows": [
@@ -2037,6 +2050,13 @@
       "duration": 65.0,
       "hash": "9517161b24c7354b7f293601c5dba33d14e7dd36e3da8788582fcd771ff9c858",
       "video_id": "muzbJdeAn7s"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1430.0,
+      "duration": 65.0,
+      "hash": "ba32faa2983238e0c0f05b74c74a8bc0ce5df61f2ce44ca8e1f3b7cf4fabd6a6",
+      "video_id": "21IQbk-r0MQ"
     }
   ],
   "published_source_files": [
