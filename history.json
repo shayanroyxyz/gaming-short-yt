@@ -82,14 +82,10 @@
     "weather and lighting physics",
     "map scale and traversal comparisons",
     "vehicle suspension and collision physics",
-    "map scale and traversal comparisons"
+    "map scale and traversal comparisons",
+    "underwater secrets and submerged locations"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "Watch the physics spike at twenty seconds. This is not a trailer cut; it is raw console performance on PS5 and Xbox Series X|S. Rockstar\u2019s official launch on November 19th locked the experience to next-gen hardware, creating a distinct performance ceiling. The motion data here reveals how the engine handles sudden inertia without frame drops. While the community debates the lack of a PC port, the console build is already delivering intense, high-fidelity chaos. That visual stability is the real flex. It proves the simulation depth is real, not just marketing hype. Is this level of raw engine stability enough to justify the console-only launch, or does the missing PC option make the experience feel incomplete for your setup?",
-      "created_at": "2026-11-28T22:47:27.392706+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "Two main problems define the GTA 6 endgame. Fresh analysis highlights these mirrored structural flaws that impact late-game pacing. While the engine handles high-motion bursts at twenty-one and fifty-one seconds, the narrative design faces scrutiny. Rockstar launched this on PS5 and Xbox Series X|S on November 19, 2026. The console exclusivity is real, but the story structure is the debate. Players are arguing if these flaws undermine the open-world freedom. It is a critical look at the final stretch. Does the story hold up under pressure? Or does the endgame break the immersion? Let\u2019s debate the structure in the comments. Two main problems. After seeing that, would you?",
@@ -334,18 +330,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "Look at this stretch of road. It\u2019s not just a drive; it\u2019s a commute. In older titles, you could zip from one side of the map to the other in minutes. Here, the distance feels heavy. You\u2019re managing the gap between hotspots, not just the speedometer. The sheer scale forces you to pick your routes carefully. Do you want that freedom to wander for hours, or do you prefer tighter arenas where the action is always right in your face? Let me know in the comments. After seeing that, would you?",
       "created_at": "2026-12-09T14:51:04.882300+00:00"
+    },
+    {
+      "source": "[GTA4]_Clip_202.mp4",
+      "script": "I am not driving; I am diving. Most players treat the ocean as a dead zone, just a blue wall to avoid. But the map is layered. Under the surface, there are entire chunks of geometry that you simply cannot access from the shore. I am testing the depth here, looking for those submerged structures or hidden coordinates that sit below the waterline. It is a specific kind of exploration that requires patience, not speed. You are not just swimming; you are scanning the abyss for clues. If you spot a weird shape or a glitched prop down there, that is a dev fingerprint. Do you think the underwater layers are just decorative, or do they hide real rewards for those who look closely?",
+      "created_at": "2026-12-09T18:57:53.295819+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Engine: 20s Spike Truth? (GTA 6 Myth #12)",
-      "hook": "Engine Stress Reality",
-      "angle": "story_fact",
-      "created_at": "2026-11-28T22:47:27.392683+00:00",
-      "series_number": 12,
-      "video_id": "X5hWBCpAssw",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Endgame: The 2 Flaws? (GTA 6 Myth #13)",
       "hook": "Two Endgame Problems",
@@ -870,6 +862,17 @@
       "series_number": 61,
       "video_id": "WDaOjoCcQeU",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA: What Hides Under The Water? (Gaming Myth #62)",
+      "hook": "Submerged Map Secrets",
+      "angle": "clip_focused",
+      "topic_angle": "underwater secrets and submerged locations",
+      "game": "Gaming",
+      "created_at": "2026-12-09T18:57:53.295796+00:00",
+      "series_number": 62,
+      "video_id": "A3sHYivxdQk",
+      "source_key": "pcloud:[GTA4]_Clip_202.mp4"
     }
   ],
   "used_sources": [
@@ -955,7 +958,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@1820s",
     "pcloud:[GTA4]_Clip_202.mp4@455s",
     "pcloud:[Telegram]_Clip_529.mp4@1690s",
-    "pcloud:[Telegram]_Clip_529.mp4@455s"
+    "pcloud:[Telegram]_Clip_529.mp4@455s",
+    "pcloud:[GTA4]_Clip_202.mp4@585s"
   ],
   "uploaded_source_windows": [
     {
@@ -1703,6 +1707,15 @@
       "video_id": "WDaOjoCcQeU",
       "privacy_status": "public",
       "uploaded_at": "2026-12-09T14:52:46.872883+00:00"
+    },
+    {
+      "hash": "21e6853fe12b18ed3f8a1b1418594240e8977acb678059af5dc8911517f34ea6",
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 585.0,
+      "duration": 65.0,
+      "video_id": "A3sHYivxdQk",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-09T19:00:26.853976+00:00"
     }
   ],
   "used_source_windows": [
@@ -2237,6 +2250,13 @@
       "duration": 65.0,
       "hash": "f0160d10ff6c69586f7148b13b9ebb3e5a3c0d33902e26b8207334ae15a0d97e",
       "video_id": "WDaOjoCcQeU"
+    },
+    {
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 585.0,
+      "duration": 65.0,
+      "hash": "21e6853fe12b18ed3f8a1b1418594240e8977acb678059af5dc8911517f34ea6",
+      "video_id": "A3sHYivxdQk"
     }
   ],
   "published_source_files": [
