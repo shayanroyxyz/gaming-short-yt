@@ -81,14 +81,10 @@
     "hidden map Easter eggs",
     "weather and lighting physics",
     "map scale and traversal comparisons",
-    "vehicle suspension and collision physics"
+    "vehicle suspension and collision physics",
+    "map scale and traversal comparisons"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "Raw burst at nine seconds. The engine spikes instantly, testing real-time inertia without cinematic cover. Meanwhile, fresh headlines confirm an unofficial PC port is making rapid progress, despite Rockstar\u2019s official PS5 and Xbox Series X|S exclusive listing. This visible stress test proves the simulation depth holds up under pressure, even while the community debates the bridge to PC. Can the hardware handle this chaos? Is the console performance pure enough to justify the platform gap? Let\u2019s debate the engine\u2019s stability in the comments. Nine seconds. After seeing that, would you?",
-      "created_at": "2026-11-28T21:46:38.072898+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Watch the physics spike at twenty seconds. This is not a trailer cut; it is raw console performance on PS5 and Xbox Series X|S. Rockstar\u2019s official launch on November 19th locked the experience to next-gen hardware, creating a distinct performance ceiling. The motion data here reveals how the engine handles sudden inertia without frame drops. While the community debates the lack of a PC port, the console build is already delivering intense, high-fidelity chaos. That visual stability is the real flex. It proves the simulation depth is real, not just marketing hype. Is this level of raw engine stability enough to justify the console-only launch, or does the missing PC option make the experience feel incomplete for your setup?",
@@ -333,18 +329,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "We are jamming a curb here, just to see how the suspension handles the punishment. You see that front end dip? That is not a simple bounce. The physics engine is calculating the weight shift in real time, absorbing the kinetic energy before the chassis takes the full hit. If you just smash through without speed control, the tires lose grip and you slide. But if you manage the impact, the ride absorbs the shock, keeping your steering responsive. It turns a simple roadside obstacle into a test of control. You are not just driving; you are managing the car\u2019s structural integrity against the environment. The game forces you to respect the weight of the machine. Do you prefer cars that feel heavy and realistic, or do you want that floaty arcade feel where you can ignore the bumps?",
       "created_at": "2026-12-09T07:45:28.547662+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "Look at this stretch of road. It\u2019s not just a drive; it\u2019s a commute. In older titles, you could zip from one side of the map to the other in minutes. Here, the distance feels heavy. You\u2019re managing the gap between hotspots, not just the speedometer. The sheer scale forces you to pick your routes carefully. Do you want that freedom to wander for hours, or do you prefer tighter arenas where the action is always right in your face? Let me know in the comments. After seeing that, would you?",
+      "created_at": "2026-12-09T14:51:04.882300+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "9s Burst: Engine Truth vs Port Hype? (GTA 6 Myth #11)",
-      "hook": "9s Physics Burst",
-      "angle": "clip_focused",
-      "created_at": "2026-11-28T21:46:38.072878+00:00",
-      "series_number": 11,
-      "video_id": "qhzZDJAR7Q0",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Engine: 20s Spike Truth? (GTA 6 Myth #12)",
       "hook": "Engine Stress Reality",
@@ -867,6 +859,17 @@
       "series_number": 60,
       "video_id": "csguu_nDkF0",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA 6: Too Big To Finish? (Gaming Myth #61)",
+      "hook": "Map Scale vs. Gameplay",
+      "angle": "story_fact",
+      "topic_angle": "map scale and traversal comparisons",
+      "game": "Gaming",
+      "created_at": "2026-12-09T14:51:04.882278+00:00",
+      "series_number": 61,
+      "video_id": "WDaOjoCcQeU",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -951,7 +954,8 @@
     "pcloud:[GTA4]_Clip_202.mp4@65s",
     "pcloud:[Telegram]_Clip_529.mp4@1820s",
     "pcloud:[GTA4]_Clip_202.mp4@455s",
-    "pcloud:[Telegram]_Clip_529.mp4@1690s"
+    "pcloud:[Telegram]_Clip_529.mp4@1690s",
+    "pcloud:[Telegram]_Clip_529.mp4@455s"
   ],
   "uploaded_source_windows": [
     {
@@ -1690,6 +1694,15 @@
       "video_id": "csguu_nDkF0",
       "privacy_status": "public",
       "uploaded_at": "2026-12-09T07:47:29.009149+00:00"
+    },
+    {
+      "hash": "f0160d10ff6c69586f7148b13b9ebb3e5a3c0d33902e26b8207334ae15a0d97e",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 455.0,
+      "duration": 65.0,
+      "video_id": "WDaOjoCcQeU",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-09T14:52:46.872883+00:00"
     }
   ],
   "used_source_windows": [
@@ -2217,6 +2230,13 @@
       "duration": 65.0,
       "hash": "9b3cd934e7e15cc6a7819e96cf5f08c1d01171ea95655fc81a5a9fc778b4b010",
       "video_id": "csguu_nDkF0"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 455.0,
+      "duration": 65.0,
+      "hash": "f0160d10ff6c69586f7148b13b9ebb3e5a3c0d33902e26b8207334ae15a0d97e",
+      "video_id": "WDaOjoCcQeU"
     }
   ],
   "published_source_files": [
