@@ -77,14 +77,10 @@
     "speedrun glitches and unintended shortcuts",
     "hidden map Easter eggs",
     "radio stations and environmental sound design",
-    "police AI chase decisions"
+    "police AI chase decisions",
+    "hidden map Easter eggs"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "Motion spikes hit at fourteen and seventeen seconds. We see raw engine stress in the console build, not a trailer cut. The physics engine calculates real-time inertia during these chaotic bursts. It is a visible limit test, showing how the new tech handles sudden acceleration without breaking. The motion is too smooth to ignore, proving the simulation depth is real. Is this the new standard for open-world chaos, or just a demo trick? Drop your theory below before the next update drops, because motion spikes hit at fourteen seconds. After seeing that, would you?",
-      "created_at": "2026-11-28T00:34:59.096536+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Hitting one hundred million sales in just two days. That is not a prediction; it is the current reality for the new Rockstar release on PS5 and Xbox Series X|S. The industry impact report confirms it is already one of the best-selling games ever, shaking up the market within a single week. While the community debates the AI race to clone its world for PC, the console-exclusive launch is dominating the charts. It proves that next-gen exclusives still hold massive power. Does this sales velocity guarantee a PC port, or does it prove console-only is safer? After seeing that sales spike, would you?",
@@ -329,18 +325,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "You are weaving through traffic, and the police are not just spawning randomly. Watch how they cut off your escape routes. In GTA VI, the response isn't just about speed; it's about prediction. The AI tracks your last few inputs to anticipate your next turn. That is why the backup feels so aggressive here. They are positioning themselves to block your path before you even commit to the lane. It turns the chase into a tactical puzzle rather than just a test of top speed. You have to break their pattern to lose the heat. Do you find the predictive police AI too smart, or do you prefer the old-school star system where you could just outrun them?",
       "created_at": "2026-12-08T16:42:46.168148+00:00"
+    },
+    {
+      "source": "[GTA4]_Clip_202.mp4",
+      "script": "We\u2019re scanning the streets, but I\u2019m not looking for traffic. I\u2019m hunting for the geometry that doesn\u2019t belong. In massive open worlds, the map is layered with invisible lore. You\u2019re not just driving; you\u2019re decoding the environment. Every weird alley or misplaced prop could be a developer\u2019s signature. It\u2019s a scavenger hunt hidden in plain sight. The world is a puzzle box, and most players skip the clues because they\u2019re too busy chasing stars. This is about spotting the fingerprints in the design. Do you think these hidden details make the world feel richer, or is it just clutter for the obsessed?",
+      "created_at": "2026-12-09T00:44:11.825580+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Motion Spikes: 14s vs 17s | Real Physics? (GTA 6 Myth #7)",
-      "hook": "Motion Spikes Reveal Truth",
-      "angle": "clip_focused",
-      "created_at": "2026-11-28T00:34:59.096516+00:00",
-      "series_number": 7,
-      "video_id": "v5wZqKgOzQs",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "GTA 6: 100M Sales In 48 Hours? (GTA 6 Myth #8)",
       "hook": "100M Sales In 48 Hours",
@@ -855,6 +847,17 @@
       "series_number": 56,
       "video_id": "cYG22z84NBE",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA: Do You Spot The Map Ghosts? (Gaming Myth #57)",
+      "hook": "Map Ghosts Hiding",
+      "angle": "clip_focused",
+      "topic_angle": "hidden map Easter eggs",
+      "game": "Gaming",
+      "created_at": "2026-12-09T00:44:11.825556+00:00",
+      "series_number": 57,
+      "video_id": "9w_sdVNoc88",
+      "source_key": "pcloud:[GTA4]_Clip_202.mp4"
     }
   ],
   "used_sources": [
@@ -935,7 +938,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@1560s",
     "pcloud:[Telegram]_Clip_529.mp4@260s",
     "pcloud:[Telegram]_Clip_529.mp4@1495s",
-    "pcloud:[Telegram]_Clip_529.mp4@715s"
+    "pcloud:[Telegram]_Clip_529.mp4@715s",
+    "pcloud:[GTA4]_Clip_202.mp4@65s"
   ],
   "uploaded_source_windows": [
     {
@@ -1638,6 +1642,15 @@
       "video_id": "cYG22z84NBE",
       "privacy_status": "public",
       "uploaded_at": "2026-12-08T16:44:11.867887+00:00"
+    },
+    {
+      "hash": "9422b172591b3d0f5c4565b0185a05d8140a102fe437e928dc19ac7530c71de6",
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 65.0,
+      "duration": 65.0,
+      "video_id": "9w_sdVNoc88",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-09T00:45:56.771156+00:00"
     }
   ],
   "used_source_windows": [
@@ -2137,6 +2150,13 @@
       "duration": 65.0,
       "hash": "433d7b63b3efb4962e4b3308871d438556b9167954a45d757f9c3e31eda6af01",
       "video_id": "cYG22z84NBE"
+    },
+    {
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 65.0,
+      "duration": 65.0,
+      "hash": "9422b172591b3d0f5c4565b0185a05d8140a102fe437e928dc19ac7530c71de6",
+      "video_id": "9w_sdVNoc88"
     }
   ],
   "published_source_files": [
