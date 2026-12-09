@@ -80,14 +80,10 @@
     "police AI chase decisions",
     "hidden map Easter eggs",
     "weather and lighting physics",
-    "map scale and traversal comparisons"
+    "map scale and traversal comparisons",
+    "vehicle suspension and collision physics"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "The engine just launched on PS5 and Xbox Series X|S. November 19, 2026 is the official date, and Rockstar\u2019s listing confirms console exclusivity. No PC yet. While you are watching these high-motion windows at eight and fifteen seconds, remember: the hype is real, but the platform is locked. The community is already debating if this next-gen hardware can handle the chaos without frame drops. That is the real stress test. Is the console-only launch a smart move to protect performance, or is it turning away the biggest gaming audience? After seeing that launch, would you?",
-      "created_at": "2026-11-28T14:14:18.058834+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Raw burst at nine seconds. The engine spikes instantly, testing real-time inertia without cinematic cover. Meanwhile, fresh headlines confirm an unofficial PC port is making rapid progress, despite Rockstar\u2019s official PS5 and Xbox Series X|S exclusive listing. This visible stress test proves the simulation depth holds up under pressure, even while the community debates the bridge to PC. Can the hardware handle this chaos? Is the console performance pure enough to justify the platform gap? Let\u2019s debate the engine\u2019s stability in the comments. Nine seconds. After seeing that, would you?",
@@ -332,18 +328,14 @@
       "source": "[GTA4]_Clip_202.mp4",
       "script": "We are scrolling through the sprawl here, and the sheer size of this grid is what really gets me. You are not just driving; you are traversing a massive, continuous zone that connects dense city blocks to open rural stretches without a single loading screen. It changes the flow entirely. You can start a chaos run downtown and end up in the countryside minutes later, all while maintaining momentum. The map scale forces you to think about routes differently. You are not just taking the shortest path; you are managing the distance between hotspots. It turns every drive into a mini-expedition. Do you prefer these massive, seamless maps that reward exploration, or do you stick to tighter, more focused arenas where the action never lets up?",
       "created_at": "2026-12-09T04:51:51.555828+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "We are jamming a curb here, just to see how the suspension handles the punishment. You see that front end dip? That is not a simple bounce. The physics engine is calculating the weight shift in real time, absorbing the kinetic energy before the chassis takes the full hit. If you just smash through without speed control, the tires lose grip and you slide. But if you manage the impact, the ride absorbs the shock, keeping your steering responsive. It turns a simple roadside obstacle into a test of control. You are not just driving; you are managing the car\u2019s structural integrity against the environment. The game forces you to respect the weight of the machine. Do you prefer cars that feel heavy and realistic, or do you want that floaty arcade feel where you can ignore the bumps?",
+      "created_at": "2026-12-09T07:45:28.547662+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 On Console: PC Wait Reality Check? (GTA 6 Myth #10)",
-      "hook": "Console Launch Shock",
-      "angle": "story_fact",
-      "created_at": "2026-11-28T14:14:18.058814+00:00",
-      "series_number": 10,
-      "video_id": "J6IIE5fJuVU",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "9s Burst: Engine Truth vs Port Hype? (GTA 6 Myth #11)",
       "hook": "9s Physics Burst",
@@ -864,6 +856,17 @@
       "series_number": 59,
       "video_id": "Cg1jGXAKXsQ",
       "source_key": "pcloud:[GTA4]_Clip_202.mp4"
+    },
+    {
+      "title": "GTA 6: Does The Suspension Break? (Physics Test #60)? (GTA 6 Myth #60)",
+      "hook": "Suspension Shred Check",
+      "angle": "clip_focused",
+      "topic_angle": "vehicle suspension and collision physics",
+      "game": "GTA 6",
+      "created_at": "2026-12-09T07:45:28.547640+00:00",
+      "series_number": 60,
+      "video_id": "csguu_nDkF0",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -947,7 +950,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@715s",
     "pcloud:[GTA4]_Clip_202.mp4@65s",
     "pcloud:[Telegram]_Clip_529.mp4@1820s",
-    "pcloud:[GTA4]_Clip_202.mp4@455s"
+    "pcloud:[GTA4]_Clip_202.mp4@455s",
+    "pcloud:[Telegram]_Clip_529.mp4@1690s"
   ],
   "uploaded_source_windows": [
     {
@@ -1677,6 +1681,15 @@
       "video_id": "Cg1jGXAKXsQ",
       "privacy_status": "public",
       "uploaded_at": "2026-12-09T04:53:35.695282+00:00"
+    },
+    {
+      "hash": "9b3cd934e7e15cc6a7819e96cf5f08c1d01171ea95655fc81a5a9fc778b4b010",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1690.0,
+      "duration": 65.0,
+      "video_id": "csguu_nDkF0",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-09T07:47:29.009149+00:00"
     }
   ],
   "used_source_windows": [
@@ -2197,6 +2210,13 @@
       "duration": 65.0,
       "hash": "25bf1be67c0623115294ec1871c2c6dbe7af051bceb85a2e73997fab329bbe02",
       "video_id": "Cg1jGXAKXsQ"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1690.0,
+      "duration": 65.0,
+      "hash": "9b3cd934e7e15cc6a7819e96cf5f08c1d01171ea95655fc81a5a9fc778b4b010",
+      "video_id": "csguu_nDkF0"
     }
   ],
   "published_source_files": [
