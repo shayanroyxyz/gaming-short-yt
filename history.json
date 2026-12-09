@@ -78,14 +78,10 @@
     "hidden map Easter eggs",
     "radio stations and environmental sound design",
     "police AI chase decisions",
-    "hidden map Easter eggs"
+    "hidden map Easter eggs",
+    "weather and lighting physics"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "Hitting one hundred million sales in just two days. That is not a prediction; it is the current reality for the new Rockstar release on PS5 and Xbox Series X|S. The industry impact report confirms it is already one of the best-selling games ever, shaking up the market within a single week. While the community debates the AI race to clone its world for PC, the console-exclusive launch is dominating the charts. It proves that next-gen exclusives still hold massive power. Does this sales velocity guarantee a PC port, or does it prove console-only is safer? After seeing that sales spike, would you?",
-      "created_at": "2026-11-28T04:46:34.043051+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Watch this specific burst at 61 seconds. The physics engine is handling a sudden, violent acceleration spike. This is not a cinematic cut; it is raw, real-time collision data from the console build. Notice how the vehicle responds immediately without lag. The simulation calculates inertia and impact in milliseconds. This level of responsiveness defines the new standard for open-world chaos. It is not just graphics; it is the engine working at full capacity to keep the world stable during high-speed stress. Would you survive this jump? After seeing that, would you?",
@@ -330,18 +326,14 @@
       "source": "[GTA4]_Clip_202.mp4",
       "script": "We\u2019re scanning the streets, but I\u2019m not looking for traffic. I\u2019m hunting for the geometry that doesn\u2019t belong. In massive open worlds, the map is layered with invisible lore. You\u2019re not just driving; you\u2019re decoding the environment. Every weird alley or misplaced prop could be a developer\u2019s signature. It\u2019s a scavenger hunt hidden in plain sight. The world is a puzzle box, and most players skip the clues because they\u2019re too busy chasing stars. This is about spotting the fingerprints in the design. Do you think these hidden details make the world feel richer, or is it just clutter for the obsessed?",
       "created_at": "2026-12-09T00:44:11.825580+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "You\u2019re driving hard, but look at the ground. That\u2019s not just a texture swap; the surface friction is actually changing. In modern open-world engines, wet asphalt doesn\u2019t just look shiny; it reduces tire grip in real-time. You have to adjust your braking distance because the physics engine is recalculating traction based on the weather state. It turns a standard corner into a balance test. You\u2019re not just guessing the slide; you\u2019re reacting to the surface resistance. It forces you to slow down before the turn, not during it. That dynamic weather layer is what separates a static map from a living environment. Do you find dynamic weather adds necessary tension, or does it just make casual driving frustrating?",
+      "created_at": "2026-12-09T02:35:32.374510+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6: 100M Sales In 48 Hours? (GTA 6 Myth #8)",
-      "hook": "100M Sales In 48 Hours",
-      "angle": "story_fact",
-      "created_at": "2026-11-28T04:46:34.043029+00:00",
-      "series_number": 8,
-      "video_id": "-nlJXqznDv8",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Physics: Real Time Stress Test? (GTA 6 Myth #9)",
       "hook": "Engine Stress Test",
@@ -858,6 +850,17 @@
       "series_number": 57,
       "video_id": "9w_sdVNoc88",
       "source_key": "pcloud:[GTA4]_Clip_202.mp4"
+    },
+    {
+      "title": "GTA: Does Rain Actually Change Grip? (Physics Test)? (Gaming Myth #58)",
+      "hook": "Rain Changes The Rules",
+      "angle": "story_fact",
+      "topic_angle": "weather and lighting physics",
+      "game": "Gaming",
+      "created_at": "2026-12-09T02:35:32.374489+00:00",
+      "series_number": 58,
+      "video_id": "4Oz-YwC9Axw",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -939,7 +942,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@260s",
     "pcloud:[Telegram]_Clip_529.mp4@1495s",
     "pcloud:[Telegram]_Clip_529.mp4@715s",
-    "pcloud:[GTA4]_Clip_202.mp4@65s"
+    "pcloud:[GTA4]_Clip_202.mp4@65s",
+    "pcloud:[Telegram]_Clip_529.mp4@1820s"
   ],
   "uploaded_source_windows": [
     {
@@ -1651,6 +1655,15 @@
       "video_id": "9w_sdVNoc88",
       "privacy_status": "public",
       "uploaded_at": "2026-12-09T00:45:56.771156+00:00"
+    },
+    {
+      "hash": "5e9e4df6ade36535c1c1805e19391a5205a93c8d9bdce290bb54ffd9f590560f",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1820.0,
+      "duration": 65.0,
+      "video_id": "4Oz-YwC9Axw",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-09T02:37:28.653641+00:00"
     }
   ],
   "used_source_windows": [
@@ -2157,6 +2170,13 @@
       "duration": 65.0,
       "hash": "9422b172591b3d0f5c4565b0185a05d8140a102fe437e928dc19ac7530c71de6",
       "video_id": "9w_sdVNoc88"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1820.0,
+      "duration": 65.0,
+      "hash": "5e9e4df6ade36535c1c1805e19391a5205a93c8d9bdce290bb54ffd9f590560f",
+      "video_id": "4Oz-YwC9Axw"
     }
   ],
   "published_source_files": [
