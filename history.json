@@ -79,14 +79,10 @@
     "radio stations and environmental sound design",
     "police AI chase decisions",
     "hidden map Easter eggs",
-    "weather and lighting physics"
+    "weather and lighting physics",
+    "map scale and traversal comparisons"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "Watch this specific burst at 61 seconds. The physics engine is handling a sudden, violent acceleration spike. This is not a cinematic cut; it is raw, real-time collision data from the console build. Notice how the vehicle responds immediately without lag. The simulation calculates inertia and impact in milliseconds. This level of responsiveness defines the new standard for open-world chaos. It is not just graphics; it is the engine working at full capacity to keep the world stable during high-speed stress. Would you survive this jump? After seeing that, would you?",
-      "created_at": "2026-11-28T10:27:24.691277+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "The engine just launched on PS5 and Xbox Series X|S. November 19, 2026 is the official date, and Rockstar\u2019s listing confirms console exclusivity. No PC yet. While you are watching these high-motion windows at eight and fifteen seconds, remember: the hype is real, but the platform is locked. The community is already debating if this next-gen hardware can handle the chaos without frame drops. That is the real stress test. Is the console-only launch a smart move to protect performance, or is it turning away the biggest gaming audience? After seeing that launch, would you?",
@@ -331,18 +327,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "You\u2019re driving hard, but look at the ground. That\u2019s not just a texture swap; the surface friction is actually changing. In modern open-world engines, wet asphalt doesn\u2019t just look shiny; it reduces tire grip in real-time. You have to adjust your braking distance because the physics engine is recalculating traction based on the weather state. It turns a standard corner into a balance test. You\u2019re not just guessing the slide; you\u2019re reacting to the surface resistance. It forces you to slow down before the turn, not during it. That dynamic weather layer is what separates a static map from a living environment. Do you find dynamic weather adds necessary tension, or does it just make casual driving frustrating?",
       "created_at": "2026-12-09T02:35:32.374510+00:00"
+    },
+    {
+      "source": "[GTA4]_Clip_202.mp4",
+      "script": "We are scrolling through the sprawl here, and the sheer size of this grid is what really gets me. You are not just driving; you are traversing a massive, continuous zone that connects dense city blocks to open rural stretches without a single loading screen. It changes the flow entirely. You can start a chaos run downtown and end up in the countryside minutes later, all while maintaining momentum. The map scale forces you to think about routes differently. You are not just taking the shortest path; you are managing the distance between hotspots. It turns every drive into a mini-expedition. Do you prefer these massive, seamless maps that reward exploration, or do you stick to tighter, more focused arenas where the action never lets up?",
+      "created_at": "2026-12-09T04:51:51.555828+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Physics: Real Time Stress Test? (GTA 6 Myth #9)",
-      "hook": "Engine Stress Test",
-      "angle": "clip_focused",
-      "created_at": "2026-11-28T10:27:24.691256+00:00",
-      "series_number": 9,
-      "video_id": "iLi4c5fwCkU",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 On Console: PC Wait Reality Check? (GTA 6 Myth #10)",
       "hook": "Console Launch Shock",
@@ -861,6 +853,17 @@
       "series_number": 58,
       "video_id": "4Oz-YwC9Axw",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA: Is The Map Too Big? (Traversal Debate) \u2014 What Happens Next? (Gaming Myth #59)",
+      "hook": "Map Scale Shift",
+      "angle": "story_fact",
+      "topic_angle": "map scale and traversal comparisons",
+      "game": "Gaming",
+      "created_at": "2026-12-09T04:51:51.555803+00:00",
+      "series_number": 59,
+      "video_id": "Cg1jGXAKXsQ",
+      "source_key": "pcloud:[GTA4]_Clip_202.mp4"
     }
   ],
   "used_sources": [
@@ -943,7 +946,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@1495s",
     "pcloud:[Telegram]_Clip_529.mp4@715s",
     "pcloud:[GTA4]_Clip_202.mp4@65s",
-    "pcloud:[Telegram]_Clip_529.mp4@1820s"
+    "pcloud:[Telegram]_Clip_529.mp4@1820s",
+    "pcloud:[GTA4]_Clip_202.mp4@455s"
   ],
   "uploaded_source_windows": [
     {
@@ -1664,6 +1668,15 @@
       "video_id": "4Oz-YwC9Axw",
       "privacy_status": "public",
       "uploaded_at": "2026-12-09T02:37:28.653641+00:00"
+    },
+    {
+      "hash": "25bf1be67c0623115294ec1871c2c6dbe7af051bceb85a2e73997fab329bbe02",
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 455.0,
+      "duration": 65.0,
+      "video_id": "Cg1jGXAKXsQ",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-09T04:53:35.695282+00:00"
     }
   ],
   "used_source_windows": [
@@ -2177,6 +2190,13 @@
       "duration": 65.0,
       "hash": "5e9e4df6ade36535c1c1805e19391a5205a93c8d9bdce290bb54ffd9f590560f",
       "video_id": "4Oz-YwC9Axw"
+    },
+    {
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 455.0,
+      "duration": 65.0,
+      "hash": "25bf1be67c0623115294ec1871c2c6dbe7af051bceb85a2e73997fab329bbe02",
+      "video_id": "Cg1jGXAKXsQ"
     }
   ],
   "published_source_files": [
