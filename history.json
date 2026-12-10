@@ -87,14 +87,10 @@
     "wildlife behavior and ecosystem AI",
     "crowd reactions and pedestrian AI",
     "NPC daily routines and schedules",
-    "mission scripting and player choice consequences"
+    "mission scripting and player choice consequences",
+    "weather and lighting physics"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "Free-roam chaos spikes at four seconds. You are not in a mission; you are testing the raw collision logic of the open world. The engine handles sudden velocity shifts without breaking. At thirty-one seconds, the simulation responds instantly to impact. This is not scripted; it is real-time physics holding up under player stress. The visual stability proves the next-gen hardware can sustain this level of interactive brutality. It turns every crash into a potential exploration moment. Why do you think Rockstar prioritized this specific level of physical responsiveness? Free-roam chaos spikes at four seconds. After seeing that, would you?",
-      "created_at": "2026-11-29T23:08:27.217595+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "Rockstar completely rewrote the vehicle simulation for GTA 6. That specific choice is why flying planes is now significantly harder than in previous titles. You can see the result in these high-motion windows at thirty-two and forty-eight seconds. The physics engine treats every aircraft like a real, unstable object rather than a simple cursor. It calculates aerodynamic drag and sudden inertia in real-time, punishing sloppy inputs immediately. This raw stress test proves the new tech prioritizes weighted, realistic momentum over arcade-style floatiness. The engine is not just rendering graphics; it is calculating complex collision dynamics that demand precision. Why did they make the sky so difficult to conquer? After seeing those spikes, would you?",
@@ -339,18 +335,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "You just made a choice that likely rewrote your entire session. In GTA 6, mission scripting isn\u2019t just a linear checklist; it\u2019s reactive. Every decision you make in the open world feeds back into the narrative logic. If you ignored a specific NPC or failed a side objective, the main story branches differently. The police AI, the available vehicles, even the dialogue you hear later, all adjust to your history. It\u2019s not just about completing tasks; it\u2019s about managing the consequences of your actions in real-time. The game is tracking your moral compass and adapting the world to match it. Do you think this reactive storytelling makes the city feel more alive, or does it just make planning your next move too complicated?",
       "created_at": "2026-12-10T11:20:02.626442+00:00"
+    },
+    {
+      "source": "[GTA4]_Clip_202.mp4",
+      "script": "We're running down this stretch, but keep your eyes on the shadows. In these open-world engines, light isn't just a setting; it's a data point. When the sun dips low, the shadows stretch across the asphalt, hiding potential hazards or shortcuts in plain sight. It\u2019s not just pretty visuals; it\u2019s about readability. If the lighting shifts too fast, you lose track of your surroundings. But if it\u2019s balanced, it adds tension. You have to actually look at the ground instead of just the horizon. It changes how you read the environment. Do you prefer bright, clear days for driving, or does the moody lighting make the city feel more dangerous?",
+      "created_at": "2026-12-10T20:54:35.455799+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Free-Roam: 4s Chaos Test | Myth #17? (GTA 6 Myth #17)",
-      "hook": "Chaotic burst windows",
-      "angle": "clip_focused",
-      "created_at": "2026-11-29T23:08:27.217573+00:00",
-      "series_number": 17,
-      "video_id": "o3c5uau1RDQ",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Planes: Why They're Harder? (GTA 6 Myth #18)",
       "hook": "Planes Are Harder Now",
@@ -885,6 +877,17 @@
       "series_number": 66,
       "video_id": "QOv0qPXIcu8",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA: Does Lighting Change Your Drive? (Gaming Myth #67)",
+      "hook": "Lighting Logic Check",
+      "angle": "story_fact",
+      "topic_angle": "weather and lighting physics",
+      "game": "Gaming",
+      "created_at": "2026-12-10T20:54:35.455779+00:00",
+      "series_number": 67,
+      "video_id": "cdZ7PdgQFVU",
+      "source_key": "pcloud:[GTA4]_Clip_202.mp4"
     }
   ],
   "used_sources": [
@@ -975,7 +978,8 @@
     "pcloud:[GTA4]_Clip_202.mp4@910s",
     "pcloud:[Telegram]_Clip_529.mp4@975s",
     "pcloud:[GTA4]_Clip_202.mp4@0s",
-    "pcloud:[Telegram]_Clip_529.mp4@1105s"
+    "pcloud:[Telegram]_Clip_529.mp4@1105s",
+    "pcloud:[GTA4]_Clip_202.mp4@195s"
   ],
   "uploaded_source_windows": [
     {
@@ -1768,6 +1772,15 @@
       "video_id": "QOv0qPXIcu8",
       "privacy_status": "public",
       "uploaded_at": "2026-12-10T11:21:38.170619+00:00"
+    },
+    {
+      "hash": "686ccdc282a11db147d9860980a30c220d55b77cb4e4602a82229579d31ffe00",
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 195.0,
+      "duration": 65.0,
+      "video_id": "cdZ7PdgQFVU",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-10T20:56:35.070690+00:00"
     }
   ],
   "used_source_windows": [
@@ -2337,6 +2350,13 @@
       "duration": 65.0,
       "hash": "b66ffc6ee03ce40e65c5666ad4ce4e3587750b4ee85d3260d8afcef00a510ba4",
       "video_id": "QOv0qPXIcu8"
+    },
+    {
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 195.0,
+      "duration": 65.0,
+      "hash": "686ccdc282a11db147d9860980a30c220d55b77cb4e4602a82229579d31ffe00",
+      "video_id": "cdZ7PdgQFVU"
     }
   ],
   "published_source_files": [
