@@ -83,14 +83,10 @@
     "map scale and traversal comparisons",
     "vehicle suspension and collision physics",
     "map scale and traversal comparisons",
-    "underwater secrets and submerged locations"
+    "underwater secrets and submerged locations",
+    "wildlife behavior and ecosystem AI"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "Two main problems define the GTA 6 endgame. Fresh analysis highlights these mirrored structural flaws that impact late-game pacing. While the engine handles high-motion bursts at twenty-one and fifty-one seconds, the narrative design faces scrutiny. Rockstar launched this on PS5 and Xbox Series X|S on November 19, 2026. The console exclusivity is real, but the story structure is the debate. Players are arguing if these flaws undermine the open-world freedom. It is a critical look at the final stretch. Does the story hold up under pressure? Or does the endgame break the immersion? Let\u2019s debate the structure in the comments. Two main problems. After seeing that, would you?",
-      "created_at": "2026-11-29T01:21:53.837364+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "Total physics chaos hits at fourteen seconds. This is not a trailer; it is raw console performance on PS5 and Xbox Series X|S. The engine spikes instantly, testing real-time inertia without cinematic cover. Notice how the vehicle responds immediately to the stress test at thirty-one seconds. The simulation calculates impact in milliseconds, proving the next-gen hardware holds up under pressure. While the community debates the launch, this visible stability is the real flex. It is not just graphics; it is the simulation working at full capacity. Can your reflexes keep up with this sudden burst of momentum? Would you survive this jump? After seeing that, would you?",
@@ -335,18 +331,14 @@
       "source": "[GTA4]_Clip_202.mp4",
       "script": "I am not driving; I am diving. Most players treat the ocean as a dead zone, just a blue wall to avoid. But the map is layered. Under the surface, there are entire chunks of geometry that you simply cannot access from the shore. I am testing the depth here, looking for those submerged structures or hidden coordinates that sit below the waterline. It is a specific kind of exploration that requires patience, not speed. You are not just swimming; you are scanning the abyss for clues. If you spot a weird shape or a glitched prop down there, that is a dev fingerprint. Do you think the underwater layers are just decorative, or do they hide real rewards for those who look closely?",
       "created_at": "2026-12-09T18:57:53.295819+00:00"
+    },
+    {
+      "source": "[GTA4]_Clip_202.mp4",
+      "script": "You think the countryside is just empty road space? In GTA 5, the wildlife is actually a tactical hazard. Those deer and birds aren't just background props; they have flight patterns and panic states. If you drift too close at speed, they scatter instantly, sometimes right into your path. It\u2019s a small detail, but it changes how you approach rural chases. You have to respect the ecosystem a bit, or your ride gets wrecked by a startled animal. It keeps the high-speed runs from feeling too predictable. Do you find random wildlife encounters add necessary chaos, or do they just feel like unfair obstacles in the middle of a sprint?",
+      "created_at": "2026-12-10T05:06:21.215056+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Endgame: The 2 Flaws? (GTA 6 Myth #13)",
-      "hook": "Two Endgame Problems",
-      "angle": "story_fact",
-      "created_at": "2026-11-29T01:21:53.837339+00:00",
-      "series_number": 13,
-      "video_id": "XQD058ScymQ",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "14s Spike: Real Physics Or Fake? (GTA 6 Myth #14)",
       "hook": "14s Motion Spike",
@@ -873,6 +865,17 @@
       "series_number": 62,
       "video_id": "A3sHYivxdQk",
       "source_key": "pcloud:[GTA4]_Clip_202.mp4"
+    },
+    {
+      "title": "GTA 5: Do Deer Ruin Your Speedruns? (GTA 5 Myth #63)",
+      "hook": "Wildlife AI Logic",
+      "angle": "story_fact",
+      "topic_angle": "wildlife behavior and ecosystem AI",
+      "game": "GTA 5",
+      "created_at": "2026-12-10T05:06:21.215041+00:00",
+      "series_number": 63,
+      "video_id": "K3qeqQ7WzNE",
+      "source_key": "pcloud:[GTA4]_Clip_202.mp4"
     }
   ],
   "used_sources": [
@@ -959,7 +962,8 @@
     "pcloud:[GTA4]_Clip_202.mp4@455s",
     "pcloud:[Telegram]_Clip_529.mp4@1690s",
     "pcloud:[Telegram]_Clip_529.mp4@455s",
-    "pcloud:[GTA4]_Clip_202.mp4@585s"
+    "pcloud:[GTA4]_Clip_202.mp4@585s",
+    "pcloud:[GTA4]_Clip_202.mp4@910s"
   ],
   "uploaded_source_windows": [
     {
@@ -1716,6 +1720,15 @@
       "video_id": "A3sHYivxdQk",
       "privacy_status": "public",
       "uploaded_at": "2026-12-09T19:00:26.853976+00:00"
+    },
+    {
+      "hash": "601add69949e452bc8c110f054eabcb8b84084bda73d82dc82196a72f24be339",
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 910.0,
+      "duration": 65.0,
+      "video_id": "K3qeqQ7WzNE",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-10T05:08:01.196221+00:00"
     }
   ],
   "used_source_windows": [
@@ -2257,6 +2270,13 @@
       "duration": 65.0,
       "hash": "21e6853fe12b18ed3f8a1b1418594240e8977acb678059af5dc8911517f34ea6",
       "video_id": "A3sHYivxdQk"
+    },
+    {
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 910.0,
+      "duration": 65.0,
+      "hash": "601add69949e452bc8c110f054eabcb8b84084bda73d82dc82196a72f24be339",
+      "video_id": "K3qeqQ7WzNE"
     }
   ],
   "published_source_files": [
