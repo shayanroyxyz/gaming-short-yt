@@ -84,14 +84,10 @@
     "vehicle suspension and collision physics",
     "map scale and traversal comparisons",
     "underwater secrets and submerged locations",
-    "wildlife behavior and ecosystem AI"
+    "wildlife behavior and ecosystem AI",
+    "crowd reactions and pedestrian AI"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "Total physics chaos hits at fourteen seconds. This is not a trailer; it is raw console performance on PS5 and Xbox Series X|S. The engine spikes instantly, testing real-time inertia without cinematic cover. Notice how the vehicle responds immediately to the stress test at thirty-one seconds. The simulation calculates impact in milliseconds, proving the next-gen hardware holds up under pressure. While the community debates the launch, this visible stability is the real flex. It is not just graphics; it is the simulation working at full capacity. Can your reflexes keep up with this sudden burst of momentum? Would you survive this jump? After seeing that, would you?",
-      "created_at": "2026-11-29T03:47:02.082419+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Three point eight billion dollars in twenty-four hours. That is the verified retail figure for GTA VI on PS5 and Xbox Series X|S. Rockstar officially called it the biggest entertainment launch in history. But is that title accurate? We compared the numbers against top-grossing movies, stadium tours, and Super Bowls. The gap is massive. While the engine handles high-motion bursts at thirty-four and fifty seconds, the financial impact is already rewriting industry records. This is not just a game release; it is a cultural event that outpaced traditional media. The hype is real, and the data confirms the scale. Can any other medium ever match this velocity? After seeing that launch, would you?",
@@ -336,18 +332,14 @@
       "source": "[GTA4]_Clip_202.mp4",
       "script": "You think the countryside is just empty road space? In GTA 5, the wildlife is actually a tactical hazard. Those deer and birds aren't just background props; they have flight patterns and panic states. If you drift too close at speed, they scatter instantly, sometimes right into your path. It\u2019s a small detail, but it changes how you approach rural chases. You have to respect the ecosystem a bit, or your ride gets wrecked by a startled animal. It keeps the high-speed runs from feeling too predictable. Do you find random wildlife encounters add necessary chaos, or do they just feel like unfair obstacles in the middle of a sprint?",
       "created_at": "2026-12-10T05:06:21.215056+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "I\u2019m pulling into the thick of the crowd here, just to see how the pedestrian AI handles a total gridlock. You see that bunch? They aren\u2019t just walking in straight lines. They\u2019re weaving, dodging, and actually reacting to the space I\u2019m taking up. In these dense open worlds, the crowd logic is usually pretty rigid, but this setup feels like a real bottleneck. I\u2019m testing if I can push through or if the game just freezes the whole street to prevent a physics meltdown. It\u2019s a subtle detail, but it changes how you navigate busy districts. If the crowd reacts too stiffly, you lose the immersion. If they flow around you, the city feels alive. Do you think smarter crowd flow makes the city feel more realistic, or do you just want fewer obstacles in your way?",
+      "created_at": "2026-12-10T06:51:09.612846+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "14s Spike: Real Physics Or Fake? (GTA 6 Myth #14)",
-      "hook": "14s Motion Spike",
-      "angle": "clip_focused",
-      "created_at": "2026-11-29T03:47:02.082401+00:00",
-      "series_number": 14,
-      "video_id": "_Kn8zKg76P0",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "GTA 6 vs Movies: 3.8B Launch Truth? (GTA 6 Myth #15)",
       "hook": "3.8B In 24 Hours",
@@ -876,6 +868,17 @@
       "series_number": 63,
       "video_id": "K3qeqQ7WzNE",
       "source_key": "pcloud:[GTA4]_Clip_202.mp4"
+    },
+    {
+      "title": "Gaming: Do Crowds Freeze When You Push In? (Gaming Myth #64)",
+      "hook": "Crowd Chaos Test",
+      "angle": "clip_focused",
+      "topic_angle": "crowd reactions and pedestrian AI",
+      "game": "Gaming",
+      "created_at": "2026-12-10T06:51:09.612828+00:00",
+      "series_number": 64,
+      "video_id": "kDJS82SAoDI",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -963,7 +966,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@1690s",
     "pcloud:[Telegram]_Clip_529.mp4@455s",
     "pcloud:[GTA4]_Clip_202.mp4@585s",
-    "pcloud:[GTA4]_Clip_202.mp4@910s"
+    "pcloud:[GTA4]_Clip_202.mp4@910s",
+    "pcloud:[Telegram]_Clip_529.mp4@975s"
   ],
   "uploaded_source_windows": [
     {
@@ -1729,6 +1733,15 @@
       "video_id": "K3qeqQ7WzNE",
       "privacy_status": "public",
       "uploaded_at": "2026-12-10T05:08:01.196221+00:00"
+    },
+    {
+      "hash": "857006ad54b16a1991bb6fcec08c726c8c54a6abe627e638b14d6779186461fc",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 975.0,
+      "duration": 65.0,
+      "video_id": "kDJS82SAoDI",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-10T06:52:30.610978+00:00"
     }
   ],
   "used_source_windows": [
@@ -2277,6 +2290,13 @@
       "duration": 65.0,
       "hash": "601add69949e452bc8c110f054eabcb8b84084bda73d82dc82196a72f24be339",
       "video_id": "K3qeqQ7WzNE"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 975.0,
+      "duration": 65.0,
+      "hash": "857006ad54b16a1991bb6fcec08c726c8c54a6abe627e638b14d6779186461fc",
+      "video_id": "kDJS82SAoDI"
     }
   ],
   "published_source_files": [
