@@ -85,14 +85,10 @@
     "map scale and traversal comparisons",
     "underwater secrets and submerged locations",
     "wildlife behavior and ecosystem AI",
-    "crowd reactions and pedestrian AI"
+    "crowd reactions and pedestrian AI",
+    "NPC daily routines and schedules"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "Three point eight billion dollars in twenty-four hours. That is the verified retail figure for GTA VI on PS5 and Xbox Series X|S. Rockstar officially called it the biggest entertainment launch in history. But is that title accurate? We compared the numbers against top-grossing movies, stadium tours, and Super Bowls. The gap is massive. While the engine handles high-motion bursts at thirty-four and fifty seconds, the financial impact is already rewriting industry records. This is not just a game release; it is a cultural event that outpaced traditional media. The hype is real, and the data confirms the scale. Can any other medium ever match this velocity? After seeing that launch, would you?",
-      "created_at": "2026-11-29T10:22:55.813972+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "A real BMW raced the 24 Hours of N\u00fcrburgring so Rockstar could reverse-engineer its drifting. They needed raw telemetry, not guesses. That data now powers every tire slide you see in GTA VI. The friction model is literal race car physics. When your tires lose grip, the engine calculates it exactly like the N\u00fcrburgring did. It is a rare blend of motorsport history and open-world chaos. Does real-world telemetry make the driving feel authentic, or does it just complicate the fun? A real BMW. After seeing that, would you?",
@@ -337,18 +333,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "I\u2019m pulling into the thick of the crowd here, just to see how the pedestrian AI handles a total gridlock. You see that bunch? They aren\u2019t just walking in straight lines. They\u2019re weaving, dodging, and actually reacting to the space I\u2019m taking up. In these dense open worlds, the crowd logic is usually pretty rigid, but this setup feels like a real bottleneck. I\u2019m testing if I can push through or if the game just freezes the whole street to prevent a physics meltdown. It\u2019s a subtle detail, but it changes how you navigate busy districts. If the crowd reacts too stiffly, you lose the immersion. If they flow around you, the city feels alive. Do you think smarter crowd flow makes the city feel more realistic, or do you just want fewer obstacles in your way?",
       "created_at": "2026-12-10T06:51:09.612846+00:00"
+    },
+    {
+      "source": "[GTA4]_Clip_202.mp4",
+      "script": "I\u2019m not driving. I\u2019m just walking. And this is where the AI gets weird. In GTA 5, NPCs don\u2019t just exist; they have schedules. But here\u2019s the catch: when you get too close, their routines often break. You might see a delivery guy stop mid-stride, or a pedestrian just turn and stare. It\u2019s not a glitch; it\u2019s a collision priority. The game pauses their logic to prioritize your proximity. If you back off, they resume. If you stay, they freeze. It\u2019s a subtle detail that makes the city feel reactive but also reveals the underlying script. You are literally interrupting their day. Do you think breaking NPC routines adds to the chaos, or does it just feel like a broken animation loop?",
+      "created_at": "2026-12-10T08:53:47.937080+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 vs Movies: 3.8B Launch Truth? (GTA 6 Myth #15)",
-      "hook": "3.8B In 24 Hours",
-      "angle": "story_fact",
-      "created_at": "2026-11-29T10:22:55.813952+00:00",
-      "series_number": 15,
-      "video_id": "EvEKNc1HB3A",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "BMW Data Locked GTA 6 Drifting? (GTA 6 Myth #16)",
       "hook": "BMW at N\u00fcrburgring",
@@ -879,6 +871,17 @@
       "series_number": 64,
       "video_id": "kDJS82SAoDI",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA 5: Why NPCs Freeze When You Walk? (GTA 5 Myth #65)",
+      "hook": "Walking Sim Test",
+      "angle": "clip_focused",
+      "topic_angle": "NPC daily routines and schedules",
+      "game": "GTA 5",
+      "created_at": "2026-12-10T08:53:47.937059+00:00",
+      "series_number": 65,
+      "video_id": "6LmibeMWx4M",
+      "source_key": "pcloud:[GTA4]_Clip_202.mp4"
     }
   ],
   "used_sources": [
@@ -967,7 +970,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@455s",
     "pcloud:[GTA4]_Clip_202.mp4@585s",
     "pcloud:[GTA4]_Clip_202.mp4@910s",
-    "pcloud:[Telegram]_Clip_529.mp4@975s"
+    "pcloud:[Telegram]_Clip_529.mp4@975s",
+    "pcloud:[GTA4]_Clip_202.mp4@0s"
   ],
   "uploaded_source_windows": [
     {
@@ -1742,6 +1746,15 @@
       "video_id": "kDJS82SAoDI",
       "privacy_status": "public",
       "uploaded_at": "2026-12-10T06:52:30.610978+00:00"
+    },
+    {
+      "hash": "49cff6982d437eca0a128a92bda50a55b06a14bf5fafa050fbccfe9a643aaef4",
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 0.0,
+      "duration": 65.0,
+      "video_id": "6LmibeMWx4M",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-10T08:55:14.452119+00:00"
     }
   ],
   "used_source_windows": [
@@ -2297,6 +2310,13 @@
       "duration": 65.0,
       "hash": "857006ad54b16a1991bb6fcec08c726c8c54a6abe627e638b14d6779186461fc",
       "video_id": "kDJS82SAoDI"
+    },
+    {
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 0.0,
+      "duration": 65.0,
+      "hash": "49cff6982d437eca0a128a92bda50a55b06a14bf5fafa050fbccfe9a643aaef4",
+      "video_id": "6LmibeMWx4M"
     }
   ],
   "published_source_files": [
