@@ -91,14 +91,10 @@
     "weather and lighting physics",
     "radio stations and environmental sound design",
     "stunt physics and landing outcomes",
-    "water physics and swimming mechanics"
+    "water physics and swimming mechanics",
+    "vehicle damage and deformation realism"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "You just clipped through the wall. Or did you? This is the kind of unintended shortcut that has speedrunners losing their minds. In a game this dense, geometry glitches are inevitable, but is this a bug or a hidden dev path? We are testing the map boundaries right here, trying to see if the collision logic holds up or if I can zip straight to the next mission. It\u2019s chaotic, it\u2019s risky, and if it works, it\u2019s a massive time save. But if it breaks the save, that\u2019s on me. Do you think Rockstar will patch these shortcuts immediately, or leave some in for the chaos community?",
-      "created_at": "2026-11-30T16:53:58.505429+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Chaos is happening right here in the streets of Vice City. You crash, you run, and suddenly the whole city turns on you. In GTA 6, that wanted level escalation feels way more chaotic than the old days. Cops do not just teleport; they actually try to box you in using real search patterns. Helicopters sweep the area systematically, checking rooftops and blind spots that used to be safe havens. It creates genuine tension because you cannot just hide in a closet forever. The police AI is hunting you with purpose, not just random spawns. It changes how you play. Do you think this smarter chase system makes the game too stressful, or does it make the escapes actually feel earned?",
@@ -343,20 +339,14 @@
       "source": "[GTA4]_Clip_202.mp4",
       "script": "Okay, I\u2019m testing the swim speed here. In older open worlds, water was basically just a slow-motion trap. You\u2019d hop in, and your character would move like they were swimming through jelly. But look at the stroke rate now. There is a distinct rhythm to the movement. It\u2019s not just a floating idle; the character is actively propelling through the current. If you\u2019re trying to escape a chase by diving, this matters. You can\u2019t just drown out the sirens; you have to manage your stamina and direction. The water isn\u2019t just a visual backdrop; it\u2019s a physical barrier that slows you down significantly. It changes how you plan your exit strategy. Do you think realistic swim resistance adds necessary tension, or does it just make the ocean feel like a punishment?",
       "created_at": "2026-12-11T12:07:47.770328+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "I\u2019m holding the wheel steady, but look at how the chassis reacts to that impact. It doesn\u2019t just clip through the obstacle; the metal actually bends and deforms under the force. In older open worlds, cars often looked the same after a crash as they did before. Here, the damage is persistent and physical. If you hit a pole, the door might stick. If you slam into a wall, the bumper crumples. It changes how you think about driving because you can\u2019t just treat every car as an indestructible tank. You have to manage the vehicle\u2019s integrity, especially if you\u2019re planning a long escape. Does seeing your car get physically wrecked make the gameplay feel more chaotic, or do you prefer vehicles that stay intact no matter how hard you crash?",
+      "created_at": "2026-12-11T18:12:15.119620+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Glitch: The Shortcut That Breaks Maps? (GTA 6 Myth #21)",
-      "hook": "Bug or Feature?",
-      "angle": "clip_focused",
-      "topic_angle": "speedrun glitches and unintended shortcuts",
-      "game": "GTA 6",
-      "created_at": "2026-11-30T16:53:58.505406+00:00",
-      "series_number": 21,
-      "video_id": "GIf-2M4MVH8",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "GTA 6 Police AI: Smarter Chases? (GTA 6 Myth #22)",
       "hook": "Wanted Level Logic",
@@ -895,6 +885,17 @@
       "series_number": 70,
       "video_id": "klFCi8jwZGI",
       "source_key": "pcloud:[GTA4]_Clip_202.mp4"
+    },
+    {
+      "title": "GTA 6: Does Your Car Actually Break? (Gaming Myth #71) | Opening: Cras? (GTA 6 Myth #71)",
+      "hook": "Crash Physics Check",
+      "angle": "story_fact",
+      "topic_angle": "vehicle damage and deformation realism",
+      "game": "GTA 6",
+      "created_at": "2026-12-11T18:12:15.119600+00:00",
+      "series_number": 71,
+      "video_id": "zhSQEWyzUe4",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -989,7 +990,8 @@
     "pcloud:[GTA4]_Clip_202.mp4@195s",
     "pcloud:[Telegram]_Clip_529.mp4@2145s",
     "pcloud:[Telegram]_Clip_529.mp4@0s",
-    "pcloud:[GTA4]_Clip_202.mp4@845s"
+    "pcloud:[GTA4]_Clip_202.mp4@845s",
+    "pcloud:[Telegram]_Clip_529.mp4@1040s"
   ],
   "uploaded_source_windows": [
     {
@@ -1818,6 +1820,15 @@
       "video_id": "klFCi8jwZGI",
       "privacy_status": "public",
       "uploaded_at": "2026-12-11T12:09:32.027075+00:00"
+    },
+    {
+      "hash": "43151f3a91293c89f01ee34be83cc433001c85eb932c1ceccbb53c4b93d7a8dd",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1040.0,
+      "duration": 65.0,
+      "video_id": "zhSQEWyzUe4",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-11T18:13:45.400418+00:00"
     }
   ],
   "used_source_windows": [
@@ -2415,6 +2426,13 @@
       "duration": 65.0,
       "hash": "332a6d2c27b5f70f3737a481f9c45cc96ce6492a7ad9ffe81b6c255670653af8",
       "video_id": "klFCi8jwZGI"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1040.0,
+      "duration": 65.0,
+      "hash": "43151f3a91293c89f01ee34be83cc433001c85eb932c1ceccbb53c4b93d7a8dd",
+      "video_id": "zhSQEWyzUe4"
     }
   ],
   "published_source_files": [
