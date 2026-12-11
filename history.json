@@ -88,14 +88,10 @@
     "crowd reactions and pedestrian AI",
     "NPC daily routines and schedules",
     "mission scripting and player choice consequences",
-    "weather and lighting physics"
+    "weather and lighting physics",
+    "radio stations and environmental sound design"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "Rockstar completely rewrote the vehicle simulation for GTA 6. That specific choice is why flying planes is now significantly harder than in previous titles. You can see the result in these high-motion windows at thirty-two and forty-eight seconds. The physics engine treats every aircraft like a real, unstable object rather than a simple cursor. It calculates aerodynamic drag and sudden inertia in real-time, punishing sloppy inputs immediately. This raw stress test proves the new tech prioritizes weighted, realistic momentum over arcade-style floatiness. The engine is not just rendering graphics; it is calculating complex collision dynamics that demand precision. Why did they make the sky so difficult to conquer? After seeing those spikes, would you?",
-      "created_at": "2026-11-30T01:58:06.711486+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "You cannot play this on your Xbox One. Rockstar\u2019s official listing locks GTA VI to PS5 and Xbox Series X|S only. The engine requires next-gen horsepower to handle the real-time physics you see spiking at thirteen and twenty-two seconds. While the community debates the lack of a PC version, the console hardware is holding up under intense stress. This is not a demo; it is the live launch reality. The motion data proves the simulation depth is real, not just marketing hype. Can next-gen exclusivity justify the hardware gap for your setup? After seeing that launch, would you?",
@@ -340,18 +336,14 @@
       "source": "[GTA4]_Clip_202.mp4",
       "script": "We're running down this stretch, but keep your eyes on the shadows. In these open-world engines, light isn't just a setting; it's a data point. When the sun dips low, the shadows stretch across the asphalt, hiding potential hazards or shortcuts in plain sight. It\u2019s not just pretty visuals; it\u2019s about readability. If the lighting shifts too fast, you lose track of your surroundings. But if it\u2019s balanced, it adds tension. You have to actually look at the ground instead of just the horizon. It changes how you read the environment. Do you prefer bright, clear days for driving, or does the moody lighting make the city feel more dangerous?",
       "created_at": "2026-12-10T20:54:35.455799+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "I\u2019m just idling here, engine off, but the city isn\u2019t quiet. That\u2019s the thing about GTA 6\u2019s sound design. It\u2019s not just one audio channel blasting music into your ears. The environment is a separate layer. Distant sirens, traffic hum, ambient chatter. When you tune a radio station, it doesn\u2019t just replace the world; it layers over it. The mix is spatial. If you\u2019re in an alley, the bass feels tighter. If you\u2019re on an open highway, it spreads out. It\u2019s a subtle shift, but it makes the world feel like it has its own pulse, independent of your playlist. You\u2019re not just listening to a track; you\u2019re hearing the city breathe around you. Do you prefer immersive environmental audio that reacts to your location, or do you want your music to stay constant regardless of where you are?",
+      "created_at": "2026-12-11T07:09:32.052138+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Planes: Why They're Harder? (GTA 6 Myth #18)",
-      "hook": "Planes Are Harder Now",
-      "angle": "story_fact",
-      "created_at": "2026-11-30T01:58:06.711464+00:00",
-      "series_number": 18,
-      "video_id": "gGj-UoRJZcs",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "GTA 6 Console Only: Xbox One Blocked? (GTA 6 Myth #19)",
       "hook": "Console Exclusivity Trap",
@@ -888,6 +880,17 @@
       "series_number": 67,
       "video_id": "cdZ7PdgQFVU",
       "source_key": "pcloud:[GTA4]_Clip_202.mp4"
+    },
+    {
+      "title": "GTA 6 Audio: Why The City Sounds Alive? (GTA 6 Myth #68)",
+      "hook": "Silence Is Loud",
+      "angle": "story_fact",
+      "topic_angle": "radio stations and environmental sound design",
+      "game": "GTA 6",
+      "created_at": "2026-12-11T07:09:32.052117+00:00",
+      "series_number": 68,
+      "video_id": "UdgWzklIpQU",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -979,7 +982,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@975s",
     "pcloud:[GTA4]_Clip_202.mp4@0s",
     "pcloud:[Telegram]_Clip_529.mp4@1105s",
-    "pcloud:[GTA4]_Clip_202.mp4@195s"
+    "pcloud:[GTA4]_Clip_202.mp4@195s",
+    "pcloud:[Telegram]_Clip_529.mp4@2145s"
   ],
   "uploaded_source_windows": [
     {
@@ -1781,6 +1785,15 @@
       "video_id": "cdZ7PdgQFVU",
       "privacy_status": "public",
       "uploaded_at": "2026-12-10T20:56:35.070690+00:00"
+    },
+    {
+      "hash": "8e1b283e545dcd6acf81dc109328833481c911ffd936aac9c46bc15a09943997",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 2145.0,
+      "duration": 65.0,
+      "video_id": "UdgWzklIpQU",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-11T07:11:40.844949+00:00"
     }
   ],
   "used_source_windows": [
@@ -2357,6 +2370,13 @@
       "duration": 65.0,
       "hash": "686ccdc282a11db147d9860980a30c220d55b77cb4e4602a82229579d31ffe00",
       "video_id": "cdZ7PdgQFVU"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 2145.0,
+      "duration": 65.0,
+      "hash": "8e1b283e545dcd6acf81dc109328833481c911ffd936aac9c46bc15a09943997",
+      "video_id": "UdgWzklIpQU"
     }
   ],
   "published_source_files": [

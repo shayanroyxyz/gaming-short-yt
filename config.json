@@ -1,8 +1,8 @@
 {
   "focus": "gta6",
-  "last_video_id": "cdZ7PdgQFVU",
+  "last_video_id": "UdgWzklIpQU",
   "pending_url": "",
-  "series_counter": 68,
-  "analytics_last_attempt_at": "2026-12-10T05:03:26.487275+00:00",
+  "series_counter": 69,
+  "analytics_last_attempt_at": "2026-12-11T07:08:24.553543+00:00",
   "analytics_last_error": "Missing YOUTUBE_API_KEY (or fallback GEMINI_API_KEY)."
 }
