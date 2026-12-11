@@ -92,14 +92,10 @@
     "radio stations and environmental sound design",
     "stunt physics and landing outcomes",
     "water physics and swimming mechanics",
-    "vehicle damage and deformation realism"
+    "vehicle damage and deformation realism",
+    "classic game callbacks and references"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "Chaos is happening right here in the streets of Vice City. You crash, you run, and suddenly the whole city turns on you. In GTA 6, that wanted level escalation feels way more chaotic than the old days. Cops do not just teleport; they actually try to box you in using real search patterns. Helicopters sweep the area systematically, checking rooftops and blind spots that used to be safe havens. It creates genuine tension because you cannot just hide in a closet forever. The police AI is hunting you with purpose, not just random spawns. It changes how you play. Do you think this smarter chase system makes the game too stressful, or does it make the escapes actually feel earned?",
-      "created_at": "2026-12-01T04:43:24.354684+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Look at how that barrier just crumbles. In GTA 6, the environment isn\u2019t static background; it\u2019s a physics object that reacts instantly to your impact. That is a massive shift from older titles where walls were just invisible boxes. Here, the destruction logic calculates weight and force, turning every crash into a chaotic puzzle. You are not just driving through the city; you are reshaping it in real time. Rockstar clearly prioritized this level of interactive brutality, making every wrong turn feel consequential. It changes how you navigate tight streets. Do you think this destructibility makes the open world feel more alive, or does it just make getting in and out of trouble too easy?",
@@ -344,20 +340,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "I\u2019m holding the wheel steady, but look at how the chassis reacts to that impact. It doesn\u2019t just clip through the obstacle; the metal actually bends and deforms under the force. In older open worlds, cars often looked the same after a crash as they did before. Here, the damage is persistent and physical. If you hit a pole, the door might stick. If you slam into a wall, the bumper crumples. It changes how you think about driving because you can\u2019t just treat every car as an indestructible tank. You have to manage the vehicle\u2019s integrity, especially if you\u2019re planning a long escape. Does seeing your car get physically wrecked make the gameplay feel more chaotic, or do you prefer vehicles that stay intact no matter how hard you crash?",
       "created_at": "2026-12-11T18:12:15.119620+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "I\u2019m cruising the streets, but I\u2019m not really playing. I\u2019m hunting for the ghosts. In these massive open worlds, the geometry isn\u2019t just new; it\u2019s a palimpsest. Every corner, every weird building shape, it\u2019s a nod to the old titles. Rockstar loves to hide their fingerprints in the architecture. You see a facade that looks like it belongs in Vice City or Liberty City, and that\u2019s the signal. It\u2019s not a glitch; it\u2019s a legacy. They are stitching the lore together through visual references. You have to slow down to see it. Most players are too busy screaming to notice the subtle design language shifting. It\u2019s a layer of storytelling that only rewards the patient. Do you think these classic callbacks make the new world feel deeper, or do they just clutter the streets with nostalgia?",
+      "created_at": "2026-12-11T21:58:17.423678+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Police AI: Smarter Chases? (GTA 6 Myth #22)",
-      "hook": "Wanted Level Logic",
-      "angle": "story_fact",
-      "topic_angle": "wanted-level escalation and search logic",
-      "game": "GTA 6",
-      "created_at": "2026-12-01T04:43:24.354665+00:00",
-      "series_number": 22,
-      "video_id": "7M-tqdEIoHE",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Destruction: Real Physics? (GTA 6 Myth #23)",
       "hook": "Environment Breaks Real",
@@ -896,6 +886,17 @@
       "series_number": 71,
       "video_id": "zhSQEWyzUe4",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA 6: Why The Map Feels Familiar? (Gaming Myth #72)",
+      "hook": "Map Memory Test",
+      "angle": "clip_focused",
+      "topic_angle": "classic game callbacks and references",
+      "game": "Gaming",
+      "created_at": "2026-12-11T21:58:17.423655+00:00",
+      "series_number": 72,
+      "video_id": "d1ZQI0kraFc",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -991,7 +992,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@2145s",
     "pcloud:[Telegram]_Clip_529.mp4@0s",
     "pcloud:[GTA4]_Clip_202.mp4@845s",
-    "pcloud:[Telegram]_Clip_529.mp4@1040s"
+    "pcloud:[Telegram]_Clip_529.mp4@1040s",
+    "pcloud:[Telegram]_Clip_529.mp4@1885s"
   ],
   "uploaded_source_windows": [
     {
@@ -1829,6 +1831,15 @@
       "video_id": "zhSQEWyzUe4",
       "privacy_status": "public",
       "uploaded_at": "2026-12-11T18:13:45.400418+00:00"
+    },
+    {
+      "hash": "16b1283fae0ac9d8b37582b8b8d17956b2cd50b56d63938c9e997a087480a7a0",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1885.0,
+      "duration": 65.0,
+      "video_id": "d1ZQI0kraFc",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-11T22:00:28.079127+00:00"
     }
   ],
   "used_source_windows": [
@@ -2433,6 +2444,13 @@
       "duration": 65.0,
       "hash": "43151f3a91293c89f01ee34be83cc433001c85eb932c1ceccbb53c4b93d7a8dd",
       "video_id": "zhSQEWyzUe4"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1885.0,
+      "duration": 65.0,
+      "hash": "16b1283fae0ac9d8b37582b8b8d17956b2cd50b56d63938c9e997a087480a7a0",
+      "video_id": "d1ZQI0kraFc"
     }
   ],
   "published_source_files": [
