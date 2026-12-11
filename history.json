@@ -90,14 +90,10 @@
     "mission scripting and player choice consequences",
     "weather and lighting physics",
     "radio stations and environmental sound design",
-    "stunt physics and landing outcomes"
+    "stunt physics and landing outcomes",
+    "water physics and swimming mechanics"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "You are seeing more than just a new map. Rockstar loves burying callbacks to its own legacy. Look closely at the architecture and street layout here. It is not just a generic city; it is a remix of the old San Andreas vibe, but with the next-gen polish you have been waiting for. Every corner feels like a nod to the classics, but the physics are entirely new. You are driving through a world that respects its history while breaking the mold. It is a subtle love letter to the players who grew up on the originals. Do you think these hidden references make the new game feel like a homecoming, or just a bit of nostalgia bait?",
-      "created_at": "2026-11-30T11:34:48.085437+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "You just clipped through the wall. Or did you? This is the kind of unintended shortcut that has speedrunners losing their minds. In a game this dense, geometry glitches are inevitable, but is this a bug or a hidden dev path? We are testing the map boundaries right here, trying to see if the collision logic holds up or if I can zip straight to the next mission. It\u2019s chaotic, it\u2019s risky, and if it works, it\u2019s a massive time save. But if it breaks the save, that\u2019s on me. Do you think Rockstar will patch these shortcuts immediately, or leave some in for the chaos community?",
@@ -342,20 +338,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "You see that drop? Most players just fly off ramps and hope for the best. But in GTA 6, the landing impact is where the physics engine actually flexes. If you hit the ground at the wrong angle, the suspension doesn't just bounce; the chassis twists. You have to manage your entry angle to avoid a total wipeout. It\u2019s not just about going high; it\u2019s about how you touch down. Rockstar tuned this so stunts feel heavy and consequential, not floaty. One bad landing and you\u2019re spinning out instead of cruising. Do you think realistic landing damage makes stunts more rewarding, or does it just make them too punishing?",
       "created_at": "2026-12-11T08:35:33.179081+00:00"
+    },
+    {
+      "source": "[GTA4]_Clip_202.mp4",
+      "script": "Okay, I\u2019m testing the swim speed here. In older open worlds, water was basically just a slow-motion trap. You\u2019d hop in, and your character would move like they were swimming through jelly. But look at the stroke rate now. There is a distinct rhythm to the movement. It\u2019s not just a floating idle; the character is actively propelling through the current. If you\u2019re trying to escape a chase by diving, this matters. You can\u2019t just drown out the sirens; you have to manage your stamina and direction. The water isn\u2019t just a visual backdrop; it\u2019s a physical barrier that slows you down significantly. It changes how you plan your exit strategy. Do you think realistic swim resistance adds necessary tension, or does it just make the ocean feel like a punishment?",
+      "created_at": "2026-12-11T12:07:47.770328+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6: Hidden Classic Secrets? (GTA 6 Myth #20)",
-      "hook": "Hidden Classic Payoffs",
-      "angle": "story_fact",
-      "topic_angle": "classic game callbacks and references",
-      "game": "GTA 6",
-      "created_at": "2026-11-30T11:34:48.085417+00:00",
-      "series_number": 20,
-      "video_id": "pkxi1XHvLr8",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Glitch: The Shortcut That Breaks Maps? (GTA 6 Myth #21)",
       "hook": "Bug or Feature?",
@@ -894,6 +884,17 @@
       "series_number": 69,
       "video_id": "2f8H6TEgBqg",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA: Does Swimming Feel Too Slow? (Physics Test) \u2014 What Happens Next? (Gaming Myth #70)",
+      "hook": "Swim Speed Check",
+      "angle": "clip_focused",
+      "topic_angle": "water physics and swimming mechanics",
+      "game": "Gaming",
+      "created_at": "2026-12-11T12:07:47.770307+00:00",
+      "series_number": 70,
+      "video_id": "klFCi8jwZGI",
+      "source_key": "pcloud:[GTA4]_Clip_202.mp4"
     }
   ],
   "used_sources": [
@@ -987,7 +988,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@1105s",
     "pcloud:[GTA4]_Clip_202.mp4@195s",
     "pcloud:[Telegram]_Clip_529.mp4@2145s",
-    "pcloud:[Telegram]_Clip_529.mp4@0s"
+    "pcloud:[Telegram]_Clip_529.mp4@0s",
+    "pcloud:[GTA4]_Clip_202.mp4@845s"
   ],
   "uploaded_source_windows": [
     {
@@ -1807,6 +1809,15 @@
       "video_id": "2f8H6TEgBqg",
       "privacy_status": "public",
       "uploaded_at": "2026-12-11T08:36:59.003503+00:00"
+    },
+    {
+      "hash": "332a6d2c27b5f70f3737a481f9c45cc96ce6492a7ad9ffe81b6c255670653af8",
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 845.0,
+      "duration": 65.0,
+      "video_id": "klFCi8jwZGI",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-11T12:09:32.027075+00:00"
     }
   ],
   "used_source_windows": [
@@ -2397,6 +2408,13 @@
       "duration": 65.0,
       "hash": "70c44f78445535846f3a05282d3dba5d4c01cc8a4fa9cbe40b36abd5a1c24317",
       "video_id": "2f8H6TEgBqg"
+    },
+    {
+      "source": "pcloud:[GTA4]_Clip_202.mp4",
+      "start_second": 845.0,
+      "duration": 65.0,
+      "hash": "332a6d2c27b5f70f3737a481f9c45cc96ce6492a7ad9ffe81b6c255670653af8",
+      "video_id": "klFCi8jwZGI"
     }
   ],
   "published_source_files": [
