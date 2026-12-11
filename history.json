@@ -89,14 +89,10 @@
     "NPC daily routines and schedules",
     "mission scripting and player choice consequences",
     "weather and lighting physics",
-    "radio stations and environmental sound design"
+    "radio stations and environmental sound design",
+    "stunt physics and landing outcomes"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "You cannot play this on your Xbox One. Rockstar\u2019s official listing locks GTA VI to PS5 and Xbox Series X|S only. The engine requires next-gen horsepower to handle the real-time physics you see spiking at thirteen and twenty-two seconds. While the community debates the lack of a PC version, the console hardware is holding up under intense stress. This is not a demo; it is the live launch reality. The motion data proves the simulation depth is real, not just marketing hype. Can next-gen exclusivity justify the hardware gap for your setup? After seeing that launch, would you?",
-      "created_at": "2026-11-30T04:18:22.167393+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "You are seeing more than just a new map. Rockstar loves burying callbacks to its own legacy. Look closely at the architecture and street layout here. It is not just a generic city; it is a remix of the old San Andreas vibe, but with the next-gen polish you have been waiting for. Every corner feels like a nod to the classics, but the physics are entirely new. You are driving through a world that respects its history while breaking the mold. It is a subtle love letter to the players who grew up on the originals. Do you think these hidden references make the new game feel like a homecoming, or just a bit of nostalgia bait?",
@@ -341,18 +337,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "I\u2019m just idling here, engine off, but the city isn\u2019t quiet. That\u2019s the thing about GTA 6\u2019s sound design. It\u2019s not just one audio channel blasting music into your ears. The environment is a separate layer. Distant sirens, traffic hum, ambient chatter. When you tune a radio station, it doesn\u2019t just replace the world; it layers over it. The mix is spatial. If you\u2019re in an alley, the bass feels tighter. If you\u2019re on an open highway, it spreads out. It\u2019s a subtle shift, but it makes the world feel like it has its own pulse, independent of your playlist. You\u2019re not just listening to a track; you\u2019re hearing the city breathe around you. Do you prefer immersive environmental audio that reacts to your location, or do you want your music to stay constant regardless of where you are?",
       "created_at": "2026-12-11T07:09:32.052138+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "You see that drop? Most players just fly off ramps and hope for the best. But in GTA 6, the landing impact is where the physics engine actually flexes. If you hit the ground at the wrong angle, the suspension doesn't just bounce; the chassis twists. You have to manage your entry angle to avoid a total wipeout. It\u2019s not just about going high; it\u2019s about how you touch down. Rockstar tuned this so stunts feel heavy and consequential, not floaty. One bad landing and you\u2019re spinning out instead of cruising. Do you think realistic landing damage makes stunts more rewarding, or does it just make them too punishing?",
+      "created_at": "2026-12-11T08:35:33.179081+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Console Only: Xbox One Blocked? (GTA 6 Myth #19)",
-      "hook": "Console Exclusivity Trap",
-      "angle": "story_fact",
-      "created_at": "2026-11-30T04:18:22.167370+00:00",
-      "series_number": 19,
-      "video_id": "ck6-PhCnjpM",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "GTA 6: Hidden Classic Secrets? (GTA 6 Myth #20)",
       "hook": "Hidden Classic Payoffs",
@@ -891,6 +883,17 @@
       "series_number": 68,
       "video_id": "UdgWzklIpQU",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA 6: Why Landing Angle Breaks Your Car? (GTA 6 Myth #69)",
+      "hook": "Landing Physics Check",
+      "angle": "story_fact",
+      "topic_angle": "stunt physics and landing outcomes",
+      "game": "GTA 6",
+      "created_at": "2026-12-11T08:35:33.179057+00:00",
+      "series_number": 69,
+      "video_id": "2f8H6TEgBqg",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -983,7 +986,8 @@
     "pcloud:[GTA4]_Clip_202.mp4@0s",
     "pcloud:[Telegram]_Clip_529.mp4@1105s",
     "pcloud:[GTA4]_Clip_202.mp4@195s",
-    "pcloud:[Telegram]_Clip_529.mp4@2145s"
+    "pcloud:[Telegram]_Clip_529.mp4@2145s",
+    "pcloud:[Telegram]_Clip_529.mp4@0s"
   ],
   "uploaded_source_windows": [
     {
@@ -1794,6 +1798,15 @@
       "video_id": "UdgWzklIpQU",
       "privacy_status": "public",
       "uploaded_at": "2026-12-11T07:11:40.844949+00:00"
+    },
+    {
+      "hash": "70c44f78445535846f3a05282d3dba5d4c01cc8a4fa9cbe40b36abd5a1c24317",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 0.0,
+      "duration": 65.0,
+      "video_id": "2f8H6TEgBqg",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-11T08:36:59.003503+00:00"
     }
   ],
   "used_source_windows": [
@@ -2377,6 +2390,13 @@
       "duration": 65.0,
       "hash": "8e1b283e545dcd6acf81dc109328833481c911ffd936aac9c46bc15a09943997",
       "video_id": "UdgWzklIpQU"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 0.0,
+      "duration": 65.0,
+      "hash": "70c44f78445535846f3a05282d3dba5d4c01cc8a4fa9cbe40b36abd5a1c24317",
+      "video_id": "2f8H6TEgBqg"
     }
   ],
   "published_source_files": [
