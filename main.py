@@ -232,7 +232,7 @@ def _repair_title(title, game_label="Gaming"):
         value = f"{game_label}: One Move From Disaster"
     if re.search(r"\bmyth\s*#?\s*\d+\b", value, re.IGNORECASE):
         value = re.sub(r"\s*\(?\bmyth\s*#?\s*\d+\)?", "", value, flags=re.IGNORECASE).strip()
-    return value[:70].rstrip(" -—:?!") or f"{game_label}: One Move From Disaster"
+    return value[:70].rstrip(" -—:") or f"{game_label}: One Move From Disaster"
 
 
 def _format_series_title(title, series_label, series_number):
