@@ -514,8 +514,8 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         raise RuntimeError(f"Rendered duration mismatch: expected {target_dur:.2f}s, got {output_duration:.2f}s")
     print(
         f"Rendered {output_duration:.2f}s Short; {cut_count} motion-ranked "
-        f"{segment_dur:.2f}s cuts, peak-motion opening, 1.08x first-frame impact flash, "
-        "full-bleed 9:16, 64px yellow hook badge, 34px episode pill, 4px animated progress bar and 72px centered captions."
+        f"{segment_dur:.2f}s cuts, 1.10x-to-1.00x 0.2s opening punch, "
+        "zero-start impact SFX, full-bleed 9:16, 64px yellow hook badge, 34px episode pill, 4px progress bar and 72px centered captions."
     )
     return out_video
 
