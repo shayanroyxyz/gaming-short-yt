@@ -232,7 +232,10 @@ class PipelineRegressionTests(unittest.TestCase):
             source = source_file.read()
         self.assertIn("real player talking over their own gameplay", source)
         self.assertIn("short, punchy spoken sentences", source)
-        self.assertIn("genuine gamer debate question", source)
+        self.assertIn("debate/share question", source)
+        self.assertIn("45-55 words total", source)
+        self.assertIn("Pick a side", source)
+        self.assertIn("Avoid all production diagnostics", source)
         self.assertIn("actual_game", source)
         self.assertIn("Never label GTA 5 footage as GTA 6", source)
 
