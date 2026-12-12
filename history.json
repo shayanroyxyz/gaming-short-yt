@@ -96,14 +96,10 @@
     "classic game callbacks and references",
     "destructible objects and environmental reactions",
     "wanted-level escalation and search logic",
-    "heist planning and escape mechanics"
+    "heist planning and escape mechanics",
+    "traffic AI and road behavior"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "This is where the heist actually gets dangerous. You are not just driving away; you are executing the escape. In GTA 6, the getaway phase feels way more tactical than the old games. The police don\u2019t just spawn in front of you; they cut off routes and box you in based on your speed. You have to think like a getaway driver, using the environment to create gaps. It turns the drive home into a puzzle, not just a sprint. The tension here is real because one wrong turn means the heat never fades. Do you think this smarter escape design makes heists feel earned, or does it just make the endgame too stressful?",
-      "created_at": "2026-12-01T19:15:21.964231+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "You hit that barrier, and the metal doesn't just clip through. It crumple. That is the new standard for GTA 6. In older games, you could bounce off a wall and keep driving like nothing happened. Here, the damage is structural. The hood creases, the bumper hangs loose, and the suspension reacts to the weight of the wreck. It is not cosmetic; it changes how the car feels. You are not just rendering objects; you are interacting with a world that remembers every impact. It makes every near-miss feel heavier. Do you think realistic damage makes driving more fun, or does it just punish you for mistakes?",
@@ -348,20 +344,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "You\u2019re not just running; you are executing a pre-planned extraction. In GTA 6, heist missions aren't just about the breach. The real tension is the exit strategy. You have to manage the heat timer while navigating escape routes that change based on your entry point. If you stick to the script, the backup is positioned Skill or luck? Pick a side\u2014because",
       "created_at": "2026-12-12T12:25:24.085150+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "Watch the lane completely lock up. In GTA 6, the traffic AI doesn't just follow a path; it reacts to your speed and position in real-time. If you hit a bumper, the car behind brakes hard, creating a cascade that freezes the whole street. You have to read that flow to find a gap. It Skill or luck? Pick a side\u2014because",
+      "created_at": "2026-12-12T20:44:05.508203+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Heists: Why Escapes Feel Harder? (GTA 6 Myth #26)",
-      "hook": "Heist Escape Logic",
-      "angle": "story_fact",
-      "topic_angle": "heist planning and escape mechanics",
-      "game": "GTA 6",
-      "created_at": "2026-12-01T19:15:21.964212+00:00",
-      "series_number": 26,
-      "video_id": "pcTklr2cSZc",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Dents: Why Hitting Walls Feels Real? (GTA 6 Myth #27)",
       "hook": "Cars Dont Bounce",
@@ -900,6 +890,17 @@
       "series_number": 75,
       "video_id": "M1t4OfYad_I",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA 6: Does Traffic AI Freeze When You Crash?",
+      "hook": "Traffic Jam Reaction",
+      "angle": "story_fact",
+      "topic_angle": "traffic AI and road behavior",
+      "game": "GTA 6",
+      "created_at": "2026-12-12T20:44:05.508183+00:00",
+      "series_number": 76,
+      "video_id": "INnQ-2ef8Kg",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -999,7 +1000,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@1885s",
     "pcloud:[Telegram]_Clip_529.mp4@1235s",
     "pcloud:[Telegram]_Clip_529.mp4@1755s",
-    "pcloud:[Telegram]_Clip_529.mp4@325s"
+    "pcloud:[Telegram]_Clip_529.mp4@325s",
+    "pcloud:[Telegram]_Clip_529.mp4@130s"
   ],
   "uploaded_source_windows": [
     {
@@ -1873,6 +1875,15 @@
       "video_id": "M1t4OfYad_I",
       "privacy_status": "public",
       "uploaded_at": "2026-12-12T12:26:32.146895+00:00"
+    },
+    {
+      "hash": "620b2b0fbdcc4ef812c0b1bf890bf04105f375d70cd6561133671ce9bb296863",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 130.0,
+      "duration": 65.0,
+      "video_id": "INnQ-2ef8Kg",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-12T20:45:14.362383+00:00"
     }
   ],
   "used_source_windows": [
@@ -2505,6 +2516,13 @@
       "duration": 65.0,
       "hash": "451afccb2ed79bb537d349d1171c650ededad74faa2e4d6b9eab5a2c4d8c0671",
       "video_id": "M1t4OfYad_I"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 130.0,
+      "duration": 65.0,
+      "hash": "620b2b0fbdcc4ef812c0b1bf890bf04105f375d70cd6561133671ce9bb296863",
+      "video_id": "INnQ-2ef8Kg"
     }
   ],
   "published_source_files": [
