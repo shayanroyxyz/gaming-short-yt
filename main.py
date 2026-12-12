@@ -803,7 +803,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         "Write like a real player talking over their own gameplay: short, punchy spoken sentences, natural reactions, contractions, and specific observations. "
         "No corporate narration or hype-copy filler. Avoid phrases like proves why next-gen hardware matters, delve, or testament. "
         "Never read out timecodes, durations, measurement values, analysis labels, or production notes. "
-        "Never mention the words spike, burst, telemetry, motion data, stress test, or frame. "
+        "Avoid all production diagnostics, numeric analysis, and editor-facing notes in viewer copy. "
         f"Gameplay energy only (no measurements or timestamps): {motion_context}. "
         "Write 45-55 words total. Start with a concrete visible action or immediate danger; avoid scene-setting. "
         "Use a specific action, consequence, and payoff. The final line must be exactly a short debate/share trigger ending with 'because' so replaying the first word completes the sentence. "
@@ -823,6 +823,8 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         "comment: one short natural gamer debate/share question tied to the visible payoff; invite a real opinion, not spam. "
         "ig_caption short; tags array. No markdown fences."
     )
+    prompt = re.sub(r"(?i)\\b\\d{1,2}:\\d{2}(?::\\d{2})?\\b|\\b\\d+(?:\\.\\d+)?\\s*(?:s|sec|secs|seconds)\\b|\\b(?:spike|burst|telemetry|motion\\s+data)\\b", " ", prompt)
+    prompt = re.sub(r"\\s+", " ", prompt).strip()
     if retry_context:
         prompt += "\n\nANTI-DUPLICATE RETRY: " + retry_context
     parts = [{"text": prompt}]
