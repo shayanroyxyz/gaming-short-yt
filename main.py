@@ -222,6 +222,14 @@ def _repair_title(title, game_label="Gaming"):
         value = ""
     if not value:
         value = f"{game_label}: One Move From Disaster"
+    action_hook = re.search(
+        r"\b(?:block|jump|crash|survive|survives|escape|stop|brake|land|hit|save|steal|trap|chase|"
+        r"break|flip|launch|fall|dodge|destroy|reach|cross|drive|build|hide|find|trigger|slam|"
+        r"drop|turn|catch|avoid|hold|race|disaster|collision|stunt|jump|crash)\b",
+        value, re.IGNORECASE
+    )
+    if not action_hook:
+        value = f"{game_label}: One Move From Disaster"
     if re.search(r"\bmyth\s*#?\s*\d+\b", value, re.IGNORECASE):
         value = re.sub(r"\s*\(?\bmyth\s*#?\s*\d+\)?", "", value, flags=re.IGNORECASE).strip()
     return value[:70].rstrip(" -—:?!") or f"{game_label}: One Move From Disaster"
@@ -507,11 +515,13 @@ def _validate_public_copy(title, narration):
         if match: raise ValueError(f"{field} contains disallowed production wording: {match.group(0)!r}")
 
 def _detect_game_from_source(fname, folder=""):
-    source = f"{folder} {fname}".lower().replace("_", " ").replace("-", " ")
-    if re.search(r"\b(?:gta\s*5|gtav|grand theft auto v)\b", source): return "GTA 5"
-    if re.search(r"\b(?:gta\s*6|gtavi|grand theft auto vi)\b", source): return "GTA 6"
-    if re.search(r"\bminecraft\b", source): return "Minecraft"
-    if re.search(r"\b(?:beamng|beamng\s*drive)\b", source): return "BeamNG"
+    # The filename is the strongest source label; folder metadata is fallback only.
+    for raw_source in (fname, folder):
+        source = str(raw_source or "").lower().replace("_", " ").replace("-", " ")
+        if re.search(r"\b(?:gta\s*5|gtav|grand theft auto v)\b", source): return "GTA 5"
+        if re.search(r"\b(?:gta\s*6|gtavi|grand theft auto vi)\b", source): return "GTA 6"
+        if re.search(r"\bminecraft\b", source): return "Minecraft"
+        if re.search(r"\b(?:beamng|beamng\s*drive)\b", source): return "BeamNG"
     return "Gaming"
 
 def _validate_game_consistency(title, narration, game):
