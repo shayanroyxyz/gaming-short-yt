@@ -204,40 +204,42 @@ def _gemini_generate(api_key, parts, generation_config=None):
     return None, None
 
 
-def _repair_title(title, game_label="GTA"):
-    """Sanitize title text and guarantee a concise curiosity trigger."""
+def _repair_title(title, game_label="Gaming"):
+    """Keep titles concrete, action-led, and free of trivia/episode framing."""
     value = re.sub(r"\s+", " ", str(title or "")).strip(" \t\r\n-—:|")
     value = re.sub(r"[<>\[\]{}]", "", value)
-    banned = re.compile(
+    abstract = re.compile(
+        r"\b(?:does\s+.+\s+change\s+.+|do\s+your\s+choices\s+matter|"
+        r"myth\s*#?\s*\d+|what\s+is\s+the\s+meaning|why\s+is\s+.+\s+important)\b",
+        re.IGNORECASE
+    )
+    generic = re.compile(
         r"\b(?:tracking leads through the city|from the beach|pushing physics|"
         r"gaming moments|epic gameplay|crazy gameplay|a day in|exploring the city)\b",
         re.IGNORECASE
     )
-    if banned.search(value):
+    if abstract.search(value) or generic.search(value):
         value = ""
     if not value:
-        value = f"{game_label}: What Happens Next?"
-    trigger = re.compile(
-        r"\b(?:\d+|secret|hidden|rarest|easter egg|why|how|never|actually|"
-        r"still|vs\.?|beat|forgotten|only|impossible|mystery|truth|most|next)\b",
-        re.IGNORECASE
+        value = f"{game_label}: One Move From Disaster"
+    if game_label != "Gaming" and re.match(r"^Gaming\s*:", value, re.IGNORECASE):
+        value = re.sub(r"^Gaming\s*:", f"{game_label}: ", value, count=1, flags=re.IGNORECASE)
+    action_hook = re.search(
+        r"\b(?:block|jump|crash|survive|survives|escape|stop|brake|land|hit|save|steal|trap|chase|"
+        r"break|flip|launch|fall|dodge|destroy|reach|cross|drive|build|hide|find|trigger|slam|lock|locked|"
+        r"drop|turn|catch|avoid|hold|race|disaster|collision|stunt|jump|crash)\b",
+        value, re.IGNORECASE
     )
-    if not trigger.search(value):
-        suffix = " — What Happens Next?"
-        value = value[:max(1, 70 - len(suffix))].rstrip(" -—:") + suffix
-    return value[:70].rstrip(" -—:?!") + ("?" if not value.endswith(("?", "!")) else "")
+    if not action_hook:
+        value = f"{game_label}: One Move From Disaster"
+    if re.search(r"\bmyth\s*#?\s*\d+\b", value, re.IGNORECASE):
+        value = re.sub(r"\s*\(?\bmyth\s*#?\s*\d+\)?", "", value, flags=re.IGNORECASE).strip()
+    return value[:70].rstrip(" -—:") or f"{game_label}: One Move From Disaster"
 
 
 def _format_series_title(title, series_label, series_number):
-    """Keep the curiosity hook visible first and the episode tag at the end."""
-    hook = _repair_title(title, "Gaming")
-    hook = re.sub(r"\s*\([^()]*\bMyth\s*#\d+\)\s*$", "", hook, flags=re.IGNORECASE)
-    tag = f"({series_label} #{int(series_number)})"
-    hook_limit = max(12, 100 - len(tag) - 1)
-    hook = hook[:hook_limit].rstrip(" -—:|")
-    if not hook.endswith(("?", "!")):
-        hook = hook.rstrip(".") + "?"
-    return f"{hook} {tag}"
+    """Return the action hook without essay-like Myth #N framing."""
+    return _repair_title(title, series_label or "Gaming")
 
 
 def _offline_package(fname, focus):
@@ -515,11 +517,13 @@ def _validate_public_copy(title, narration):
         if match: raise ValueError(f"{field} contains disallowed production wording: {match.group(0)!r}")
 
 def _detect_game_from_source(fname, folder=""):
-    source = f"{folder} {fname}".lower().replace("_", " ").replace("-", " ")
-    if re.search(r"\b(?:gta\s*5|gtav|grand theft auto v)\b", source): return "GTA 5"
-    if re.search(r"\b(?:gta\s*6|gtavi|grand theft auto vi)\b", source): return "GTA 6"
-    if re.search(r"\bminecraft\b", source): return "Minecraft"
-    if re.search(r"\b(?:beamng|beamng\s*drive)\b", source): return "BeamNG"
+    # The filename is the strongest source label; folder metadata is fallback only.
+    for raw_source in (fname, folder):
+        source = str(raw_source or "").lower().replace("_", " ").replace("-", " ")
+        if re.search(r"\b(?:gta\s*5|gtav|grand theft auto v)\b", source): return "GTA 5"
+        if re.search(r"\b(?:gta\s*6|gtavi|grand theft auto vi)\b", source): return "GTA 6"
+        if re.search(r"\bminecraft\b", source): return "Minecraft"
+        if re.search(r"\b(?:beamng|beamng\s*drive)\b", source): return "BeamNG"
     return "Gaming"
 
 def _validate_game_consistency(title, narration, game):
@@ -557,6 +561,21 @@ def _motion_intensity_context(metrics):
     return "steady gameplay with lighter movement"
 
 
+def _loopify_script(script):
+    """End on a compact debate trigger that grammatically joins the replayed opener."""
+    value = re.sub(r"\s+", " ", str(script or "")).strip()
+    if re.search(r"pick a side\s*[—-]\s*because\s*$", value, re.IGNORECASE):
+        return value
+    words = value.split()
+    if not words:
+        raise ValueError("narration is empty")
+    # Reserve the final line for the loop bridge; preserve the strongest opening/payoff.
+    body = " ".join(words[:55]).rstrip(" .!?;:,")
+    if len(body.split()) < 38:
+        raise ValueError("narration needs at least 38 words before its loop debate line")
+    return body + " Skill or luck? Pick a side—because"
+
+
 def _parse_strict_ai_json(raw):
     cleaned = re.sub(r"^\s*\x60{3}(?:json)?\s*|\s*\x60{3}\s*$", "", str(raw).strip(), flags=re.IGNORECASE)
     data = json.loads(cleaned)
@@ -565,16 +584,17 @@ def _parse_strict_ai_json(raw):
     required = ("hook", "script", "title", "comment", "creative_angle")
     if any(not isinstance(data.get(k), str) or not data[k].strip() for k in required):
         raise ValueError("AI JSON must contain non-empty hook, script, title, and comment strings")
+    data["script"] = _loopify_script(data["script"])
     words = re.findall(r"\b[\w’'-]+\b", data["script"])
-    if not 35 <= len(words) <= 145:
-        raise ValueError(f"narration must contain 35–145 words; received {len(words)}")
+    if not 45 <= len(words) <= 62:
+        raise ValueError(f"narration must contain 45–62 words including the loop debate; received {len(words)}")
     opener = " ".join(words[:6]).lower()
     if re.match(r"^(?:in this video|have you ever wondered|today we|let me show you|welcome back|what if you)", opener):
         raise ValueError("opening six words are slow/filler; begin with the visible action or payoff")
     if len(words) < 6:
         raise ValueError("script needs at least six opening words")
-    if not re.search(r"[.!?][\"')\]]?$", data["script"].strip()):
-        raise ValueError("narration must end with a complete sentence")
+    if not re.search(r"(?:[.!?][\"')\]]?|pick a side[—-]because)$", data["script"].strip(), re.IGNORECASE):
+        raise ValueError("narration must end with a complete sentence or the intentional loop bridge")
 
     angle = str(data["creative_angle"]).strip().lower()
     if angle not in ("story_fact", "clip_focused"):
@@ -582,18 +602,8 @@ def _parse_strict_ai_json(raw):
     _validate_public_copy(data["title"], data["script"])
     data["title"] = _repair_title(data["title"], "Gaming")
     title = data["title"].strip()
-    generic_title = re.compile(
-        r"\b(?:tracking leads through the city|from the beach|pushing physics|"
-        r"gaming moments|epic gameplay|crazy gameplay|a day in|exploring the city)\b",
-        re.IGNORECASE
-    )
-    curiosity_hook = re.compile(
-        r"\b(?:\d+|secret|hidden|rarest|easter egg|why|how|never|actually|"
-        r"still|vs\.?|beat|forgotten|only|impossible|mystery|truth|most)\b",
-        re.IGNORECASE
-    )
-    if generic_title.search(title) or not curiosity_hook.search(title):
-        data["title"] = _repair_title(title, "Gaming")
+    if re.search(r"\b(?:does\s+.+\s+change\s+.+|do\s+your\s+choices\s+matter|myth\s*#?\s*\d+)\b", title, re.IGNORECASE):
+        data["title"] = _repair_title("", "Gaming")
     return data
 
 def _generate_text_fallback(prompt, provider, temperature=0.8):
@@ -776,6 +786,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     source_game = _detect_game_from_source(fname, source_hint)
     motion_context = _motion_intensity_context(opening_metrics)
     clean_name = os.path.splitext(fname)[0].replace("_", " ").replace("-", " ")
+    clean_name = re.sub(r"(?i)\b\d+\s*s\b|\b(?:spike|burst|telemetry|motion\s+data)\b", "[source detail]", clean_name)
     recent_scripts = hist.get("recent_scripts", [])
     recent_scripts = [x.get("script", "") if isinstance(x, dict) else str(x) for x in recent_scripts[-25:]]
     recent_avoid = "\n".join(f"- {x}" for x in recent_scripts if x)
@@ -804,9 +815,11 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         "Write like a real player talking over their own gameplay: short, punchy spoken sentences, natural reactions, contractions, and specific observations. "
         "No corporate narration or hype-copy filler. Avoid phrases like proves why next-gen hardware matters, delve, or testament. "
         "Never read out timecodes, durations, measurement values, analysis labels, or production notes. "
-        "Never mention the words spike, burst, telemetry, motion data, stress test, or frame. "
+        "Avoid all production diagnostics, numeric analysis, and editor-facing notes in viewer copy. "
         f"Gameplay energy only (no measurements or timestamps): {motion_context}. "
-        "Keep narration between 35 and 145 words; aim for 65-95 words when the story supports it. Open with the visible action, explain it plainly, and end with one genuine gamer debate question. "
+        "Write 45-55 words total. Start with a concrete visible action or immediate danger; avoid scene-setting. "
+        "Use a specific action, consequence, and payoff. The final line must be exactly a short debate/share trigger ending with 'because' so replaying the first word completes the sentence. "
+        "Make the first word a strong concrete subject (for example Nobody, This, One, or Watch), not a greeting. "
         "Do not invent developer explanations, physics systems, leaks, or details not supported by the images or reliable facts. "
         f"Filename: {clean_name}. Filename-based game candidate: {source_game}. Focus: {focus}. Current trend context: {hype_now}. Previous angle: {previous_angle}. "
         f"MANDATORY DISTINCT GAMEPLAY SUB-ANGLE FOR THIS ATTEMPT: {topic_angle}. Build the whole idea around this angle, "
@@ -816,14 +829,16 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         f"Last 10 titles and opening hooks (avoid topic, wording, sentence shape, and hook pattern):\\n{recent_title_hooks}\\n"
         "Never repeat the same topic angle or hook pattern twice in a row. Do not reuse the same first 3-5 title words or a stock opener such as 'GTA 6 Motion Data' across consecutive uploads; lead with a fresh, specific curiosity hook. Vary openings: mystery, challenge, "
         "counterintuitive fact, surprising claim, or a specific visual question. "
-        "Return ONLY JSON keys actual_game, creative_angle, hook, script, title, comment, ig_caption, tags. actual_game must be GTA 5, GTA 6, Minecraft, BeamNG, or Gaming based on visible evidence. "
-        "hook: 3-5 punchy words for the first-frame badge. title: under 70 characters, truthful, high-curiosity, "
-        "grounded in the game/frames; avoid generic titles and unsupported secrets. "
-        "comment: one short natural gamer debate question tied to this video; invite a real opinion, not spam. The spoken script must end on its debate question, never a subscribe slogan. "
+        "Return ONLY JSON keys actual_game, creative_angle, hook, script, title, comment, ig_caption, tags. actual_game must be GTA 5, GTA 6, Minecraft, BeamNG, or Gaming based on the source filename/folder first. "
+        "hook: 3-5 punchy words for the first-frame badge. title: under 70 characters, concrete and action-led, with a clear risk, stunt, collision, escape, or surprising payoff. "
+        "Ban abstract trivia questions such as 'Does X Change Y?' and 'Do Your Choices Matter?' and never use 'Myth #N' essay framing. "
+        "comment: one short natural gamer debate/share question tied to the visible payoff; invite a real opinion, not spam. "
         "ig_caption short; tags array. No markdown fences."
     )
     if retry_context:
         prompt += "\n\nANTI-DUPLICATE RETRY: " + retry_context
+    prompt = re.sub(r"(?i)\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d+(?:\.\d+)?\s*(?:s|sec|secs|seconds)\b|\b(?:spike|burst|telemetry|motion\s+data)\b", " ", prompt)
+    prompt = re.sub(r"\s+", " ", prompt).strip()
     parts = [{"text": prompt}]
     for path in frame_paths:
         with open(path, "rb") as image_file:
@@ -877,8 +892,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     script = script.rstrip()
     _validate_public_copy(title, script)
     _validate_game_consistency(title, script, actual_game)
-    if not script.endswith("?"):
-        script += " After seeing that, would you?"
+    script = _loopify_script(script)
     comment = data.get("comment", "").strip() or "Would you try this yourself, or play it safe?"
     duplicate_reason = _duplicate_candidate(title, script, hist)
     if duplicate_reason:
@@ -1183,7 +1197,7 @@ if __name__ == "__main__":
         source_game = _detect_game_from_source(fname, source_key)
         history_game = hist.get("recent_creative_entries", [])[-1].get("game", "") if hist.get("recent_creative_entries") else ""
         actual_game = _resolve_actual_game(source_game, history_game)
-        series_label = f"{actual_game} Myth" if actual_game in ("GTA 5", "GTA 6", "Minecraft", "BeamNG") else "Gaming Myth"
+        series_label = actual_game if actual_game in ("GTA 5", "GTA 6", "Minecraft", "BeamNG") else "Gaming"
         title = _format_series_title(title, series_label, series_number)
         _validate_public_copy(title, script)
         top_hook = re.sub(r"\s+", " ", str(top_hook or "")).strip()[:80]
@@ -1192,7 +1206,7 @@ if __name__ == "__main__":
             hist["recent_creative_entries"][-1]["series_number"] = series_number
         rendered_path = render_full_bleed_short(
             local_clip, script, "final.mp4", top_hook=top_hook,
-            creative_angle=creative_angle, episode_pill=f"MYTH #{series_number}"
+            creative_angle=creative_angle, episode_pill=f"EPISODE #{series_number}"
         )
         if not os.path.isfile(rendered_path) or os.path.getsize(rendered_path) < 100_000:
             raise RuntimeError("Render step returned without a valid final video.")
@@ -1201,9 +1215,9 @@ if __name__ == "__main__":
              "-of", "default=noprint_wrappers=1:nokey=1", rendered_path],
             text=True, timeout=60
         ).strip())
-        if not (14.0 <= final_duration <= 58.5):
+        if not (18.0 <= final_duration <= 26.0):
             raise RuntimeError(
-                f"Rendered Short must be 14.0–58.5 seconds; got {final_duration:.2f}s. Refusing to publish."
+                f"Rendered Short must be 18.0–26.0 seconds; got {final_duration:.2f}s. Refusing to publish."
             )
         uploaded_video_id = publish_everywhere(title, script, first_comment, ig_caption, tags, cfg, hist, source_hash, source_key, start_second, source_duration)
         cfg["series_counter"] = series_number + 1
@@ -1226,6 +1240,6 @@ if __name__ == "__main__":
                       history_file, indent=2)
         with open("config.json", "w", encoding="utf-8") as config_file:
             json.dump(cfg, config_file, indent=2)
-    except Exception as e:
-        deliver_to_telegram(f"⚠️ Pipeline Alert: {e}")
+    except Exception:
+        # auto_upload.yml sends one Telegram failure alert only after all workflow retries fail.
         raise

@@ -162,27 +162,26 @@ class PipelineRegressionTests(unittest.TestCase):
         short_graph = self._run_renderer_fixture({
             0.0: self._metrics(18.0, True),
             4.0: self._metrics(16.0, True),
-        }, audio_duration=14.0)
-        self.assertIn("concat=n=5:v=1:a=0", short_graph)
+        }, audio_duration=18.0)
+        self.assertIn("concat=n=8:v=1:a=0", short_graph)
 
         long_graph = self._run_renderer_fixture({
             0.0: self._metrics(18.0, True),
             4.0: self._metrics(16.0, True),
-        }, audio_duration=58.5)
-        self.assertIn("concat=n=20:v=1:a=0", long_graph)
+        }, audio_duration=26.0)
+        self.assertIn("concat=n=12:v=1:a=0", long_graph)
         self.assertIn("duration=0.35", long_graph)
         self.assertIn("sidechaincompress=", long_graph)
         self.assertIn("acrossfade=d=0.35", long_graph)
 
-    def test_main_publish_gate_uses_only_the_14_to_58_5_second_range(self):
+    def test_main_publish_gate_uses_only_the_18_to_26_second_range(self):
         main_path = os.path.join(os.path.dirname(__file__), "..", "main.py")
         with open(main_path, encoding="utf-8") as source_file:
             source = source_file.read()
-        self.assertIn("if not (14.0 <= final_duration <= 58.5):", source)
-        self.assertNotIn("22–28 seconds", source)
-        self.assertNotIn("22-28 seconds", source)
+        self.assertIn("if not (18.0 <= final_duration <= 26.0):", source)
+        self.assertNotIn("14.0 <= final_duration <= 58.5", source)
 
-    def test_ai_parser_accepts_natural_96_word_narration(self):
+    def test_ai_parser_caps_narration_and_adds_loop_debate(self):
         script = " ".join(
             [f"Detail{i}" for i in range(1, 97)]
         ) + "."
@@ -194,13 +193,26 @@ class PipelineRegressionTests(unittest.TestCase):
             "creative_angle": "story_fact",
         }
         parsed = main._parse_strict_ai_json(json.dumps(payload))
-        self.assertEqual(len(parsed["script"].split()), 96)
+        self.assertEqual(len(parsed["script"].replace("—", " ").split()), 62)
+        self.assertTrue(parsed["script"].endswith("Pick a side—because"))
 
     def test_series_title_puts_hook_first_and_episode_tag_last(self):
         title = main._format_series_title(
             "Why Rockstar Locked This Secret Zone?", "GTA 6 Myth", 6
         )
-        self.assertEqual(title, "Why Rockstar Locked This Secret Zone? (GTA 6 Myth #6)")
+        self.assertEqual(title, "Why Rockstar Locked This Secret Zone?")
+
+
+    def test_title_repair_rejects_abstract_trivia_and_myth_framing(self):
+        self.assertNotIn("Myth #", main._repair_title("Myth #12: Does X Change Y?"))
+        self.assertEqual(main._repair_title("Do Your Choices Matter?", "GTA 5"), "GTA 5: One Move From Disaster")
+
+    def test_loop_bridge_rejoins_first_word(self):
+        script = "Nobody survives this landing when the brakes fail and the car starts sliding toward the edge. " * 3
+        looped = main._loopify_script(script)
+        self.assertTrue(looped.endswith("Skill or luck? Pick a side—because"))
+        self.assertLessEqual(len(looped.split()), 62)
+        self.assertGreaterEqual(len(looped.split()), 45)
 
     def test_title_similarity_ignores_series_suffix_and_rejects_repeated_openers(self):
         self.assertGreater(
@@ -220,7 +232,10 @@ class PipelineRegressionTests(unittest.TestCase):
             source = source_file.read()
         self.assertIn("real player talking over their own gameplay", source)
         self.assertIn("short, punchy spoken sentences", source)
-        self.assertIn("genuine gamer debate question", source)
+        self.assertIn("debate/share question", source)
+        self.assertIn("45-55 words total", source)
+        self.assertIn("Pick a side", source)
+        self.assertIn("Avoid all production diagnostics", source)
         self.assertIn("actual_game", source)
         self.assertIn("Never label GTA 5 footage as GTA 6", source)
 
@@ -237,7 +252,8 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertEqual(main._detect_game_from_source("Minecraft_build.mp4"), "Minecraft")
         self.assertEqual(main._detect_game_from_source("BeamNG_crash.mp4"), "BeamNG")
         self.assertEqual(main._resolve_visual_game("GTAV", "GTA 6"), "GTA 5")
-        self.assertIn("(GTA 5 Myth #4)", main._format_series_title("Hidden police trick?", "GTA 5 Myth", 4))
+        self.assertNotIn("Myth #", main._format_series_title("Hidden police trick?", "GTA 5", 4))
+        self.assertIn("One Move From Disaster", main._format_series_title("Hidden police trick?", "GTA 5", 4))
 
     def test_game_copy_rejects_wrong_game_claim(self):
         with self.assertRaises(ValueError):

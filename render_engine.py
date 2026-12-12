@@ -15,7 +15,8 @@ PALETTE_BGR = [
 
 
 async def _tts_async(text, out_mp3, voice):
-    comm = edge_tts.Communicate(text, voice, rate=random.choice(("+7%", "+9%", "+11%")), pitch="-1Hz")
+    # A slightly slower delivery keeps the 45–62-word format inside its 18–26s runtime.
+    comm = edge_tts.Communicate(text, voice, rate=random.choice(("-3%", "-1%", "+1%")), pitch="-1Hz")
     audio_parts, word_boundaries = [], []
     async for chunk in comm.stream():
         if chunk.get("type") == "audio":
@@ -130,7 +131,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 def _score_motion_windows(src_video, source_dur, segment_dur, step=1.0):
-    """Rank windows using brightness, contrast, and motion before visual validation."""
+    """Rank windows using brightness, contrast, and motion, skipping bad opening slates."""
     width, height = 160, 90
     frame_size = width * height
     decoded = subprocess.run(
@@ -153,8 +154,33 @@ def _score_motion_windows(src_video, source_dur, segment_dur, step=1.0):
         frame_contrast.append(variance ** 0.5)
     for i in range(1, frame_count):
         diffs.append(sum(abs(a - b) for a, b in zip(frames[i - 1], frames[i])) / frame_size)
-    candidates, start = [], 0.0
-    latest = max(0.0, source_dur - segment_dur)
+    start_offset = 0.0
+    try:
+        opening = _opening_window_metrics(src_video, 0.0, duration=min(4.0, source_dur), fps=2)
+        red_overlay = float(opening.get("red_overlay_ratio", 0.0) or 0.0)
+        static_logo = (
+            float(opening.get("motion", 0.0) or 0.0) < 1.8
+            and float(opening.get("contrast", 0.0) or 0.0) >= 42.0
+        )
+        dark_start = (
+            float(opening.get("min_frame_luma", opening.get("mean_luma", 255.0))) < 45.0
+            or float(opening.get("mean_luma", 255.0)) < 62.0
+        )
+        wasted_overlay = red_overlay >= 0.22
+        if dark_start or wasted_overlay or static_logo:
+            start_offset = min(4.0, max(0.0, source_dur - segment_dur))
+            print(
+                "[visual-gate] Skipping first four seconds: "
+                + ", ".join(name for name, bad in (
+                    ("dark opening", dark_start), ("red death overlay", wasted_overlay),
+                    ("static title/logo", static_logo)
+                ) if bad),
+                flush=True,
+            )
+    except Exception as exc:
+        print(f"[visual-gate] Opening-slate scan unavailable; using full source: {exc}", flush=True)
+    candidates, start = [], start_offset
+    latest = max(start_offset, source_dur - segment_dur)
     while start <= latest + 0.001:
         lo, hi = max(1, int(start * 2)), min(frame_count, max(2, int((start + segment_dur) * 2)))
         count = max(1, hi - lo)
@@ -219,19 +245,23 @@ def _opening_window_metrics(src_video, start, duration=3.5, fps=8):
     count = len(decoded) // frame_size
     if count < 4:
         raise RuntimeError("Not enough frames to validate opening action.")
-    lumas, saturations, contrasts, frames = [], [], [], []
+    lumas, saturations, contrasts, frames, red_overlay_ratios = [], [], [], [], []
     for idx in range(count):
         raw = decoded[idx * frame_size:(idx + 1) * frame_size]
         lum, sat = [], []
+        red_overlay_pixels = 0
         for p in range(0, frame_size, 3):
             red, green, blue = raw[p], raw[p + 1], raw[p + 2]
             lum.append(0.2126 * red + 0.7152 * green + 0.0722 * blue)
             sat.append(max(red, green, blue) - min(red, green, blue))
+            if red > 90 and red > green * 1.35 and red > blue * 1.35:
+                red_overlay_pixels += 1
         mean = sum(lum) / len(lum)
         variance = sum((v - mean) ** 2 for v in lum) / len(lum)
         lumas.append(mean)
         saturations.append(sum(sat) / len(sat))
         contrasts.append(variance ** 0.5)
+        red_overlay_ratios.append(red_overlay_pixels / max(1, len(lum)))
         frames.append(lum)
     motion = [
         sum(abs(a - b) for a, b in zip(previous, current)) / len(current)
@@ -244,6 +274,7 @@ def _opening_window_metrics(src_video, start, duration=3.5, fps=8):
         "contrast": round(sum(contrasts) / len(contrasts), 2),
         "motion": round(sum(motion) / max(1, len(motion)), 2),
         "peak_motion": round(max(motion) if motion else 0.0, 2),
+        "red_overlay_ratio": round(sum(red_overlay_ratios) / max(1, len(red_overlay_ratios)), 4),
     }
     # Keep the non-motion quality floor identical for strict and fallback
     # selection. Motion is evaluated separately so fallback cannot admit dark,
@@ -299,7 +330,7 @@ def select_opening_window(src_video, ranked_starts, duration, label="visual-gate
 
 
 def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.mp4", top_hook="", creative_angle="clip_focused", voice_audio_override=None, episode_pill=""):
-    """Render a 14–58.5 second vertical Short with duration-matched action-first cuts."""
+    """Render an 18–26 second vertical Short with fast, motion-ranked action cuts."""
     if not os.path.isfile(src_video) or os.path.getsize(src_video) < 100_000:
         raise RuntimeError(f"Source video is missing or too small: {src_video}")
     if voice_audio_override:
@@ -313,14 +344,14 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         tts_result = synthesize_human_voice(script_text)
         mp3_path, audio_dur, voice_used = tts_result[:3]
         word_boundaries = tts_result[3] if len(tts_result) > 3 else None
-    if not (14.0 <= audio_dur <= 58.5):
-        raise RuntimeError(f"Narration must be 14–58.5 seconds for a YouTube Short; got {audio_dur:.2f}s.")
+    if not (18.0 <= audio_dur <= 26.0):
+        raise RuntimeError(f"Narration must be 18–26 seconds for this Shorts format; got {audio_dur:.2f}s.")
 
     target_dur = audio_dur
-    cut_count = max(1, int(round(target_dur / 3.0)))
+    cut_count = max(1, int(round(target_dur / 2.25)))
     segment_dur = target_dur / cut_count
-    if not (2.8 <= segment_dur <= 3.2):
-        raise RuntimeError(f"Invalid duration-matched gameplay cut length: {segment_dur:.2f}s.")
+    if not (2.0 <= segment_dur <= 2.5):
+        raise RuntimeError(f"Gameplay cuts must be 2.0–2.5 seconds; got {segment_dur:.2f}s.")
 
     fitted_voice = "/tmp/voice_fitted.wav" if voice_audio_override else "/tmp/voice_fitted.mp3"
     if voice_audio_override:
@@ -410,7 +441,7 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
             "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,"
             "crop=1080:1920:(iw-ow)/2:(ih-oh)/2,"
             + (
-                "zoompan=z='if(lt(on,8),1.08-0.01*on,if(lt(mod(on-8,90),6),1+0.10*mod(on-8,90)/6,if(lt(mod(on-8,90),12),1.10-0.10*(mod(on-8,90)-6)/6,1)))':"
+                "zoompan=z='if(lt(on,6),1.10-0.02*on,1.0)':"
                 "x='iw/2-(iw/zoom/2)+1.6*sin(on/19)':y='ih/2-(ih/zoom/2)+1.2*sin(on/23)':d=1:s=1080x1920:fps=30,"
                 "eq=contrast=1.07:brightness=0.01:enable='lt(t,0.25)',"
                 if index == 0 else
@@ -484,8 +515,8 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         raise RuntimeError(f"Rendered duration mismatch: expected {target_dur:.2f}s, got {output_duration:.2f}s")
     print(
         f"Rendered {output_duration:.2f}s Short; {cut_count} motion-ranked "
-        f"{segment_dur:.2f}s cuts, peak-motion opening, 1.08x first-frame impact flash, "
-        "full-bleed 9:16, 64px yellow hook badge, 34px episode pill, 4px animated progress bar and 72px centered captions."
+        f"{segment_dur:.2f}s cuts, 1.10x-to-1.00x 0.2s opening punch, "
+        "zero-start impact SFX, full-bleed 9:16, 64px yellow hook badge, 34px episode pill, 4px progress bar and 72px centered captions."
     )
     return out_video
 
@@ -504,16 +535,15 @@ def run_ffmpeg_self_test():
         "-crf", "30", "-pix_fmt", "yuv420p", source
     ], check=True, timeout=240)
     script = (
-        "This impossible jump sends the car flying across the entire street. "
-        "The strange part is what happens after it lands. The suspension compresses, "
-        "the wheels recover, and the vehicle keeps moving as if nothing happened. "
-        "Then the camera catches one more detail near the rear wheel. "
-        "That tiny physics reaction is why this older game still surprises players "
-        "and why its driving system deserves another look."
+        "This jump sends the car across the street. The real surprise comes after it lands: "
+        "the suspension compresses, the wheels recover, and the vehicle keeps moving. "
+        "Then one detail near the rear wheel changes how the landing looks. "
+        "That tiny reaction is why this driving system still surprises players. "
+        "Skill or luck? Pick a side—because this car keeps moving."
     )
     _, voice_duration, voice_name, _ = synthesize_human_voice(script, out_mp3=voice)
-    if not (14.0 <= voice_duration <= 58.5):
-        raise RuntimeError(f"Preflight TTS fixture must naturally land in 14–58.5 seconds; got {voice_duration:.2f}s")
+    if not (18.0 <= voice_duration <= 26.0):
+        raise RuntimeError(f"Preflight TTS fixture must naturally land in 18–26 seconds; got {voice_duration:.2f}s")
     print(f"[preflight] TTS fixture generated with {voice_name}; natural duration={voice_duration:.2f}s")
     rendered = render_full_bleed_short(
         source, script, output, top_hook="THAT LANDING WAS IMPOSSIBLE",
@@ -527,11 +557,11 @@ def run_ffmpeg_self_test():
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
         "-of", "default=noprint_wrappers=1:nokey=1", rendered
     ], text=True, timeout=30).strip())
-    if probe != "1080x1920" or not (14.0 <= duration <= 58.5):
+    if probe != "1080x1920" or not (18.0 <= duration <= 26.0):
         raise RuntimeError(f"Preflight output invalid: size={probe}, duration={duration:.3f}s")
     print(
         f"FFMPEG_PREFLIGHT_OK: {rendered}; video={probe}; duration={duration:.3f}s; "
-        "filters=punch-zoom,silenceremove,transition-pops,episode-pill,progress-bar,drawtext,ass,sidechaincompress,amix,acrossfade,xfade,loudnorm"
+        "filters=1.10x-to-1.00x-0.2s-punch,zero-start-impact,2.0-2.5s-cuts,opening-slate-rejection,drawtext,ass,sidechaincompress,amix,0.35s-acrossfade,xfade,loudnorm"
     )
     return rendered
 
