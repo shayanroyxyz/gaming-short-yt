@@ -94,14 +94,10 @@
     "water physics and swimming mechanics",
     "vehicle damage and deformation realism",
     "classic game callbacks and references",
-    "destructible objects and environmental reactions"
+    "destructible objects and environmental reactions",
+    "wanted-level escalation and search logic"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "Watch how the traffic in this clip behaves. It is not just random spawning; the AI is reacting to your speed and position in real-time. In older titles, cars often just sat there or drove in straight lines. Here, the road behavior is dynamic. They brake, swerve, and create gaps that you have to exploit if you want to stay clean. It changes the whole chase dynamic because you cannot just muscle through; you have to dance with the flow. The density feels alive, making every free-roam drive a tactical puzzle rather than just a straight line to the destination. It adds a layer of chaos that keeps you guessing. Do you think smarter traffic AI makes driving more fun, or does it just make getting to the next location more frustrating?",
-      "created_at": "2026-12-01T09:25:53.401350+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Look at how the light hits the wet pavement. It is not just a texture swap. The engine is tracking the time of day and weather in real-time. Shadows stretch, sources shift, and the atmosphere changes weight instantly. In older entries, the sky felt static, like a backdrop. Here, the environment responds to your speed and position. It creates a mood that you actually feel, not just see. The transition from bright noon to overcast gloom is seamless. No loading screens, no pop-in. Just a world that breathes. It changes how you drive, because the visibility is part of the puzzle. Do you prefer the chaotic clarity of a clear day, or the hidden dangers of a rainy night? Tell me which one keeps you on edge. After seeing that, would you?",
@@ -346,20 +342,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "Watch that barrier snap. It isn\u2019t just a visual effect; the debris actually chunks out and piles up. In classic open worlds, you\u2019d clip right through static props. Here, the wreckage blocks your line of sight and forces a detour. You\u2019re not just speeding; you\u2019re navigating a chaotic field of debris you created. It turns Skill or luck? Pick a side\u2014because",
       "created_at": "2026-12-12T07:06:24.397345+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "You just crossed the threshold. Watch the minimap flash. It\u2019s not just one star popping up; it\u2019s a cascade. The system isn\u2019t just tracking your position; it\u2019s escalating the search radius in real-time. Sirens shift from distant wail to aggressive proximity. You\u2019re not just speeding; you\u2019re triggering a tactical response. The AI is tightening the Skill or luck? Pick a side\u2014because",
+      "created_at": "2026-12-12T10:36:06.381922+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Traffic: Is It Smarter? (GTA 6 Myth #24)",
-      "hook": "Traffic AI Shift",
-      "angle": "story_fact",
-      "topic_angle": "traffic AI and road behavior",
-      "game": "GTA 6",
-      "created_at": "2026-12-01T09:25:53.401331+00:00",
-      "series_number": 24,
-      "video_id": "jMn0cnPp-H8",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Lighting: Real World Or Fake? (GTA 6 Myth #25)",
       "hook": "Lighting Logic Shift",
@@ -898,6 +888,17 @@
       "series_number": 73,
       "video_id": "NVfYy3LhjG4",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "GTA 6: One Trigger Sparks Total Chaos",
+      "hook": "Heat Spikes Hard",
+      "angle": "clip_focused",
+      "topic_angle": "wanted-level escalation and search logic",
+      "game": "GTA 6",
+      "created_at": "2026-12-12T10:36:06.381902+00:00",
+      "series_number": 74,
+      "video_id": "g5CwH3pJ4W8",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
@@ -995,7 +996,8 @@
     "pcloud:[GTA4]_Clip_202.mp4@845s",
     "pcloud:[Telegram]_Clip_529.mp4@1040s",
     "pcloud:[Telegram]_Clip_529.mp4@1885s",
-    "pcloud:[Telegram]_Clip_529.mp4@1235s"
+    "pcloud:[Telegram]_Clip_529.mp4@1235s",
+    "pcloud:[Telegram]_Clip_529.mp4@1755s"
   ],
   "uploaded_source_windows": [
     {
@@ -1851,6 +1853,15 @@
       "video_id": "NVfYy3LhjG4",
       "privacy_status": "public",
       "uploaded_at": "2026-12-12T07:07:41.471875+00:00"
+    },
+    {
+      "hash": "9468d7eaeccf76d0a0a9f6546c074d7ea80d0fcfb1b503afda2c3c2281446243",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1755.0,
+      "duration": 65.0,
+      "video_id": "g5CwH3pJ4W8",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-12T10:37:16.718390+00:00"
     }
   ],
   "used_source_windows": [
@@ -2469,6 +2480,13 @@
       "duration": 65.0,
       "hash": "1693d8af173bbe00f78cf71149e8e02d7bf113439fb81a370128db188fbd2d31",
       "video_id": "NVfYy3LhjG4"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1755.0,
+      "duration": 65.0,
+      "hash": "9468d7eaeccf76d0a0a9f6546c074d7ea80d0fcfb1b503afda2c3c2281446243",
+      "video_id": "g5CwH3pJ4W8"
     }
   ],
   "published_source_files": [
