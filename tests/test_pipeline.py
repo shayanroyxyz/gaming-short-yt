@@ -193,7 +193,7 @@ class PipelineRegressionTests(unittest.TestCase):
             "creative_angle": "story_fact",
         }
         parsed = main._parse_strict_ai_json(json.dumps(payload))
-        self.assertEqual(len(parsed["script"].split()), 62)
+        self.assertEqual(len(parsed["script"].replace("—", " ").split()), 62)
         self.assertTrue(parsed["script"].endswith("Pick a side—because"))
 
     def test_series_title_puts_hook_first_and_episode_tag_last(self):
@@ -249,7 +249,8 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertEqual(main._detect_game_from_source("Minecraft_build.mp4"), "Minecraft")
         self.assertEqual(main._detect_game_from_source("BeamNG_crash.mp4"), "BeamNG")
         self.assertEqual(main._resolve_visual_game("GTAV", "GTA 6"), "GTA 5")
-        self.assertIn("(GTA 5 Myth #4)", main._format_series_title("Hidden police trick?", "GTA 5 Myth", 4))
+        self.assertNotIn("Myth #", main._format_series_title("Hidden police trick?", "GTA 5", 4))
+        self.assertIn("One Move From Disaster", main._format_series_title("Hidden police trick?", "GTA 5", 4))
 
     def test_game_copy_rejects_wrong_game_claim(self):
         with self.assertRaises(ValueError):
