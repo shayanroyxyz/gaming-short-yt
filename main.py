@@ -224,7 +224,7 @@ def _repair_title(title, game_label="Gaming"):
         value = f"{game_label}: One Move From Disaster"
     action_hook = re.search(
         r"\b(?:block|jump|crash|survive|survives|escape|stop|brake|land|hit|save|steal|trap|chase|"
-        r"break|flip|launch|fall|dodge|destroy|reach|cross|drive|build|hide|find|trigger|slam|"
+        r"break|flip|launch|fall|dodge|destroy|reach|cross|drive|build|hide|find|trigger|slam|lock|locked|"
         r"drop|turn|catch|avoid|hold|race|disaster|collision|stunt|jump|crash)\b",
         value, re.IGNORECASE
     )
