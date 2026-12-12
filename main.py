@@ -823,10 +823,10 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         "comment: one short natural gamer debate/share question tied to the visible payoff; invite a real opinion, not spam. "
         "ig_caption short; tags array. No markdown fences."
     )
-    prompt = re.sub(r"(?i)\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d+(?:\.\d+)?\s*(?:s|sec|secs|seconds)\b|\b(?:spike|burst|telemetry|motion\s+data)\b", " ", prompt)
-    prompt = re.sub(r"\s+", " ", prompt).strip()
     if retry_context:
         prompt += "\n\nANTI-DUPLICATE RETRY: " + retry_context
+    prompt = re.sub(r"(?i)\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d+(?:\.\d+)?\s*(?:s|sec|secs|seconds)\b|\b(?:spike|burst|telemetry|motion\s+data)\b", " ", prompt)
+    prompt = re.sub(r"\s+", " ", prompt).strip()
     parts = [{"text": prompt}]
     for path in frame_paths:
         with open(path, "rb") as image_file:
