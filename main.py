@@ -222,6 +222,8 @@ def _repair_title(title, game_label="Gaming"):
         value = ""
     if not value:
         value = f"{game_label}: One Move From Disaster"
+    if game_label != "Gaming" and re.match(r"^Gaming\\s*:", value, re.IGNORECASE):
+        value = re.sub(r"^Gaming\\s*:", f"{game_label}: ", value, count=1, flags=re.IGNORECASE)
     action_hook = re.search(
         r"\b(?:block|jump|crash|survive|survives|escape|stop|brake|land|hit|save|steal|trap|chase|"
         r"break|flip|launch|fall|dodge|destroy|reach|cross|drive|build|hide|find|trigger|slam|lock|locked|"
