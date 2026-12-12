@@ -15,7 +15,8 @@ PALETTE_BGR = [
 
 
 async def _tts_async(text, out_mp3, voice):
-    comm = edge_tts.Communicate(text, voice, rate=random.choice(("+7%", "+9%", "+11%")), pitch="-1Hz")
+    # A slightly slower delivery keeps the 45–62-word format inside its 18–26s runtime.
+    comm = edge_tts.Communicate(text, voice, rate=random.choice(("-3%", "-1%", "+1%")), pitch="-1Hz")
     audio_parts, word_boundaries = [], []
     async for chunk in comm.stream():
         if chunk.get("type") == "audio":
@@ -534,12 +535,11 @@ def run_ffmpeg_self_test():
         "-crf", "30", "-pix_fmt", "yuv420p", source
     ], check=True, timeout=240)
     script = (
-        "This impossible jump sends the car flying across the entire street. "
-        "The strange part is what happens after it lands. The suspension compresses, "
-        "the wheels recover, and the vehicle keeps moving as if nothing happened. "
-        "Then the camera catches one more detail near the rear wheel. "
-        "That tiny physics reaction is why this older game still surprises players "
-        "and why its driving system deserves another look."
+        "This jump sends the car across the street. The real surprise comes after it lands: "
+        "the suspension compresses, the wheels recover, and the vehicle keeps moving. "
+        "Then one detail near the rear wheel changes how the landing looks. "
+        "That tiny reaction is why this driving system still surprises players. "
+        "Skill or luck? Pick a side—because this car keeps moving."
     )
     _, voice_duration, voice_name, _ = synthesize_human_voice(script, out_mp3=voice)
     if not (18.0 <= voice_duration <= 26.0):
