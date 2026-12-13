@@ -434,38 +434,24 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
     if not (2.0 <= segment_dur <= 2.5):
         raise RuntimeError(f"Gameplay cuts must be 2.0–2.5 seconds; got {segment_dur:.2f}s.")
 
-    fitted_voice = "/tmp/voice_fitted.wav" if voice_audio_override else "/tmp/voice_fitted.mp3"
-    if voice_audio_override:
-        subprocess.run([
-            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", mp3_path,
-            "-t", str(target_dur), "-c:a", "pcm_s16le", fitted_voice
-        ], check=True, timeout=120)
-    else:
-        subprocess.run([
-            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", mp3_path,
-            "-t", str(target_dur), "-filter:a",
-            f"atempo=1.0,silenceremove=stop_periods=-1:stop_duration=0.12:stop_threshold=-42dB,apad=whole_dur={target_dur:.3f}",
-            "-c:a", "libmp3lame", "-q:a", "3", fitted_voice
-        ], check=True, timeout=120)
-    # Silence removal shifts Edge-TTS timestamps; use fitted chunk timing for cleaned audio.
-    fitted_boundaries = None if not voice_audio_override else ([
-        {"text": item.get("text", ""), "start": float(item.get("start", 0)),
-         "duration": float(item.get("duration", 0))}
-        for item in word_boundaries
-    ] if word_boundaries else None)
+    fitted_voice = "/tmp/voice_fitted.wav"
+    # Remove pauses from the synthesized narration before any timing alignment.
+    subprocess.run([
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", mp3_path,
+        "-t", str(target_dur), "-filter:a",
+        f"silenceremove=stop_periods=-1:stop_duration=0.12:stop_threshold=-42dB,"
+        f"apad=whole_dur={target_dur:.3f},atrim=duration={target_dur:.3f}",
+        "-c:a", "pcm_s16le", fitted_voice
+    ], check=True, timeout=120)
+    # faster-whisper aligns the actual post-silence-removal audio, not Edge-TTS estimates.
+    word_boundaries = transcribe_word_timestamps(fitted_voice, model_name="tiny.en")
     ass_path = build_clean_ass_captions(
-        script_text, target_dur, word_boundaries=fitted_boundaries
+        script_text, target_dur, word_boundaries=word_boundaries
     )
-    # Match each subtle pop to the exact start of a three-word caption chunk.
-    caption_words = re.findall(r"\S+", re.sub(r"[#*_~\[\]()]", "", script_text).strip())
-    caption_lengths = [max(1, len(re.sub(r"\W", "", word))) for word in caption_words]
-    caption_total = max(1, sum(caption_lengths))
-    caption_cursor = 0
-    caption_pop_times = []
-    for word_index, word_length in enumerate(caption_lengths):
-        if word_index % 3 == 0:
-            caption_pop_times.append(target_dur * caption_cursor / caption_total)
-        caption_cursor += word_length
+    caption_pop_times = [
+        float(word_boundaries[index]["start"])
+        for index in range(0, len(word_boundaries), 3)
+    ]
     pop_expression = "+".join(
         f"between(t,{stamp:.3f},{min(target_dur, stamp + 0.06):.3f})"
         for stamp in caption_pop_times
