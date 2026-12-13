@@ -819,7 +819,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         prompt += "\n\nANTI-DUPLICATE RETRY: " + retry_context
     prompt = re.sub(r"(?i)\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d+(?:\.\d+)?\s*(?:s|sec|secs|seconds)\b|\b(?:spike|burst|telemetry|motion\s+data)\b", " ", prompt)
     prompt = re.sub(r"\s+", " ", prompt).strip()
-    parts = [{"text": prompt + "\\nVISUAL EVIDENCE: four keyframes sampled from the assembled cut montage at 0s, 6s, 12s, and 18s, in chronological order."}]
+    parts = [{"text": prompt + "\nVISUAL EVIDENCE: four keyframes sampled from the assembled cut montage at 0s, 6s, 12s, and 18s, in chronological order."}]
     for frame_index, path in enumerate(frame_paths):
         with open(path, "rb") as image_file:
             parts.append({"text": f"Montage keyframe {frame_index + 1}, timestamp {((0, 6, 12, 18)[frame_index])} seconds:"})
