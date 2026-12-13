@@ -242,7 +242,8 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertIn("Pick a side", source)
         self.assertIn("Avoid all production diagnostics", source)
         self.assertIn("actual_game", source)
-        self.assertIn("Never label GTA 5 footage as GTA 6", source)
+        self.assertIn("never label GTA 5 footage as GTA 6", source)
+        self.assertIn("VISUAL GROUNDING IS MANDATORY", source)
 
     def test_telemetry_language_is_rejected_from_titles_and_narration(self):
         for bad in ("14s Spike", "14 seconds", "14 s", "9s Burst", "spiking at thirteen seconds", "raw telemetry", "motion data", "stress test", "frame", "frame drops"):
@@ -302,8 +303,8 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertIn("Last 10 recent titles:", source)
         self.assertIn("BANNED WORDS FOR THIS RUN:", source)
         self.assertIn("DO NOT reuse any words or angles", source)
-        self.assertIn("temperature=1.0 if retry_context else 0.8", source)
-        self.assertIn('"temperature": 1.0 if retry_context else 0.8', source)
+        self.assertIn('"temperature": 1.0 if retry_context else 0.8, "responseMimeType": "application/json"', source)
+        self.assertIn("retry_context=retry_context", source)
         self.assertIn("GAMING_TOPIC_ANGLES = [", source)
         self.assertIn("topic_angle=topic_angle", source)
         self.assertIn("[-25:]", source)
