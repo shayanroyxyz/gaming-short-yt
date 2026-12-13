@@ -865,10 +865,10 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         # Safe filename-tag-only fallback: no clip-specific event is asserted without vision.
         game_tag = source_game if source_game != "Gaming" else "Gaming"
         fallback_script = (
-            f"This clip is tagged {game_tag}, so that is the only detail I can confirm from its filename. "
-            "I will not invent a crash, chase, jump, or secret when the scene has not been visually verified. "
-            "In games like this, player choices can create memorable moments, but the footage must earn its own explanation. "
-            "Would you trust the move or play it safe? Pick a side—because"
+            f"This file is tagged {game_tag}, the only clip detail its name confirms. "
+            "I will not invent a crash, chase, jump, or secret without visual proof. "
+            "In open-world games, player choices can create memorable moments, but the footage must earn its own explanation. "
+            "Would you risk the move or play safe? Pick a side—because"
         )
         data = {
             "actual_game": game_tag, "creative_angle": "clip_focused",
