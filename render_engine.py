@@ -439,7 +439,7 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
     subprocess.run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", mp3_path,
         "-t", str(target_dur), "-filter:a",
-        f"silenceremove=stop_periods=-1:stop_duration=0.12:stop_threshold=-42dB,"
+        f"atempo=1.0,silenceremove=stop_periods=-1:stop_duration=0.12:stop_threshold=-42dB,"
         f"apad=whole_dur={target_dur:.3f},atrim=duration={target_dur:.3f}",
         "-c:a", "pcm_s16le", fitted_voice
     ], check=True, timeout=120)
