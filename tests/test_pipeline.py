@@ -96,11 +96,13 @@ class PipelineRegressionTests(unittest.TestCase):
             f.write(b"v" * 10_000)
 
         captured = {}
+        pipeline_order = []
 
         def fake_run(cmd, **kwargs):
             with open(cmd[-1], "wb") as f:
                 f.write(b"o" * 200_000)
             if "-filter_complex" in cmd:
+                pipeline_order.append("render")
                 graph = cmd[cmd.index("-filter_complex") + 1]
                 captured["graph"] = graph
                 time_values = [cmd[i + 1] for i, value in enumerate(cmd[:-1]) if value == "-t"]
@@ -115,6 +117,7 @@ class PipelineRegressionTests(unittest.TestCase):
                 self.assertIn("volume=-20dB[pops]", graph)
                 self.assertIn("[voicebed][hookfx][pops]amix=inputs=3", graph)
             else:
+                pipeline_order.append("silence_trim")
                 self.assertIn("-filter:a", cmd)
                 audio_filter = cmd[cmd.index("-filter:a") + 1]
                 self.assertIn("atempo=1.0", audio_filter)
@@ -127,8 +130,19 @@ class PipelineRegressionTests(unittest.TestCase):
         def fake_metrics(_src, start, _duration):
             return metric_by_start[float(start)]
 
+        fake_words = [
+            {"text": f" word{i}", "start": i * 0.25, "end": i * 0.25 + 0.18, "duration": 0.18}
+            for i in range(60)
+        ]
+        def fake_transcribe(audio_path, model_name="tiny.en"):
+            pipeline_order.append("whisper")
+            self.assertTrue(os.path.isfile(audio_path))
+            self.assertEqual(pipeline_order[0], "silence_trim")
+            return fake_words
+
         with patch.object(render_engine, "synthesize_human_voice",
                           return_value=(voice, audio_duration, "en-US-AndrewMultilingualNeural")), \
+             patch.object(render_engine, "transcribe_word_timestamps", side_effect=fake_transcribe), \
              patch.object(render_engine, "build_clean_ass_captions",
                           return_value=os.path.join(tmp.name, "captions.ass")), \
              patch.object(render_engine, "_score_motion_windows",
@@ -143,6 +157,7 @@ class PipelineRegressionTests(unittest.TestCase):
 
         self.assertEqual(result, output)
         self.assertTrue(os.path.isfile(output))
+        self.assertEqual(pipeline_order, ["silence_trim", "whisper", "render"])
         return captured["graph"]
 
     @staticmethod
@@ -237,7 +252,8 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertIn("Pick a side", source)
         self.assertIn("Avoid all production diagnostics", source)
         self.assertIn("actual_game", source)
-        self.assertIn("Never label GTA 5 footage as GTA 6", source)
+        self.assertIn("never label GTA 5 footage as GTA 6", source)
+        self.assertIn("VISUAL GROUNDING IS MANDATORY", source)
 
     def test_telemetry_language_is_rejected_from_titles_and_narration(self):
         for bad in ("14s Spike", "14 seconds", "14 s", "9s Burst", "spiking at thirteen seconds", "raw telemetry", "motion data", "stress test", "frame", "frame drops"):
@@ -297,8 +313,8 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertIn("Last 10 recent titles:", source)
         self.assertIn("BANNED WORDS FOR THIS RUN:", source)
         self.assertIn("DO NOT reuse any words or angles", source)
-        self.assertIn("temperature=1.0 if retry_context else 0.8", source)
-        self.assertIn('"temperature": 1.0 if retry_context else 0.8', source)
+        self.assertIn('"temperature": 1.0 if retry_context else 0.8, "responseMimeType": "application/json"', source)
+        self.assertIn("retry_context=retry_context", source)
         self.assertIn("GAMING_TOPIC_ANGLES = [", source)
         self.assertIn("topic_angle=topic_angle", source)
         self.assertIn("[-25:]", source)
@@ -327,6 +343,43 @@ class PipelineRegressionTests(unittest.TestCase):
             render_engine._visual_window_score(bright),
             render_engine._visual_window_score(dark_fast),
         )
+
+
+
+    def test_faster_whisper_uses_tiny_en_int8_and_word_timestamps(self):
+        import types
+        calls = {}
+        class FakeModel:
+            def __init__(self, model_name, device, compute_type):
+                calls["init"] = (model_name, device, compute_type)
+            def transcribe(self, audio_path, **kwargs):
+                calls["audio"] = audio_path
+                calls["transcribe"] = kwargs
+                word = type("Word", (), {"word": " synced", "start": 0.123, "end": 0.456})()
+                segment = type("Segment", (), {"words": [word]})()
+                return iter([segment]), object()
+        fake_module = types.ModuleType("faster_whisper")
+        fake_module.WhisperModel = FakeModel
+        with patch.dict(sys.modules, {"faster_whisper": fake_module}):
+            words = render_engine.transcribe_word_timestamps("/tmp/final_trim.wav")
+        self.assertEqual(calls["init"], ("tiny.en", "cpu", "int8"))
+        self.assertEqual(calls["audio"], "/tmp/final_trim.wav")
+        self.assertTrue(calls["transcribe"]["word_timestamps"])
+        self.assertEqual(words[0]["start"], 0.123)
+        self.assertEqual(words[0]["end"], 0.456)
+
+    def test_caption_builder_refuses_estimated_word_length_timing(self):
+        with self.assertRaisesRegex(RuntimeError, "Exact word timestamps are mandatory"):
+            render_engine.build_clean_ass_captions("No estimates allowed", 2.0)
+
+    def test_visual_grounding_uses_motion_cut_montage_and_fixed_keyframes(self):
+        render_source = open(render_engine.__file__, encoding="utf-8").read()
+        main_source = open(main.__file__, encoding="utf-8").read()
+        self.assertIn("prepare_visual_grounding_preview(local_clip)", main_source)
+        self.assertIn("(0.0, 6.0, 12.0, 18.0)", render_source)
+        self.assertIn("concat=n={cut_count}:v=1:a=0", render_source)
+        self.assertIn("VISUAL GROUNDING IS MANDATORY", main_source)
+        self.assertIn("source-tag-only narration", main_source)
 
     def test_caption_chunks_use_72px_centered_word_boundaries(self):
         with tempfile.TemporaryDirectory() as tmp:

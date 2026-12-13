@@ -53,23 +53,52 @@ def synthesize_human_voice(script_text, out_mp3="/tmp/voice.mp3"):
     return out_mp3, dur, voice, boundaries
 
 
-def build_clean_ass_captions(script_text, audio_dur, out_ass="/tmp/captions.ass", word_boundaries=None):
-    words = re.findall(r"\S+", re.sub(r"[#*_~\[\]()]", "", script_text).strip())
-    if not words:
-        raise ValueError("Cannot create captions for an empty narration script")
-    chunks = [words[i:i + 3] for i in range(0, len(words), 3)]
+def transcribe_word_timestamps(audio_path, model_name="tiny.en"):
+    """Transcribe the final silence-trimmed voice track with CPU int8 word alignment."""
+    try:
+        from faster_whisper import WhisperModel
+    except ImportError as exc:
+        raise RuntimeError("faster-whisper is required for word-level caption synchronization") from exc
+    model = WhisperModel(model_name, device="cpu", compute_type="int8")
+    segments, _info = model.transcribe(
+        audio_path, word_timestamps=True, vad_filter=False, beam_size=1
+    )
+    aligned = []
+    for segment in segments:
+        for word in (getattr(segment, "words", None) or []):
+            text = str(getattr(word, "word", "") or "").strip()
+            start = getattr(word, "start", None)
+            end = getattr(word, "end", None)
+            if text and start is not None and end is not None and float(end) > float(start):
+                aligned.append({
+                    "text": text,
+                    "start": max(0.0, float(start)),
+                    "end": max(0.0, float(end)),
+                    "duration": max(0.01, float(end) - float(start)),
+                })
+    if not aligned:
+        raise RuntimeError("faster-whisper returned no word-level timestamps for the trimmed voice track")
+    return aligned
 
-    valid_boundaries = bool(word_boundaries) and len(word_boundaries) >= len(words)
-    if valid_boundaries:
-        starts = [max(0.0, float(x["start"])) for x in word_boundaries[:len(words)]]
-        ends = [starts[i] + max(0.01, float(word_boundaries[i].get("duration", 0))) for i in range(len(words))]
-    else:
-        lengths = [max(1, len(re.sub(r"\W", "", word))) for word in words]
-        total, cursor, starts, ends = sum(lengths), 0, [], []
-        for length in lengths:
-            starts.append(audio_dur * cursor / total)
-            cursor += length
-            ends.append(audio_dur * cursor / total)
+
+def build_clean_ass_captions(script_text, audio_dur, out_ass="/tmp/captions.ass", word_boundaries=None):
+    """Build 3-word ASS chunks from measured word timestamps; never estimate by text length."""
+    if not word_boundaries:
+        raise RuntimeError("Exact word timestamps are mandatory; refusing proportional caption timing.")
+    words = []
+    for item in word_boundaries:
+        text = re.sub(r"\s+", " ", str(item.get("text", "") or "")).strip()
+        start = float(item.get("start", 0.0))
+        end = float(item.get("end", start + float(item.get("duration", 0.0))))
+        if text and end > start:
+            words.append({
+                "text": text,
+                "start": min(max(0.0, start), float(audio_dur)),
+                "end": min(max(0.0, end), float(audio_dur)),
+            })
+    if not words:
+        raise RuntimeError("No valid timestamped words available for captions")
+    chunks = [words[i:i + 3] for i in range(0, len(words), 3)]
 
     header = """[Script Info]
 ScriptType: v4.00+
@@ -86,27 +115,25 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
 
     def fmt_ts(sec):
+        # ASS/libass event timestamps are specified to centisecond precision.
+        sec = max(0.0, float(sec))
         h = int(sec // 3600)
         m = int((sec % 3600) // 60)
-        s = max(0, sec % 60)
-        return f"{h}:{m:02d}:{s:05.2f}"
+        seconds = sec % 60
+        return f"{h}:{m:02d}:{seconds:05.2f}"
 
     events, last_color = [], None
-    for idx, chunk in enumerate(chunks):
-        first = idx * 3
-        last = min(len(words) - 1, first + len(chunk) - 1)
-        start, end = starts[first], ends[last]
-        if idx + 1 < len(chunks):
-            end = max(start + 0.12, min(end, starts[(idx + 1) * 3] - 0.015))
-        else:
-            end = max(end, min(audio_dur + 0.2, end + 0.2))
+    for chunk in chunks:
+        start = chunk[0]["start"]
+        end = chunk[-1]["end"]
         if end <= start:
-            end = start + 0.12
+            end = min(float(audio_dur), start + 0.10)
         choices = [color for color in PALETTE_BGR if color != last_color]
         color = random.choice(choices or PALETTE_BGR)
         last_color = color
         phrase_parts = []
-        for word in chunk:
+        for item in chunk:
+            word = item["text"]
             clean_word = re.sub(r"[^\w'-]", "", word).lower()
             power_word = bool(re.search(r"\d", clean_word)) or clean_word in {
                 "crash", "crashes", "explodes", "exploded", "explosion", "burns",
@@ -129,6 +156,60 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         f.write(header + "\n".join(events) + "\n")
     return out_ass
 
+
+def prepare_visual_grounding_preview(src_video, preview_path="/tmp/clip_grounding_preview.mp4"):
+    """Create a motion-ranked ~22.5s cut montage first, then sample its four keyframes."""
+    source_duration = float(subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1", src_video
+    ], text=True, timeout=60).strip())
+    segment = 2.25
+    cut_count = 10
+    if source_duration < segment:
+        raise RuntimeError("Source is too short to build visual grounding montage")
+    ranked = _score_motion_windows(src_video, source_duration, segment, step=0.25)
+    starts = []
+    for candidate in ranked:
+        if candidate + segment <= source_duration and all(abs(candidate - old) >= segment * 0.85 for old in starts):
+            starts.append(float(candidate))
+        if len(starts) >= cut_count:
+            break
+    if len(starts) < cut_count:
+        for idx in range(cut_count * 4):
+            candidate = max(0.0, source_duration - segment) * idx / max(1, cut_count * 4 - 1)
+            if all(abs(candidate - old) >= segment * 0.35 for old in starts):
+                starts.append(candidate)
+            if len(starts) >= cut_count:
+                break
+    if len(starts) < cut_count:
+        raise RuntimeError("Could not select ten usable motion-ranked cuts for grounding")
+    labels, filters = [], []
+    for idx, timestamp in enumerate(starts[:cut_count]):
+        label = f"g{idx}"
+        labels.append(f"[{label}]")
+        filters.append(
+            f"[0:v]trim=start={timestamp:.3f}:duration={segment:.3f},"
+            "setpts=PTS-STARTPTS,fps=24,scale=768:432:force_original_aspect_ratio=increase,"
+            "crop=768:432:(iw-ow)/2:(ih-oh)/2,setsar=1"
+            f"[{label}]"
+        )
+    graph = ";".join(filters) + ";" + "".join(labels) + f"concat=n={cut_count}:v=1:a=0[outv]"
+    subprocess.run([
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", src_video,
+        "-filter_complex", graph, "-map", "[outv]", "-an", "-c:v", "libx264",
+        "-preset", "veryfast", "-crf", "25", "-pix_fmt", "yuv420p", preview_path
+    ], check=True, timeout=240)
+    keyframes = []
+    for idx, timestamp in enumerate((0.0, 6.0, 12.0, 18.0), start=1):
+        path = f"/tmp/grounding_keyframe_{idx}.jpg"
+        subprocess.run([
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{timestamp:.3f}",
+            "-i", preview_path, "-frames:v", "1", "-q:v", "4", path
+        ], check=True, timeout=45)
+        if not os.path.isfile(path) or os.path.getsize(path) < 1000:
+            raise RuntimeError(f"Failed to extract visual grounding keyframe at {timestamp:.0f}s")
+        keyframes.append(path)
+    return preview_path, keyframes, starts[:cut_count]
 
 def _score_motion_windows(src_video, source_dur, segment_dur, step=1.0):
     """Rank windows using brightness, contrast, and motion, skipping bad opening slates."""
@@ -353,38 +434,24 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
     if not (2.0 <= segment_dur <= 2.5):
         raise RuntimeError(f"Gameplay cuts must be 2.0–2.5 seconds; got {segment_dur:.2f}s.")
 
-    fitted_voice = "/tmp/voice_fitted.wav" if voice_audio_override else "/tmp/voice_fitted.mp3"
-    if voice_audio_override:
-        subprocess.run([
-            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", mp3_path,
-            "-t", str(target_dur), "-c:a", "pcm_s16le", fitted_voice
-        ], check=True, timeout=120)
-    else:
-        subprocess.run([
-            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", mp3_path,
-            "-t", str(target_dur), "-filter:a",
-            f"atempo=1.0,silenceremove=stop_periods=-1:stop_duration=0.12:stop_threshold=-42dB,apad=whole_dur={target_dur:.3f}",
-            "-c:a", "libmp3lame", "-q:a", "3", fitted_voice
-        ], check=True, timeout=120)
-    # Silence removal shifts Edge-TTS timestamps; use fitted chunk timing for cleaned audio.
-    fitted_boundaries = None if not voice_audio_override else ([
-        {"text": item.get("text", ""), "start": float(item.get("start", 0)),
-         "duration": float(item.get("duration", 0))}
-        for item in word_boundaries
-    ] if word_boundaries else None)
+    fitted_voice = "/tmp/voice_fitted.wav"
+    # Remove pauses from the synthesized narration before any timing alignment.
+    subprocess.run([
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", mp3_path,
+        "-t", str(target_dur), "-filter:a",
+        f"atempo=1.0,silenceremove=stop_periods=-1:stop_duration=0.12:stop_threshold=-42dB,"
+        f"apad=whole_dur={target_dur:.3f},atrim=duration={target_dur:.3f}",
+        "-c:a", "pcm_s16le", fitted_voice
+    ], check=True, timeout=120)
+    # faster-whisper aligns the actual post-silence-removal audio, not Edge-TTS estimates.
+    word_boundaries = transcribe_word_timestamps(fitted_voice, model_name="tiny.en")
     ass_path = build_clean_ass_captions(
-        script_text, target_dur, word_boundaries=fitted_boundaries
+        script_text, target_dur, word_boundaries=word_boundaries
     )
-    # Match each subtle pop to the exact start of a three-word caption chunk.
-    caption_words = re.findall(r"\S+", re.sub(r"[#*_~\[\]()]", "", script_text).strip())
-    caption_lengths = [max(1, len(re.sub(r"\W", "", word))) for word in caption_words]
-    caption_total = max(1, sum(caption_lengths))
-    caption_cursor = 0
-    caption_pop_times = []
-    for word_index, word_length in enumerate(caption_lengths):
-        if word_index % 3 == 0:
-            caption_pop_times.append(target_dur * caption_cursor / caption_total)
-        caption_cursor += word_length
+    caption_pop_times = [
+        float(word_boundaries[index]["start"])
+        for index in range(0, len(word_boundaries), 3)
+    ]
     pop_expression = "+".join(
         f"between(t,{stamp:.3f},{min(target_dur, stamp + 0.06):.3f})"
         for stamp in caption_pop_times

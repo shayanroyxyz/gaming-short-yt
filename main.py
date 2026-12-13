@@ -227,7 +227,7 @@ def _repair_title(title, game_label="Gaming"):
     action_hook = re.search(
         r"\b(?:block|jump|crash|survive|survives|escape|stop|brake|land|hit|save|steal|trap|chase|"
         r"break|flip|launch|fall|dodge|destroy|reach|cross|drive|build|hide|find|trigger|slam|lock|locked|"
-        r"drop|turn|catch|avoid|hold|race|disaster|collision|stunt|jump|crash)\b",
+        r"drop|turn|catch|avoid|hold|race|play|plays|playing|disaster|collision|stunt|jump|crash)\b",
         value, re.IGNORECASE
     )
     if not action_hook:
@@ -759,29 +759,12 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         text=True, timeout=30
     ).strip()
     duration = max(1.0, float(duration_text))
-    frame_paths = []
-    # Prefer a strict visual match, but always fall back to the best available window.
-    ranked_openings = _render_engine._score_motion_windows(local_clip, duration, 3.5)
-    first_action_start, opening_metrics = _render_engine.select_opening_window(
-        local_clip, ranked_openings, 3.5, label="visual-analysis"
+    # Cut selection and montage construction happen BEFORE script generation.
+    # Four frames at 0/6/12/18s are sampled from the stitched ~22.5s gameplay preview.
+    preview_path, frame_paths, selected_cut_starts = _render_engine.prepare_visual_grounding_preview(local_clip)
+    opening_metrics = _render_engine._opening_window_metrics(
+        local_clip, selected_cut_starts[0], duration=2.25, fps=8
     )
-    sample_times = [
-        first_action_start + 0.35,
-        first_action_start + 1.25,
-        first_action_start + 2.45,
-        min(max(0.0, duration * 0.88), max(0.0, duration - 0.1)),
-    ]
-    for index, timestamp in enumerate(sample_times, start=1):
-        frame_path = f"/tmp/gameplay_frame_{index}.jpg"
-        timestamp = min(max(0.0, timestamp), max(0.0, duration - 0.1))
-        subprocess.run(
-            ["ffmpeg", "-y", "-ss", str(timestamp), "-i", local_clip,
-             "-frames:v", "1", "-vf", "scale=768:-1", "-q:v", "5", frame_path],
-            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=45
-        )
-        if not os.path.isfile(frame_path) or os.path.getsize(frame_path) < 1000:
-            raise RuntimeError(f"Could not extract gameplay evidence frame {index}.")
-        frame_paths.append(frame_path)
 
     source_game = _detect_game_from_source(fname, source_hint)
     motion_context = _motion_intensity_context(opening_metrics)
@@ -802,13 +785,10 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     current_headlines=fetch_current_gaming_headlines()
     headline_context=json.dumps(current_headlines,ensure_ascii=False)
     prompt = (
-        "You are a real gaming creator reacting on mic, not a marketing narrator. Inspect the supplied gameplay images and source label. "
-        "Use the source filename/folder as the authoritative game identity whenever it clearly names a game. Do not override a recognized source game with a visual guess. If the source name is ambiguous, use clear HUD, logos, menus, and world design to identify the game; if uncertain, return Gaming. Never label GTA 5 footage as GTA 6. "
-        "Choose creative_angle exactly story_fact or clip_focused. For energetic free-roam, chases, stunts, and crashes, "
-        "choose story_fact: let the action hold attention while narration tells an accurate gaming story, developer detail, "
-        "or surprising fact; narration need not describe driving. For a specific experiment, object, NPC behavior, glitch, "
-        "physics test, secret, or Easter egg, choose clip_focused and narrate the visible setup through its exact payoff. "
-        "Never invent what the frames show or make unsupported insider claims. "
+        "You are a real gaming creator reacting on mic, not a marketing narrator. Inspect the four supplied keyframes extracted from a prebuilt, motion-ranked ~22.5-second cut montage, plus the source filename/folder tags. "
+        "VISUAL GROUNDING IS MANDATORY: describe only actions, objects, and outcomes actually visible in these frames; do not invent swimming, driving, crashes, jumps, chases, collisions, NPC reactions, or payoffs unless the images support them. If frames do not establish a continuous event, narrate only the visible verified details and avoid claiming an unseen payoff. "
+        "Use the source filename/folder as authoritative game identity when it clearly names a game; never label GTA 5 footage as GTA 6. If ambiguous, use HUD/logos/world design and otherwise return Gaming. "
+        "Choose creative_angle exactly clip_focused. Commentary must stay grounded in visible scene evidence, not abstract trivia, unrelated developer facts, or story-fact detours. Never invent what the frames show or make unsupported insider claims. "
         "FACT CHECK: GTA VI launched on PS5 and Xbox Series X|S on November 19, 2026. Rockstar's official listing currently names those consoles only; no official PC release date is announced. Never say GTA VI has not launched on console, and never invent a deleted PC port, leak, cancellation, or release date. "
         f"Fresh DuckDuckGo gaming headlines (use only when directly relevant and clearly attributed; do not infer beyond the source): {headline_context}. "
         "If no credible fresh headline is available, do not invent current news; choose a clip-focused mystery grounded in the supplied frames. "
@@ -839,9 +819,10 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         prompt += "\n\nANTI-DUPLICATE RETRY: " + retry_context
     prompt = re.sub(r"(?i)\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d+(?:\.\d+)?\s*(?:s|sec|secs|seconds)\b|\b(?:spike|burst|telemetry|motion\s+data)\b", " ", prompt)
     prompt = re.sub(r"\s+", " ", prompt).strip()
-    parts = [{"text": prompt}]
-    for path in frame_paths:
+    parts = [{"text": prompt + "\nVISUAL EVIDENCE: four keyframes sampled from the assembled cut montage at 0s, 6s, 12s, and 18s, in chronological order."}]
+    for frame_index, path in enumerate(frame_paths):
         with open(path, "rb") as image_file:
+            parts.append({"text": f"Montage keyframe {frame_index + 1}, timestamp {((0, 6, 12, 18)[frame_index])} seconds:"})
             parts.append({"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(image_file.read()).decode("ascii")}})
     errors, data = [], None
     if gem_key:
@@ -859,31 +840,24 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
                 errors.append(f"{model}: {type(exc).__name__}: {exc}")
 
     if data is None:
-        # Gemini has exhausted every discovered Flash/Pro model and its retries.
-        # Now try every active Groq model with three attempts each, using measured
-        # action timestamps as evidence; never fabricate unseen events.
-        fallback_prompt = (
-            prompt + "\\nGemini visual generation failed after model discovery and retries. "
-            "You are text-only: do not claim to see or describe unobserved gameplay events. "
-            "Use only the source filename, focus, and reliable game facts. Treat the clip as energetic gameplay, "
-            "but do not mention source positions, durations, measurements, or analysis output. "
-            "If a specific truthful action beat cannot be stated, do not return generic filler. "
-            "Return the same strict JSON schema; keep narration natural, concise, and grounded."
+        # Without a vision result, never ask a text-only model to guess what the frames depict.
+        # The source tag is the sole fallback evidence; commentary is intentionally non-event-specific.
+        game_tag = source_game if source_game != "Gaming" else "Gaming"
+        fallback_script = (
+            f"This file is tagged {game_tag}, the only clip detail its name confirms. "
+            "I will not invent a crash, chase, jump, or secret without visual proof. "
+            "In games, player choices can create memorable moments, but the footage must earn its own explanation. "
+            "Would you push further or play safe? Pick a side—because"
         )
-        for provider in ("groq", "openrouter"):
-            try:
-                fallback_raw = _generate_text_fallback(fallback_prompt, provider, temperature=1.0 if retry_context else 0.8)
-                if not fallback_raw:
-                    continue
-                candidate = _parse_strict_ai_json(fallback_raw)
-                data = candidate
-                print(f">> Adaptive narration generated by {provider} action-evidence text fallback.")
-                break
-            except Exception as exc:
-                errors.append(f"{provider}: {type(exc).__name__}: {exc}")
-
-    if data is None:
-        raise RuntimeError("All Gemini and Groq/OpenRouter attempts failed; refusing to publish generic offline narration. " + "; ".join(errors[-8:]))
+        data = {
+            "actual_game": game_tag, "creative_angle": "clip_focused",
+            "hook": f"{game_tag} moment", "script": fallback_script,
+            "title": _repair_title(f"{game_tag}: Play Your Own Story", game_tag),
+            "comment": "What detail in the clip would convince you?",
+            "ig_caption": f"{game_tag} gameplay. #gaming #shorts",
+            "tags": ["Gaming", "Shorts", game_tag]
+        }
+        print("[AI] Gemini vision unavailable; using source-tag-only narration and making no clip-event claims.", flush=True)
     data["title"] = _repair_title(data.get("title", ""), "Gaming")
     actual_game = _resolve_actual_game(source_game, data.get("actual_game"))
     title = _repair_title(data["title"], actual_game)
