@@ -368,6 +368,13 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertEqual(words[0]["start"], 0.123)
         self.assertEqual(words[0]["end"], 0.456)
 
+    def test_legacy_proportional_srt_caption_path_is_removed(self):
+        source = open(main.__file__, encoding="utf-8").read()
+        self.assertNotIn("build_voice_and_captions", source)
+        self.assertNotIn("render_with_dynamic_fx", source)
+        self.assertNotIn("step = total_dur / max(1, len(chunks))", source)
+        self.assertNotIn("audio_dur * cursor / total", source)
+
     def test_caption_builder_refuses_estimated_word_length_timing(self):
         with self.assertRaisesRegex(RuntimeError, "Exact word timestamps are mandatory"):
             render_engine.build_clean_ass_captions("No estimates allowed", 2.0)
