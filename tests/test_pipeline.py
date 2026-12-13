@@ -96,11 +96,13 @@ class PipelineRegressionTests(unittest.TestCase):
             f.write(b"v" * 10_000)
 
         captured = {}
+        pipeline_order = []
 
         def fake_run(cmd, **kwargs):
             with open(cmd[-1], "wb") as f:
                 f.write(b"o" * 200_000)
             if "-filter_complex" in cmd:
+                pipeline_order.append("render")
                 graph = cmd[cmd.index("-filter_complex") + 1]
                 captured["graph"] = graph
                 time_values = [cmd[i + 1] for i, value in enumerate(cmd[:-1]) if value == "-t"]
@@ -115,6 +117,7 @@ class PipelineRegressionTests(unittest.TestCase):
                 self.assertIn("volume=-20dB[pops]", graph)
                 self.assertIn("[voicebed][hookfx][pops]amix=inputs=3", graph)
             else:
+                pipeline_order.append("silence_trim")
                 self.assertIn("-filter:a", cmd)
                 audio_filter = cmd[cmd.index("-filter:a") + 1]
                 self.assertIn("atempo=1.0", audio_filter)
@@ -131,9 +134,15 @@ class PipelineRegressionTests(unittest.TestCase):
             {"text": f" word{i}", "start": i * 0.25, "end": i * 0.25 + 0.18, "duration": 0.18}
             for i in range(60)
         ]
+        def fake_transcribe(audio_path, model_name="tiny.en"):
+            pipeline_order.append("whisper")
+            self.assertTrue(os.path.isfile(audio_path))
+            self.assertEqual(pipeline_order[0], "silence_trim")
+            return fake_words
+
         with patch.object(render_engine, "synthesize_human_voice",
                           return_value=(voice, audio_duration, "en-US-AndrewMultilingualNeural")), \
-             patch.object(render_engine, "transcribe_word_timestamps", return_value=fake_words), \
+             patch.object(render_engine, "transcribe_word_timestamps", side_effect=fake_transcribe), \
              patch.object(render_engine, "build_clean_ass_captions",
                           return_value=os.path.join(tmp.name, "captions.ass")), \
              patch.object(render_engine, "_score_motion_windows",
@@ -148,6 +157,7 @@ class PipelineRegressionTests(unittest.TestCase):
 
         self.assertEqual(result, output)
         self.assertTrue(os.path.isfile(output))
+        self.assertEqual(pipeline_order, ["silence_trim", "whisper", "render"])
         return captured["graph"]
 
     @staticmethod
