@@ -334,6 +334,28 @@ class PipelineRegressionTests(unittest.TestCase):
         )
 
 
+
+    def test_faster_whisper_uses_tiny_en_int8_and_word_timestamps(self):
+        import types
+        calls = {}
+        class FakeModel:
+            def __init__(self, model_name, device, compute_type):
+                calls["init"] = (model_name, device, compute_type)
+            def transcribe(self, audio_path, **kwargs):
+                calls["audio"] = audio_path
+                calls["transcribe"] = kwargs
+                word = type("Word", (), {"word": " synced", "start": 0.123, "end": 0.456})()
+                segment = type("Segment", (), {"words": [word]})()
+                return iter([segment]), object()
+        fake_module = types.SimpleNamespace(WhisperModel=FakeModel)
+        with patch.dict(sys.modules, {"faster_whisper": fake_module}):
+            words = render_engine.transcribe_word_timestamps("/tmp/final_trim.wav")
+        self.assertEqual(calls["init"], ("tiny.en", "cpu", "int8"))
+        self.assertEqual(calls["audio"], "/tmp/final_trim.wav")
+        self.assertTrue(calls["transcribe"]["word_timestamps"])
+        self.assertEqual(words[0]["start"], 0.123)
+        self.assertEqual(words[0]["end"], 0.456)
+
     def test_caption_builder_refuses_estimated_word_length_timing(self):
         with self.assertRaisesRegex(RuntimeError, "Exact word timestamps are mandatory"):
             render_engine.build_clean_ass_captions("No estimates allowed", 2.0)
