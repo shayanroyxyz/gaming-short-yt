@@ -348,7 +348,8 @@ class PipelineRegressionTests(unittest.TestCase):
                 word = type("Word", (), {"word": " synced", "start": 0.123, "end": 0.456})()
                 segment = type("Segment", (), {"words": [word]})()
                 return iter([segment]), object()
-        fake_module = types.SimpleNamespace(WhisperModel=FakeModel)
+        fake_module = types.ModuleType("faster_whisper")
+        fake_module.WhisperModel = FakeModel
         with patch.dict(sys.modules, {"faster_whisper": fake_module}):
             words = render_engine.transcribe_word_timestamps("/tmp/final_trim.wav")
         self.assertEqual(calls["init"], ("tiny.en", "cpu", "int8"))
