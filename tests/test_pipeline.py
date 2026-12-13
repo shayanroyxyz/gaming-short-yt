@@ -367,7 +367,7 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertIn("(0.0, 6.0, 12.0, 18.0)", render_source)
         self.assertIn("concat=n={cut_count}:v=1:a=0", render_source)
         self.assertIn("VISUAL GROUNDING IS MANDATORY", main_source)
-        self.assertIn("source folder/filename tags as the only clip-specific evidence", main_source)
+        self.assertIn("filename-tag-only narration", main_source)
 
     def test_caption_chunks_use_72px_centered_word_boundaries(self):
         with tempfile.TemporaryDirectory() as tmp:
