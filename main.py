@@ -276,12 +276,6 @@ MALE_US_VOICES = [
     "en-US-GuyNeural"
 ]
 
-CAPTION_STYLES = [
-    "FontName=DejaVu Sans,FontSize=25,Bold=1,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=1,Alignment=5",
-    "FontName=DejaVu Sans,FontSize=24,Bold=1,PrimaryColour=&H00FFFFFF,BackColour=&H80000000,BorderStyle=3,Outline=2,Shadow=0,Alignment=5",
-    "FontName=DejaVu Sans,FontSize=25,Bold=1,PrimaryColour=&H0000FF66,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=1,Alignment=5",
-    "FontName=DejaVu Sans,FontSize=25,Bold=1,PrimaryColour=&H00FFFF00,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=1,Alignment=5"
-]
 
 def deliver_to_telegram(text, video_path=None, ig_caption=""):
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
@@ -936,49 +930,6 @@ def source_window_hash(source_filename, start_second, duration):
     canonical = f"{source_filename}|{float(start_second):.3f}|{float(duration):.3f}"
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
-async def build_voice_and_captions(script, top_hook):
-    chosen_voice = random.choice(MALE_US_VOICES)
-    communicate = edge_tts.Communicate(script, chosen_voice, rate="+12%", pitch="-1Hz")
-    await communicate.save("voice.mp3")
-
-    probe = subprocess.check_output([
-        "ffprobe", "-v", "error", "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1", "voice.mp3"
-    ]).decode().strip()
-    total_dur = float(probe)
-
-    words = script.split()
-    chunks = [" ".join(words[i:i+2]).upper() for i in range(0, len(words), 2)]
-    step = total_dur / max(1, len(chunks))
-
-    def fmt_ts(sec):
-        h, m, s = int(sec // 3600), int((sec % 3600) // 60), int(sec % 60)
-        ms = int((sec - int(sec)) * 1000)
-        return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
-
-    srt = [f"{i+1}\n{fmt_ts(i*step)} --> {fmt_ts((i+1)*step)}\n{c}\n" for i, c in enumerate(chunks)]
-    open("subs.srt", "w").write("\n".join(srt))
-    open("hook.txt", "w").write("\n".join(textwrap.wrap(top_hook.upper(), width=22)))
-
-def render_with_dynamic_fx():
-    cap_style = random.choice(CAPTION_STYLES)
-    vf = (
-        "[0:v]setpts=0.95*PTS,scale=1080:1920:flags=lanczos:force_original_aspect_ratio=increase,setsar=1,"
-        "crop=1080:1920:x='(iw-ow)/2+15*sin(t*2)':y='(ih-oh)/2',"
-        "unsharp=5:5:0.9:5:5:0.0,eq=contrast=1.10:saturation=1.18,"
-        "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:textfile=hook.txt:"
-        "fontcolor=white:fontsize=46:box=1:boxcolor=black@0.80:boxborderw=18:x=(w-text_w)/2:y=190,"
-        f"subtitles=subs.srt:force_style='{cap_style}'[v]"
-    )
-    subprocess.run([
-        "ffmpeg", "-y", "-i", "raw.mp4", "-i", "voice.mp3",
-        "-f", "lavfi", "-i", "sine=frequency=55:sample_rate=44100",
-        "-filter_complex",
-        vf + ";[2:a]volume=0.04[bg];[1:a][bg]amix=inputs=2:duration=first[a]",
-        "-map", "[v]", "-map", "[a]", "-shortest",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
-        "-c:a", "aac", "-b:a", "192k", "final.mp4"
-    ], check=True)
 
 def _youtube_error_details(exc):
     """Return a safe, useful API/network error without exposing credentials."""
