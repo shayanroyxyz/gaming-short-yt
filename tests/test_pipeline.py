@@ -127,8 +127,13 @@ class PipelineRegressionTests(unittest.TestCase):
         def fake_metrics(_src, start, _duration):
             return metric_by_start[float(start)]
 
+        fake_words = [
+            {"text": f" word{i}", "start": i * 0.25, "end": i * 0.25 + 0.18, "duration": 0.18}
+            for i in range(60)
+        ]
         with patch.object(render_engine, "synthesize_human_voice",
                           return_value=(voice, audio_duration, "en-US-AndrewMultilingualNeural")), \
+             patch.object(render_engine, "transcribe_word_timestamps", return_value=fake_words), \
              patch.object(render_engine, "build_clean_ass_captions",
                           return_value=os.path.join(tmp.name, "captions.ass")), \
              patch.object(render_engine, "_score_motion_windows",
@@ -327,6 +332,20 @@ class PipelineRegressionTests(unittest.TestCase):
             render_engine._visual_window_score(bright),
             render_engine._visual_window_score(dark_fast),
         )
+
+
+    def test_caption_builder_refuses_estimated_word_length_timing(self):
+        with self.assertRaisesRegex(RuntimeError, "Exact word timestamps are mandatory"):
+            render_engine.build_clean_ass_captions("No estimates allowed", 2.0)
+
+    def test_visual_grounding_uses_motion_cut_montage_and_fixed_keyframes(self):
+        render_source = open(render_engine.__file__, encoding="utf-8").read()
+        main_source = open(main.__file__, encoding="utf-8").read()
+        self.assertIn("prepare_visual_grounding_preview(local_clip)", main_source)
+        self.assertIn("(0.0, 6.0, 12.0, 18.0)", render_source)
+        self.assertIn("concat=n={cut_count}:v=1:a=0", render_source)
+        self.assertIn("VISUAL GROUNDING IS MANDATORY", main_source)
+        self.assertIn("source folder/filename tags as the only clip-specific evidence", main_source)
 
     def test_caption_chunks_use_72px_centered_word_boundaries(self):
         with tempfile.TemporaryDirectory() as tmp:
