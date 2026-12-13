@@ -227,7 +227,7 @@ def _repair_title(title, game_label="Gaming"):
     action_hook = re.search(
         r"\b(?:block|jump|crash|survive|survives|escape|stop|brake|land|hit|save|steal|trap|chase|"
         r"break|flip|launch|fall|dodge|destroy|reach|cross|drive|build|hide|find|trigger|slam|lock|locked|"
-        r"drop|turn|catch|avoid|hold|race|disaster|collision|stunt|jump|crash)\b",
+        r"drop|turn|catch|avoid|hold|race|play|plays|playing|disaster|collision|stunt|jump|crash)\b",
         value, re.IGNORECASE
     )
     if not action_hook:
@@ -846,13 +846,13 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         fallback_script = (
             f"This file is tagged {game_tag}, the only clip detail its name confirms. "
             "I will not invent a crash, chase, jump, or secret without visual proof. "
-            "In open-world games, player choices can create memorable moments, but the footage must earn its own explanation. "
-            "Would you risk the move or play safe? Pick a side—because"
+            "In games, player choices can create memorable moments, but the footage must earn its own explanation. "
+            "Would you push further or play safe? Pick a side—because"
         )
         data = {
             "actual_game": game_tag, "creative_angle": "clip_focused",
             "hook": f"{game_tag} moment", "script": fallback_script,
-            "title": _repair_title(f"{game_tag}: One Move From Disaster", game_tag),
+            "title": _repair_title(f"{game_tag}: Play Your Own Story", game_tag),
             "comment": "What detail in the clip would convince you?",
             "ig_caption": f"{game_tag} gameplay. #gaming #shorts",
             "tags": ["Gaming", "Shorts", game_tag]
