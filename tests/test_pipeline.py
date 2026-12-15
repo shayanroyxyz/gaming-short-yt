@@ -84,7 +84,7 @@ class PipelineRegressionTests(unittest.TestCase):
         if os.path.exists(local_clip):
             os.remove(local_clip)
 
-    def _run_renderer_fixture(self, metric_by_start, audio_duration=24.0):
+    def _run_renderer_fixture(self, metric_by_start, audio_duration=24.0, whisper_fail=False):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         source = os.path.join(tmp.name, "source.mp4")
@@ -138,10 +138,12 @@ class PipelineRegressionTests(unittest.TestCase):
             pipeline_order.append("whisper")
             self.assertTrue(os.path.isfile(audio_path))
             self.assertEqual(pipeline_order[0], "silence_trim")
+            if whisper_fail:
+                raise TimeoutError("synthetic Whisper timeout")
             return fake_words
 
         with patch.object(render_engine, "synthesize_human_voice",
-                          return_value=(voice, audio_duration, "en-US-AndrewMultilingualNeural")), \
+                          return_value=(voice, audio_duration, "en-US-AndrewMultilingualNeural", fake_words)), \
              patch.object(render_engine, "transcribe_word_timestamps", side_effect=fake_transcribe), \
              patch.object(render_engine, "build_clean_ass_captions",
                           return_value=os.path.join(tmp.name, "captions.ass")), \
@@ -172,6 +174,42 @@ class PipelineRegressionTests(unittest.TestCase):
             "quality_ok": quality_ok,
             "accepted": accepted,
         }
+
+    def test_renderer_falls_back_to_edge_tts_boundaries_when_whisper_times_out(self):
+        graph = self._run_renderer_fixture({
+            0.0: self._metrics(18.0, True),
+            4.0: self._metrics(16.0, True),
+        }, whisper_fail=True)
+        self.assertIn("drawtext=", graph)
+
+    def test_repository_focus_config_remains_auto(self):
+        config_path = os.path.join(os.path.dirname(main.__file__), "config.json")
+        with open(config_path, encoding="utf-8") as config_file:
+            self.assertEqual(json.load(config_file).get("focus"), "auto")
+
+    def test_source_tag_fallback_generates_nonduplicate_evidence_only_package(self):
+        hist = {
+            "recent_creative_entries": [{
+                "title": "Gaming: Play Your Own Story",
+                "hook": "Gaming moment",
+                "angle": "clip_focused",
+            }],
+            "recent_scripts": [{
+                "script": "This file is tagged Gaming, the only clip detail its name confirms. "
+                          "I will not invent a crash, chase, jump, or secret without visual proof. "
+                          "In games, player choices can create memorable moments, but the footage "
+                          "must earn its own explanation. Would you push further or play safe? "
+                          "Pick a side—because"
+            }],
+        }
+        package = main._source_tag_only_package("[Telegram]_Clip_529.mp4", "Gaming", hist)
+        self.assertEqual(package["actual_game"], "Gaming")
+        self.assertEqual(package["creative_angle"], "clip_focused")
+        self.assertEqual(main._duplicate_candidate(package["title"], package["script"], hist), "")
+        self.assertTrue(package["script"].endswith("Pick a side—because"))
+        self.assertGreaterEqual(len(package["script"].split()), 45)
+        self.assertLessEqual(len(package["script"].split()), 62)
+        self.assertNotIn("Gaming: Play Your Own Story", package["title"])
 
     def test_renderer_scales_cuts_for_short_and_long_narrations(self):
         short_graph = self._run_renderer_fixture({

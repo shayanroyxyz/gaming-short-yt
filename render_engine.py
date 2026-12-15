@@ -443,8 +443,21 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         f"apad=whole_dur={target_dur:.3f},atrim=duration={target_dur:.3f}",
         "-c:a", "pcm_s16le", fitted_voice
     ], check=True, timeout=120)
-    # faster-whisper aligns the actual post-silence-removal audio, not Edge-TTS estimates.
-    word_boundaries = transcribe_word_timestamps(fitted_voice, model_name="tiny.en")
+    # Align the final silence-trimmed audio. If the local CPU model fails (including
+    # model-load/inference timeout), preserve the captured Edge-TTS word marks rather
+    # than aborting the scheduled pipeline. This fallback is explicitly logged.
+    try:
+        word_boundaries = transcribe_word_timestamps(fitted_voice, model_name="tiny.en")
+    except Exception as whisper_error:
+        if not word_boundaries:
+            raise RuntimeError(
+                "Whisper word alignment failed and Edge-TTS boundaries are unavailable"
+            ) from whisper_error
+        print(
+            f"[captions] faster-whisper failed ({type(whisper_error).__name__}); "
+            "falling back to Edge-TTS stream word boundaries.",
+            flush=True,
+        )
     ass_path = build_clean_ass_captions(
         script_text, target_dur, word_boundaries=word_boundaries
     )
