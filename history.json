@@ -99,14 +99,10 @@
     "heist planning and escape mechanics",
     "traffic AI and road behavior",
     "heist planning and escape mechanics",
+    "source-tag-only fallback",
     "source-tag-only fallback"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "You are cruising through the streets, but listen closely. The radio is not just background noise; it is part of the world. In GTA 6, the environmental sound design layers traffic, weather, and distant sirens over the music, creating a dense audio mix that reacts to your speed. It is not a static track; it is a living soundscape. Rockstar has always used radio to build atmosphere, but here it feels integrated into the physics of the drive. The shift from a quiet highway to a chaotic city center changes the audio profile instantly. It makes the open world feel more immersive because you are hearing the environment as much as seeing it. Do you prefer curated radio stations that match your vibe, or does the raw environmental noise add more tension?",
-      "created_at": "2026-12-02T14:31:57.551014+00:00"
-    },
     {
       "source": "[GTA6]_Clip_339.mp4",
       "script": "Watch the sirens cut out. That is not a glitch; that is the AI deciding you are not worth their time. In older GTA titles, cops just spawned in your face forever, creating that annoying, repetitive chase loop. Here, the system actually evaluates your situation. If you are too far, too fast, or in a position they cannot safely engage, they break off. It feels less like a video game script and more like real police resource management. They are not just chasing pixels; they are making tactical choices to preserve their unit. It changes the pacing completely. You have to keep moving to stay ahead of their attention, not just outrun their bullets. Does this smarter disengagement make the game feel more realistic, or does it just make the danger feel less constant?",
@@ -351,20 +347,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "This filename identifies a clip, not its game or the exact event onscreen. Without a verified visual read, I won't claim stunts, vehicles, characters, or outcomes. The honest read is simple: watch closely, separate visible facts from guesses, and keep the story grounded. Should commentary stick to what is visible? Pick a side\u2014because",
       "created_at": "2026-12-15T15:01:20.045465+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "The file name alone cannot verify which game or action appears in this footage. A filename cannot tell us whether anyone drives, swims, fights, or escapes. The honest read is simple: watch closely, separate visible facts from guesses, and keep the story grounded. Should commentary stick to what is visible? Pick a side\u2014because",
+      "created_at": "2026-12-15T16:51:53.972727+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Radio: Sound Design Shift? (GTA 6 Myth #29)",
-      "hook": "Radio Station Mystery",
-      "angle": "story_fact",
-      "topic_angle": "radio stations and environmental sound design",
-      "game": "GTA 6",
-      "created_at": "2026-12-02T14:31:57.550993+00:00",
-      "series_number": 29,
-      "video_id": "Rb1bnGgfdL4",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 6 Cops: Why They Stop Chasing? (GTA 6 Myth #30)",
       "hook": "Cops Stop Chasing?",
@@ -903,10 +893,20 @@
       "series_number": 78,
       "video_id": "JyZScy-meVg",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "Spot The Detail You Can Prove",
+      "hook": "WATCH THE ACTUAL FOOTAGE",
+      "angle": "clip_focused",
+      "topic_angle": "source-tag-only fallback",
+      "game": "Gaming",
+      "created_at": "2026-12-15T16:51:53.972710+00:00",
+      "series_number": 79,
+      "video_id": "9_J4ULo41Yw",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
-    "pcloud:[GTA5]_Clip_6751_mp4_mp4.mp4",
     "pcloud:[GTA4]_Clip_202.mp4",
     "pcloud:[GTA5]_Clip_5092.mp4",
     "pcloud:[GTA5]_Clip_6734.mp4",
@@ -1005,7 +1005,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@325s",
     "pcloud:[Telegram]_Clip_529.mp4@130s",
     "pcloud:[Telegram]_Clip_529.mp4@1170s",
-    "pcloud:[Telegram]_Clip_529.mp4@390s"
+    "pcloud:[Telegram]_Clip_529.mp4@390s",
+    "pcloud:[Telegram]_Clip_529.mp4@1365s"
   ],
   "uploaded_source_windows": [
     {
@@ -1906,6 +1907,15 @@
       "video_id": "JyZScy-meVg",
       "privacy_status": "public",
       "uploaded_at": "2026-12-15T15:02:45.997785+00:00"
+    },
+    {
+      "hash": "917f1dea64078a430eabdc5e2e5ff5872eaad6108caf581565d8fd9834cc8b1f",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1365.0,
+      "duration": 65.0,
+      "video_id": "9_J4ULo41Yw",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-15T16:52:53.667516+00:00"
     }
   ],
   "used_source_windows": [
@@ -2559,6 +2569,13 @@
       "duration": 65.0,
       "hash": "c9c9528a9415ad866d2586478cf749f7030b47142e1d98aa81a98fcd6c63ea94",
       "video_id": "JyZScy-meVg"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1365.0,
+      "duration": 65.0,
+      "hash": "917f1dea64078a430eabdc5e2e5ff5872eaad6108caf581565d8fd9834cc8b1f",
+      "video_id": "9_J4ULo41Yw"
     }
   ],
   "published_source_files": [
