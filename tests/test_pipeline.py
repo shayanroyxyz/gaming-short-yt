@@ -202,8 +202,8 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertEqual(package["creative_angle"], "clip_focused")
         self.assertEqual(main._duplicate_candidate(package["title"], package["script"], hist), "")
         self.assertTrue(package["script"].endswith("Pick a side—because"))
-        self.assertGreaterEqual(len(re.findall(r"\\b[\\w’'-]+\\b", package["script"])), 45)
-        self.assertLessEqual(len(re.findall(r"\\b[\\w’'-]+\\b", package["script"])), 62)
+        self.assertGreaterEqual(len(re.findall(r"\b[\w’'-]+\b", package["script"])), 45)
+        self.assertLessEqual(len(re.findall(r"\b[\w’'-]+\b", package["script"])), 62)
         self.assertNotIn("Gaming: Play Your Own Story", package["title"])
 
     def test_renderer_scales_cuts_for_short_and_long_narrations(self):
