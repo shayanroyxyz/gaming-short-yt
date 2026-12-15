@@ -761,7 +761,7 @@ def _source_tag_only_package(fname, source_game, hist):
         ]
     evidence_options = [
         "I will not invent a crash, chase, jump, collision, or secret without visual evidence.",
-        "No verified frames means no claims about stunts, vehicles, characters, or outcomes.",
+        "Without a verified visual read, I won't claim stunts, vehicles, characters, or outcomes.",
         "A filename cannot tell us whether anyone drives, swims, fights, or escapes.",
     ]
     observation_options = [
