@@ -182,6 +182,11 @@ class PipelineRegressionTests(unittest.TestCase):
         }, whisper_fail=True)
         self.assertIn("drawtext=", graph)
 
+    def test_repository_focus_config_remains_auto(self):
+        config_path = os.path.join(os.path.dirname(main.__file__), "config.json")
+        with open(config_path, encoding="utf-8") as config_file:
+            self.assertEqual(json.load(config_file).get("focus"), "auto")
+
     def test_source_tag_fallback_generates_nonduplicate_evidence_only_package(self):
         hist = {
             "recent_creative_entries": [{
