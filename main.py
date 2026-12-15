@@ -932,7 +932,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         # Without visual analysis, use varied evidence-only copy and do not describe events.
         data = _source_tag_only_package(fname, source_game, hist)
         topic_angle = "source-tag-only fallback"
-        print("[AI] Vision unavailable; selected a nonduplicate source-tag-only package without clip-event claims.", flush=True)
+        print("[AI] Vision unavailable; using source-tag-only narration with a nonduplicate evidence-only package.", flush=True)
     data["title"] = _repair_title(data.get("title", ""), "Gaming")
     actual_game = _resolve_actual_game(source_game, data.get("actual_game"))
     title = _repair_title(data["title"], actual_game)
