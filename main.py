@@ -227,7 +227,7 @@ def _repair_title(title, game_label="Gaming"):
     action_hook = re.search(
         r"\b(?:block|jump|crash|survive|survives|escape|stop|brake|land|hit|save|steal|trap|chase|"
         r"break|flip|launch|fall|dodge|destroy|reach|cross|drive|build|hide|find|trigger|slam|lock|locked|"
-        r"drop|turn|catch|avoid|hold|race|play|plays|playing|disaster|collision|stunt|jump|crash)\b",
+        r"drop|turn|catch|avoid|hold|race|play|plays|playing|watch|watches|watching|notice|noticed|spot|spots|replay|look|find|check|see|guess|disaster|collision|stunt|jump|crash)\b",
         value, re.IGNORECASE
     )
     if not action_hook:
@@ -744,6 +744,100 @@ def _top_overused_script_words(hist, limit=15):
     scripts = [row.get('script', '') if isinstance(row, dict) else str(row) for row in hist.get('recent_scripts', [])[-25:]]
     counts = Counter(word for script in scripts for word in re.findall(r'[a-z][a-z0-9\'-]{2,}', script.lower()) if word not in stop)
     return [word for word, _ in counts.most_common(limit)]
+def _source_tag_only_package(fname, source_game, hist):
+    """Generate non-event-specific, varied copy when vision is unavailable; never invent footage."""
+    game = source_game if source_game and source_game != "Gaming" else ""
+    if game:
+        opening_options = [
+            f"The source tag confirms {game}, but it cannot identify the action shown here.",
+            f"This filename points to {game}; it does not prove what happens onscreen.",
+            f"The clip is labeled {game}, while its exact on-screen action remains unverified.",
+        ]
+    else:
+        opening_options = [
+            "The source label gives no reliable game name or verified action for this clip.",
+            "This filename identifies a clip, not its game or the exact event onscreen.",
+            "The file name alone cannot verify which game or action appears in this footage.",
+        ]
+    evidence_options = [
+        "I will not invent a crash, chase, jump, collision, or secret without visual evidence.",
+        "No verified frames means no claims about stunts, vehicles, characters, or outcomes.",
+        "A filename cannot tell us whether anyone drives, swims, fights, or escapes.",
+    ]
+    observation_options = [
+        "Let the footage speak; notice only what actually appears, then decide what deserves a replay.",
+        "The honest read is simple: watch closely, separate visible facts from guesses, and keep the story grounded.",
+        "A replay should clarify real details, not turn an unknown moment into a confident made-up explanation.",
+    ]
+    debate_options = [
+        "Would you trust that read or wait for another angle? Pick a side—because",
+        "Is that enough evidence, or would you replay it first? Pick a side—because",
+        "Should commentary stick to what is visible? Pick a side—because",
+    ]
+    title_options = [
+        "Watch The Footage Before You Guess",
+        "Catch What The Clip Actually Shows",
+        "Replay This Before Calling It",
+        "Spot The Detail You Can Prove",
+        "Notice What The Footage Confirms",
+        "Watch Closely, Then Make Your Call",
+        "Catch The Moment Without The Hype",
+        "Replay The Scene And Decide",
+        "Look Again Before You Call It",
+        "Spot What Is Really On Screen",
+        "Find The Detail That Holds Up",
+        "Don't Claim It Until You See It",
+        "Catch The Evidence In The Clip",
+        "Replay Before You Pick A Side",
+        "Notice What Actually Happens",
+        "Watch The Scene, Not The Theory",
+        "Check The Footage For Yourself",
+        "See It First, Then Decide",
+        "Watch This Without The Assumptions",
+        "Catch The Part You Can Confirm",
+        "Look At The Clip Before You Judge",
+        "Replay It And Make Your Own Call",
+        "Spot What The Filename Can't Tell You",
+        "Watch The Evidence, Not The Guess",
+    ]
+    scripts = []
+    for opening in opening_options:
+        for evidence in evidence_options:
+            for observation in observation_options:
+                for debate in debate_options:
+                    script = f"{opening} {evidence} {observation} {debate}"
+                    count = len(re.findall(r"\b[\w’'-]+\b", script))
+                    if 45 <= count <= 62:
+                        scripts.append(script)
+    random.shuffle(scripts)
+    random.shuffle(title_options)
+    for title in title_options:
+        repaired = _repair_title(title, game or "Gaming")
+        for script in scripts:
+            duplicate = _duplicate_candidate(repaired, script, hist)
+            if duplicate:
+                continue
+            try:
+                _validate_public_copy(repaired, script)
+                _validate_game_consistency(repaired, script, game or "Gaming")
+            except ValueError:
+                continue
+            return {
+                "actual_game": game or "Gaming",
+                "creative_angle": "clip_focused",
+                "hook": "WATCH THE ACTUAL FOOTAGE",
+                "script": script,
+                "title": repaired,
+                "comment": "Which detail can you actually verify in the footage?",
+                "ig_caption": f"{game or 'Gaming'} clip—no claims beyond what the footage shows. #gaming #shorts",
+                "tags": ["Gaming", "Shorts"] + ([game] if game else []),
+            }
+    raise RuntimeError(
+        "Vision provider unavailable and all evidence-only fallback packages collide with recent history; "
+        "refusing to publish duplicate or invented commentary."
+    )
+
+
 def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_context="", topic_angle="", source_hint=""):
     """Use sampled frames from the actual source clip; fail closed if visual analysis is unavailable."""
     gem_key = os.environ.get("GEMINI_API_KEY", "").strip() if _provider_enabled("gemini") else ""
@@ -833,25 +927,12 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
             except Exception as exc:
                 errors.append(f"{model}: {type(exc).__name__}: {exc}")
 
-    if data is None:
-        # Without a vision result, never ask a text-only model to guess what the frames depict.
-        # The source tag is the sole fallback evidence; commentary is intentionally non-event-specific.
-        game_tag = source_game if source_game != "Gaming" else "Gaming"
-        fallback_script = (
-            f"This file is tagged {game_tag}, the only clip detail its name confirms. "
-            "I will not invent a crash, chase, jump, or secret without visual proof. "
-            "In games, player choices can create memorable moments, but the footage must earn its own explanation. "
-            "Would you push further or play safe? Pick a side—because"
-        )
-        data = {
-            "actual_game": game_tag, "creative_angle": "clip_focused",
-            "hook": f"{game_tag} moment", "script": fallback_script,
-            "title": _repair_title(f"{game_tag}: Play Your Own Story", game_tag),
-            "comment": "What detail in the clip would convince you?",
-            "ig_caption": f"{game_tag} gameplay. #gaming #shorts",
-            "tags": ["Gaming", "Shorts", game_tag]
-        }
-        print("[AI] Gemini vision unavailable; using source-tag-only narration and making no clip-event claims.", flush=True)
+    fallback_used = data is None
+    if fallback_used:
+        # Without visual analysis, use varied evidence-only copy and do not describe events.
+        data = _source_tag_only_package(fname, source_game, hist)
+        topic_angle = "source-tag-only fallback"
+        print("[AI] Vision unavailable; selected a nonduplicate source-tag-only package without clip-event claims.", flush=True)
     data["title"] = _repair_title(data.get("title", ""), "Gaming")
     actual_game = _resolve_actual_game(source_game, data.get("actual_game"))
     title = _repair_title(data["title"], actual_game)
