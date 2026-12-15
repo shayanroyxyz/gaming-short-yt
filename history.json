@@ -1,7 +1,6 @@
 {
   "used_windows": [],
   "used_topics": [
-    "GTA SIX SALES ARE INSANE",
     "GTA SIX CRUSHES ALL RECORDS",
     "WAITING FOR GTA SIX",
     "GTA SIX IS FINALLY CONFIRMED",
@@ -100,14 +99,10 @@
     "traffic AI and road behavior",
     "heist planning and escape mechanics",
     "source-tag-only fallback",
+    "source-tag-only fallback",
     "source-tag-only fallback"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_339.mp4",
-      "script": "Watch the sirens cut out. That is not a glitch; that is the AI deciding you are not worth their time. In older GTA titles, cops just spawned in your face forever, creating that annoying, repetitive chase loop. Here, the system actually evaluates your situation. If you are too far, too fast, or in a position they cannot safely engage, they break off. It feels less like a video game script and more like real police resource management. They are not just chasing pixels; they are making tactical choices to preserve their unit. It changes the pacing completely. You have to keep moving to stay ahead of their attention, not just outrun their bullets. Does this smarter disengagement make the game feel more realistic, or does it just make the danger feel less constant?",
-      "created_at": "2026-12-02T16:14:42.391439+00:00"
-    },
     {
       "source": "[GTA6]_Clip_316.mp4",
       "script": "Diving into the water is never just a splash. In GTA 6, the swimming mechanics feel completely different from the old titles. Once you go under, the resistance is real. Your movement slows down, and the water actually pushes back against your inputs. It is not just a cosmetic effect; it changes how you navigate underwater obstacles. If you are trying to sneak past a patrol boat or escape a chase by submerging, that added weight matters. You cannot just sprint through the ocean like it is air. The physics simulate buoyancy and drag, making every stroke feel deliberate. It turns the water into a genuine tactical challenge rather than a quick shortcut. Do you think realistic water resistance makes swimming more immersive, or does it just make getting out of the pool a chore?",
@@ -352,20 +347,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "The file name alone cannot verify which game or action appears in this footage. A filename cannot tell us whether anyone drives, swims, fights, or escapes. The honest read is simple: watch closely, separate visible facts from guesses, and keep the story grounded. Should commentary stick to what is visible? Pick a side\u2014because",
       "created_at": "2026-12-15T16:51:53.972727+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "The source label gives no reliable game name or verified action for this clip. I will not invent a crash, chase, jump, collision, or secret without visual evidence. A replay should clarify real details, not turn an unknown moment into a confident made-up explanation. Is that enough evidence, or would you replay it first? Pick a side\u2014because",
+      "created_at": "2026-12-15T21:41:10.890912+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Cops: Why They Stop Chasing? (GTA 6 Myth #30)",
-      "hook": "Cops Stop Chasing?",
-      "angle": "story_fact",
-      "topic_angle": "police AI chase decisions",
-      "game": "GTA 6",
-      "created_at": "2026-12-02T16:14:42.391416+00:00",
-      "series_number": 30,
-      "video_id": "-WsWNPp981Y",
-      "source_key": "pcloud:[GTA6]_Clip_339.mp4"
-    },
     {
       "title": "GTA 6 Swimming: Real Water Resistance? (GTA 6 Myth #31)",
       "hook": "Deep Water Physics",
@@ -904,10 +893,20 @@
       "series_number": 79,
       "video_id": "9_J4ULo41Yw",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "Watch The Footage Before You Guess",
+      "hook": "WATCH THE ACTUAL FOOTAGE",
+      "angle": "clip_focused",
+      "topic_angle": "source-tag-only fallback",
+      "game": "Gaming",
+      "created_at": "2026-12-15T21:41:10.890892+00:00",
+      "series_number": 80,
+      "video_id": "KEV5Kf-G7m4",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
-    "pcloud:[GTA4]_Clip_202.mp4",
     "pcloud:[GTA5]_Clip_5092.mp4",
     "pcloud:[GTA5]_Clip_6734.mp4",
     "mega:[GTA5]_Clip_6697.mp4",
@@ -1006,7 +1005,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@130s",
     "pcloud:[Telegram]_Clip_529.mp4@1170s",
     "pcloud:[Telegram]_Clip_529.mp4@390s",
-    "pcloud:[Telegram]_Clip_529.mp4@1365s"
+    "pcloud:[Telegram]_Clip_529.mp4@1365s",
+    "pcloud:[Telegram]_Clip_529.mp4@1950s"
   ],
   "uploaded_source_windows": [
     {
@@ -1916,6 +1916,15 @@
       "video_id": "9_J4ULo41Yw",
       "privacy_status": "public",
       "uploaded_at": "2026-12-15T16:52:53.667516+00:00"
+    },
+    {
+      "hash": "8c72a7538f1bb88f5b6063d829f39ba4ec60473642bd85150d3d474a0b927819",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1950.0,
+      "duration": 65.0,
+      "video_id": "KEV5Kf-G7m4",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-15T21:42:21.718751+00:00"
     }
   ],
   "used_source_windows": [
@@ -2576,6 +2585,13 @@
       "duration": 65.0,
       "hash": "917f1dea64078a430eabdc5e2e5ff5872eaad6108caf581565d8fd9834cc8b1f",
       "video_id": "9_J4ULo41Yw"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 1950.0,
+      "duration": 65.0,
+      "hash": "8c72a7538f1bb88f5b6063d829f39ba4ec60473642bd85150d3d474a0b927819",
+      "video_id": "KEV5Kf-G7m4"
     }
   ],
   "published_source_files": [
