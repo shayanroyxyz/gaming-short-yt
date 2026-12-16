@@ -1,7 +1,6 @@
 {
   "used_windows": [],
   "used_topics": [
-    "WAITING FOR THE NEXT CHAPTER",
     "EXPLORING THE SUNNY OPEN WORLD",
     "CHOP DISAPPEARED IN SECONDS",
     "ONE SHOT CHANGES EVERYTHING",
@@ -100,14 +99,10 @@
     "source-tag-only fallback",
     "source-tag-only fallback",
     "source-tag-only fallback",
+    "source-tag-only fallback",
     "source-tag-only fallback"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA5]_Clip_6723.mp4",
-      "script": "Yeah, you see that bounce? That is pure GTA 5 suspension logic kicking in. You hit that curb hard, and the chassis doesn\u2019t just slide; it reacts to the weight shift instantly. This is the physics foundation that Rockstar built for Los Santos years ago. Every time you drive through this city, the engine is calculating how the tires grip the asphalt versus the shock of hitting debris. It feels responsive because the collision data is tight. You are not just rolling a box around; you are feeling the car push back against your inputs. That specific handling model is why the free-roam driving still holds up. Do you prefer that weighty, responsive suspension, or do you wish the cars felt a bit more arcadey and forgiving?",
-      "created_at": "2026-12-03T16:34:54.687613+00:00"
-    },
     {
       "source": "[GTA5]_Clip_5092.mp4",
       "script": "We are deep in Los Santos here, cruising past the usual spots, but my eyes are scanning for the hidden stuff. Rockstar loves burying Easter eggs right in plain sight. You know how they hide classic references in the map design? It is not just a city; it is a remix. Every corner feels like a nod to the old San Andreas vibe, but with that new engine polish. I am looking for those subtle architectural callbacks that only the true fans spot. It is a love letter to the players who grew up on the originals. Do you think these hidden references make the game feel like a homecoming, or is it just nostalgia bait?",
@@ -352,20 +347,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "This filename identifies a clip, not its game or the exact event onscreen. A filename cannot tell us whether anyone drives, swims, fights, or escapes. Let the footage speak; notice only what actually appears, then decide what deserves a replay. Would you trust that read or wait for another angle? Pick a side\u2014because",
       "created_at": "2026-12-16T08:03:18.615041+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "The file name alone cannot verify which game or action appears in this footage. I will not invent a crash, chase, jump, collision, or secret without visual evidence. Let the footage speak; notice only what actually appears, then decide what deserves a replay. Would you trust that read or wait for another angle? Pick a side\u2014because",
+      "created_at": "2026-12-16T09:15:10.169800+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 5 Suspension: Why Bounces Feel Real? (Physics Deep Dive)? (GTA 5 Myth #34)",
-      "hook": "Suspension Shock Logic",
-      "angle": "story_fact",
-      "topic_angle": "vehicle suspension and collision physics",
-      "game": "GTA 5",
-      "created_at": "2026-12-03T16:34:54.687593+00:00",
-      "series_number": 34,
-      "video_id": "lhNr2aknwuw",
-      "source_key": "pcloud:[GTA5]_Clip_6723.mp4"
-    },
     {
       "title": "GTA 5 Map: Hidden Secrets You Missed? (GTA 5 Myth #35)",
       "hook": "Map Secret Hunt",
@@ -904,10 +893,20 @@
       "series_number": 83,
       "video_id": "KkwJ1MmU73E",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "Notice What The Footage Confirms",
+      "hook": "WATCH THE ACTUAL FOOTAGE",
+      "angle": "clip_focused",
+      "topic_angle": "source-tag-only fallback",
+      "game": "Gaming",
+      "created_at": "2026-12-16T09:15:10.169783+00:00",
+      "series_number": 84,
+      "video_id": "I2MykLDuhGg",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
-    "pcloud:[GTA5]_Clip_6723.mp4",
     "pcloud:[GTA6]_Clip_316.mp4",
     "mega:[GTA5]_Clip_6697.mp4@135s",
     "pcloud:[GTA5]_Clip_6723.mp4@45s",
@@ -1006,7 +1005,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@1950s",
     "pcloud:[Telegram]_Clip_529.mp4@2210s",
     "pcloud:[Telegram]_Clip_529.mp4@520s",
-    "pcloud:[Telegram]_Clip_529.mp4@910s"
+    "pcloud:[Telegram]_Clip_529.mp4@910s",
+    "pcloud:[Telegram]_Clip_529.mp4@780s"
   ],
   "uploaded_source_windows": [
     {
@@ -1952,6 +1952,15 @@
       "video_id": "KkwJ1MmU73E",
       "privacy_status": "public",
       "uploaded_at": "2026-12-16T08:04:17.140591+00:00"
+    },
+    {
+      "hash": "8c70e0fc368c97495001f158cecd0d6f0a57c1b195856b57c960d0789f1e62c7",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 780.0,
+      "duration": 65.0,
+      "video_id": "I2MykLDuhGg",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-16T09:16:37.804000+00:00"
     }
   ],
   "used_source_windows": [
@@ -2640,6 +2649,13 @@
       "duration": 65.0,
       "hash": "f4a717342b849b37b04f5885044c7150e708295ae22c2466f033902e3ed3ec82",
       "video_id": "KkwJ1MmU73E"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 780.0,
+      "duration": 65.0,
+      "hash": "8c70e0fc368c97495001f158cecd0d6f0a57c1b195856b57c960d0789f1e62c7",
+      "video_id": "I2MykLDuhGg"
     }
   ],
   "published_source_files": [
