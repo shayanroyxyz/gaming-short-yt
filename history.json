@@ -1,7 +1,6 @@
 {
   "used_windows": [],
   "used_topics": [
-    "GTA SIX IS FINALLY CONFIRMED",
     "WAITING FOR THE NEXT CHAPTER",
     "EXPLORING THE SUNNY OPEN WORLD",
     "CHOP DISAPPEARED IN SECONDS",
@@ -100,14 +99,10 @@
     "source-tag-only fallback",
     "source-tag-only fallback",
     "source-tag-only fallback",
+    "source-tag-only fallback",
     "source-tag-only fallback"
   ],
   "recent_scripts": [
-    {
-      "source": "[GTA6]_Clip_316.mp4",
-      "script": "You are moving fast, but notice the layout. It is not just a bigger map; it is a denser one. In older entries, you could rubber-band across empty zones in seconds. Here, the world is packed with traffic, pedestrians, and vertical layers that force you to navigate rather than just sprint. That density changes the pacing entirely. You cannot ignore the environment anymore; it actively resists your speed. It turns traversal into a tactical puzzle instead of a simple commute. The scale feels real because every meter is filled with potential chaos. How do you handle a map that refuses to let you coast? Does the density make the world feel alive, or does it just slow down your free-roam? Tell me if this pacing or the old speed wins for you. After seeing that, would you?",
-      "created_at": "2026-12-03T05:01:38.199226+00:00"
-    },
     {
       "source": "[GTA5]_Clip_6723.mp4",
       "script": "Yeah, you see that bounce? That is pure GTA 5 suspension logic kicking in. You hit that curb hard, and the chassis doesn\u2019t just slide; it reacts to the weight shift instantly. This is the physics foundation that Rockstar built for Los Santos years ago. Every time you drive through this city, the engine is calculating how the tires grip the asphalt versus the shock of hitting debris. It feels responsive because the collision data is tight. You are not just rolling a box around; you are feeling the car push back against your inputs. That specific handling model is why the free-roam driving still holds up. Do you prefer that weighty, responsive suspension, or do you wish the cars felt a bit more arcadey and forgiving?",
@@ -352,20 +347,14 @@
       "source": "[Telegram]_Clip_529.mp4",
       "script": "The source label gives no reliable game name or verified action for this clip. Without a verified visual read, I won't claim stunts, vehicles, characters, or outcomes. Let the footage speak; notice only what actually appears, then decide what deserves a replay. Should commentary stick to what is visible? Pick a side\u2014because",
       "created_at": "2026-12-16T07:00:38.998855+00:00"
+    },
+    {
+      "source": "[Telegram]_Clip_529.mp4",
+      "script": "This filename identifies a clip, not its game or the exact event onscreen. A filename cannot tell us whether anyone drives, swims, fights, or escapes. Let the footage speak; notice only what actually appears, then decide what deserves a replay. Would you trust that read or wait for another angle? Pick a side\u2014because",
+      "created_at": "2026-12-16T08:03:18.615041+00:00"
     }
   ],
   "recent_creative_entries": [
-    {
-      "title": "GTA 6 Map: Why Distance Feels Different? (GTA 6 Myth #33)",
-      "hook": "Map Scale Shift",
-      "angle": "story_fact",
-      "topic_angle": "map scale and traversal comparisons",
-      "game": "GTA 6",
-      "created_at": "2026-12-03T05:01:38.199204+00:00",
-      "series_number": 33,
-      "video_id": "m9HxbBxDvuY",
-      "source_key": "pcloud:[GTA6]_Clip_316.mp4"
-    },
     {
       "title": "GTA 5 Suspension: Why Bounces Feel Real? (Physics Deep Dive)? (GTA 5 Myth #34)",
       "hook": "Suspension Shock Logic",
@@ -904,10 +893,20 @@
       "series_number": 82,
       "video_id": "M5EMkzNmO64",
       "source_key": "pcloud:[Telegram]_Clip_529.mp4"
+    },
+    {
+      "title": "Replay It And Make Your Own Call",
+      "hook": "WATCH THE ACTUAL FOOTAGE",
+      "angle": "clip_focused",
+      "topic_angle": "source-tag-only fallback",
+      "game": "Gaming",
+      "created_at": "2026-12-16T08:03:18.615021+00:00",
+      "series_number": 83,
+      "video_id": "KkwJ1MmU73E",
+      "source_key": "pcloud:[Telegram]_Clip_529.mp4"
     }
   ],
   "used_sources": [
-    "mega:[GTA5]_Clip_6697.mp4",
     "pcloud:[GTA5]_Clip_6723.mp4",
     "pcloud:[GTA6]_Clip_316.mp4",
     "mega:[GTA5]_Clip_6697.mp4@135s",
@@ -1006,7 +1005,8 @@
     "pcloud:[Telegram]_Clip_529.mp4@1365s",
     "pcloud:[Telegram]_Clip_529.mp4@1950s",
     "pcloud:[Telegram]_Clip_529.mp4@2210s",
-    "pcloud:[Telegram]_Clip_529.mp4@520s"
+    "pcloud:[Telegram]_Clip_529.mp4@520s",
+    "pcloud:[Telegram]_Clip_529.mp4@910s"
   ],
   "uploaded_source_windows": [
     {
@@ -1943,6 +1943,15 @@
       "video_id": "M5EMkzNmO64",
       "privacy_status": "public",
       "uploaded_at": "2026-12-16T07:01:57.758701+00:00"
+    },
+    {
+      "hash": "f4a717342b849b37b04f5885044c7150e708295ae22c2466f033902e3ed3ec82",
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 910.0,
+      "duration": 65.0,
+      "video_id": "KkwJ1MmU73E",
+      "privacy_status": "public",
+      "uploaded_at": "2026-12-16T08:04:17.140591+00:00"
     }
   ],
   "used_source_windows": [
@@ -2624,6 +2633,13 @@
       "duration": 65.0,
       "hash": "e70fb4d34e17d2b6355775f25088545918cf262ee00d0bf956fe95e8d9293ca9",
       "video_id": "M5EMkzNmO64"
+    },
+    {
+      "source": "pcloud:[Telegram]_Clip_529.mp4",
+      "start_second": 910.0,
+      "duration": 65.0,
+      "hash": "f4a717342b849b37b04f5885044c7150e708295ae22c2466f033902e3ed3ec82",
+      "video_id": "KkwJ1MmU73E"
     }
   ],
   "published_source_files": [
