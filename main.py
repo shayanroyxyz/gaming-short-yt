@@ -85,7 +85,7 @@ class _SafeClientProxy:
     def __init__(self, real_client):
         self.models = _SafeModelsProxy(real_client.models)
 
-import os, re, json, time, random, asyncio, textwrap, subprocess, urllib.parse, xml.etree.ElementTree as ET, requests, edge_tts, hashlib, datetime, base64
+import os, re, json, time, random, asyncio, textwrap, subprocess, urllib.parse, xml.etree.ElementTree as ET, requests, edge_tts, hashlib, datetime, base64, configparser
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
@@ -227,10 +227,13 @@ def _repair_title(title, game_label="Gaming"):
     action_hook = re.search(
         r"\b(?:block|jump|crash|survive|survives|escape|stop|brake|land|hit|save|steal|trap|chase|"
         r"break|flip|launch|fall|dodge|destroy|reach|cross|drive|build|hide|find|trigger|slam|lock|locked|"
-        r"drop|turn|catch|avoid|hold|race|play|plays|playing|watch|watches|watching|notice|noticed|spot|spots|replay|look|find|check|see|guess|disaster|collision|stunt|jump|crash)\b",
+        r"drop|turn|catch|avoid|hold|race|play|plays|playing|watch|watches|watching|notice|noticed|spot|spots|replay|look|check|see|guess|disaster|collision|stunt|"
+        r"open|opens|opened|unwrap|unwraps|unlock|unlocks|plant|plants|grow|grows|hatch|hatches|collect|collects|claim|claims|"
+        r"upgrade|upgrades|trade|trades|adopt|adopts|present|presents|win|wins|run|runs|carry|carries)\b",
         value, re.IGNORECASE
     )
-    if not action_hook:
+    numeric_or_record_hook = re.search(r"(?:^|:\s*)(?:\d{2,}(?:,\d{3})*|record\b)", value, re.IGNORECASE)
+    if not action_hook and not numeric_or_record_hook:
         value = f"{game_label}: One Move From Disaster"
     if re.search(r"\bmyth\s*#?\s*\d+\b", value, re.IGNORECASE):
         value = re.sub(r"\s*\(?\bmyth\s*#?\s*\d+\)?", "", value, flags=re.IGNORECASE).strip()
@@ -327,130 +330,812 @@ def publish_instagram_reel(remote_pcloud_path, ig_caption):
     except Exception as e:
         return f"IG Reel error: {e}"
 
-def fetch_live_hype_context():
-    topics = []
-    for q in ["GTA+6", "GTA+5", "Minecraft", "Roblox", "Valorant"]:
+
+def _load_lane_config(path="channels.txt"):
+    parser = configparser.ConfigParser(interpolation=None)
+    if os.path.isfile(path):
+        parser.read(path, encoding="utf-8")
+    lanes = {}
+    for lane, raw in (parser.items("LANES") if parser.has_section("LANES") else []):
         try:
-            r = requests.get(f"https://news.google.com/rss/search?q={q}+gaming+when:2d&hl=en-US&gl=US&ceid=US:en", timeout=8)
-            root = ET.fromstring(r.text)
-            for item in root.findall(".//item")[:2]:
-                topics.append(item.find("title").text.split(" - ")[0])
-        except Exception:
-            pass
-    return "; ".join(topics[:6]) if topics else "GTA 6 realistic open world details and viral gaming physics"
+            weight_text, channel_text = raw.split("|", 1)
+            weight = float(weight_text.strip())
+            channels = [item.strip() for item in channel_text.split(",") if item.strip()]
+            if weight > 0:
+                lanes[lane.strip().lower()] = {"weight": weight, "channels": channels}
+        except (TypeError, ValueError):
+            print(f"[lanes] Invalid lane config entry ignored: {lane}={raw!r}", flush=True)
+    total = sum(item["weight"] for item in lanes.values())
+    if lanes and abs(total - 100.0) > 0.01:
+        raise RuntimeError(f"channels.txt lane weights must total 100; got {total:g}.")
+    return parser, lanes
+
+
+def _choose_configured_lane(hist, lanes):
+    if not lanes:
+        raise RuntimeError("channels.txt has no valid [LANES] configuration.")
+    recent = [str(x).strip().lower() for x in hist.get("lane_history", [])[-100:]]
+    if not recent:
+        names = list(lanes)
+        return random.choices(names, weights=[lanes[name]["weight"] for name in names], k=1)[0]
+    total_after = len(recent) + 1
+    counts = {name: recent.count(name) for name in lanes}
+    deficits = {name: (total_after * lanes[name]["weight"] / 100.0) - counts[name] for name in lanes}
+    best = max(deficits.values())
+    return random.choice([name for name, value in deficits.items() if abs(value - best) < 1e-9])
+
+
+def _normalize_game_name(value):
+    return re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
+
+
+def _roblox_live_trends(parser=None):
+    """Query Roblox's public game-search API on every run; never assume a game is still hot."""
+    if parser is None:
+        parser, _lanes = _load_lane_config()
+    raw = parser.get("ROBLOX", "games", fallback="Steal a Brainrot|Grow a Garden|Brookhaven RP|Steal An Egg")
+    minimum = parser.getint("ROBLOX", "minimum_live_players", fallback=25000)
+    trends = []
+    for game_name in [x.strip() for x in raw.split("|") if x.strip()]:
+        try:
+            response = requests.get(
+                "https://games.roblox.com/v1/games/search",
+                params={"keyword": game_name, "limit": 10, "sortOrder": "Desc"},
+                headers={"User-Agent": "Mozilla/5.0"},
+                timeout=15,
+            )
+            response.raise_for_status()
+            rows = response.json().get("data", [])
+            needle = _normalize_game_name(game_name)
+            matches = [
+                row for row in rows
+                if needle and (
+                    needle in _normalize_game_name(row.get("name", ""))
+                    or all(token in _normalize_game_name(row.get("name", "")) for token in re.findall(r"[a-z0-9]+", game_name.lower()))
+                )
+            ]
+            if not matches:
+                print(f"[Roblox trends] No exact search result for {game_name}; skipped.", flush=True)
+                continue
+            best = max(matches, key=lambda row: int(row.get("playing") or 0))
+            players = int(best.get("playing") or 0)
+            if players < minimum:
+                print(f"[Roblox trends] {game_name}: {players:,} live players, below {minimum:,}; treated as cold.", flush=True)
+                continue
+            trends.append({
+                "configured_name": game_name,
+                "name": str(best.get("name") or game_name),
+                "playing": players,
+                "place_id": best.get("rootPlaceId") or best.get("id"),
+                "visits": int(best.get("visits") or 0),
+            })
+        except Exception as exc:
+            print(f"[Roblox trends] {game_name} lookup failed: {type(exc).__name__}: {exc}", flush=True)
+    trends.sort(key=lambda row: row["playing"], reverse=True)
+    print("[Roblox trends] Live shortlist: " + json.dumps(trends, ensure_ascii=False), flush=True)
+    return trends
+
+
+def _fetch_fortnite_live_context():
+    """Read the current season and current Battle Royale stories; fail closed if season is unknown."""
+    result = {"season": "", "news": [], "source": "Fortnite season feed + Epic Games official news"}
+    try:
+        season_response = requests.get(
+            "https://fortnite-api.com/v2/season",
+            params={"language": "en"},
+            headers={"User-Agent": "gaming-short-yt/1.0"},
+            timeout=15,
+        )
+        season_response.raise_for_status()
+        season_data = season_response.json().get("data", {})
+        if season_data.get("isCurrentSeason") is not True:
+            raise RuntimeError("season feed did not confirm a current season")
+        chapter, season = season_data.get("chapter"), season_data.get("season")
+        result["season"] = str(season_data.get("name") or "").strip()
+        if not result["season"] and chapter and season:
+            result["season"] = f"Fortnite {chapter} Season {season}"
+        if not result["season"]:
+            raise RuntimeError("season feed returned no current season name")
+    except Exception as exc:
+        print(f"[Fortnite] Current season verification failed: {type(exc).__name__}: {exc}", flush=True)
+        return None
+    try:
+        news_response = requests.get(
+            "https://fortnitecontent-website-prod07.ol.epicgames.com/content/api/pages/fortnite-game",
+            params={"lang": "en-US"},
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=18,
+        )
+        news_response.raise_for_status()
+        page = news_response.json()
+        node = page.get("battleroyalenews", {}).get("news", {})
+        messages = node.get("messages", []) if isinstance(node, dict) else []
+        for item in messages[:12]:
+            title = str(item.get("title") or "").strip()
+            body = re.sub(r"<[^>]+>", " ", str(item.get("body") or ""))
+            body = re.sub(r"\s+", " ", body).strip()
+            if title:
+                result["news"].append({"title": title[:180], "body": body[:500]})
+    except Exception as exc:
+        print(f"[Fortnite] Epic news feed unavailable: {type(exc).__name__}: {exc}", flush=True)
+        return None
+    if not result["news"]:
+        print("[Fortnite] Official news feed returned no current Battle Royale stories; lane paused.", flush=True)
+        return None
+    print("[Fortnite] Verified live context: " + json.dumps(result, ensure_ascii=False)[:1800], flush=True)
+    return result
+
+
+def _lane_matches_source(lane, source_name, game_hint=""):
+    label = _normalize_game_name(source_name)
+    hint = _normalize_game_name(game_hint)
+    if not label:
+        return False
+    if lane == "roblox":
+        if not hint:
+            return False
+        return hint in label or "roblox" in label or any(
+            _normalize_game_name(name) in label
+            for name in ("Steal a Brainrot", "Grow a Garden", "Brookhaven RP", "Steal An Egg")
+        )
+    if lane == "fortnite":
+        return "fortnite" in label
+    if lane == "minecraft":
+        return "minecraft" in label
+    if lane == "facts":
+        return any(term in label for term in ("roblox", "fortnite", "minecraft"))
+    if lane == "random_viral":
+        return not any(term in label for term in ("roblox", "fortnite", "minecraft")) and label not in ("gaming", "gameplay", "video")
+    return False
+
+
+def _select_roblox_game_for_pool(trends, pool):
+    """Pick the most active configured Roblox game that has matching licensed/local footage."""
+    available = [name for _remote, name in pool]
+    for trend in trends:
+        needle = _normalize_game_name(trend["configured_name"])
+        if any(needle and needle in _normalize_game_name(name) for name in available):
+            return trend["configured_name"], trend
+    return None, None
+
+
+
+def fetch_live_hype_context(lane="random_viral", game_name=""):
+    topics = []
+    query = (game_name or lane or "gaming").replace(" ", "+")
+    for term in (f"{query}+game+update", f"{query}+viral+gameplay", "US+gaming+news"):
+        try:
+            response = requests.get(
+                f"https://news.google.com/rss/search?q={term}+when:3d&hl=en-US&gl=US&ceid=US:en",
+                timeout=10,
+            )
+            response.raise_for_status()
+            root = ET.fromstring(response.text)
+            for item in root.findall(".//item")[:3]:
+                title = item.findtext("title", "").split(" - ")[0].strip()
+                if title and title not in topics:
+                    topics.append(title)
+        except Exception as exc:
+            print(f"[trend] News lookup skipped: {type(exc).__name__}", flush=True)
+    return "; ".join(topics[:8])
 
 def ask_ai_brain(prompt):
     """Use dynamically discovered free providers; return None if all are unavailable."""
     return generate_viral_script_waterfall(prompt)
 
+def _source_license_allowed(value):
+    """Allow commercial reuse and edits only; reject NC/ND licenses."""
+    license_text = str(value or "").strip().lower()
+    if any(marker in license_text for marker in ("-nc", "/nc/", "noncommercial", "non-commercial", "-nd", "/nd/", "no derivatives")):
+        return False
+    return any(marker in license_text for marker in (
+        "creativecommons.org/licenses/by/", "creativecommons.org/licenses/by-sa/",
+        "creativecommons.org/publicdomain/zero/", "creativecommons.org/publicdomain/mark/",
+        "creative commons attribution", "cc-by", "cc by",
+        "public domain", "cc0", "cc-zero"
+    ))
+
+
+def _archive_license_for_url(url):
+    """Return Archive.org metadata only when the item declares a reusable license."""
+    parsed = urllib.parse.urlparse(str(url or ""))
+    if parsed.netloc.lower() not in ("archive.org", "www.archive.org") or "/download/" not in parsed.path:
+        return None
+    parts = [part for part in parsed.path.split("/") if part]
+    try:
+        identifier = parts[parts.index("download") + 1]
+        response = requests.get(
+            f"https://archive.org/metadata/{urllib.parse.quote(identifier)}",
+            timeout=20
+        )
+        response.raise_for_status()
+        metadata = response.json()
+        license_value = metadata.get("metadata", {}).get("licenseurl", "")
+        if not _source_license_allowed(license_value):
+            print(f"[source] Archive.org item rejected: no reusable license ({identifier}).", flush=True)
+            return None
+        return metadata
+    except Exception as exc:
+        print(f"[source] Archive.org metadata check failed: {type(exc).__name__}: {exc}", flush=True)
+        return None
+
+
+def _archive_cc_candidates():
+    """Discover only Archive.org movie items whose metadata declares a CC/PD license."""
+    query = (
+        'mediatype:movies AND (licenseurl:*creativecommons.org* OR licenseurl:*publicdomain*) '
+        'AND (subject:gameplay OR subject:video_games OR title:gameplay OR title:"video game")'
+    )
+    try:
+        response = requests.get(
+            "https://archive.org/advancedsearch.php",
+            params={
+                "q": query,
+                "fl[]": ["identifier", "title", "licenseurl"],
+                "rows": 30,
+                "page": 1,
+                "output": "json",
+            },
+            timeout=25,
+        )
+        response.raise_for_status()
+        docs = response.json().get("response", {}).get("docs", [])
+    except Exception as exc:
+        print(f"[source] Archive.org CC search failed: {type(exc).__name__}: {exc}", flush=True)
+        return []
+
+    candidates = []
+    for doc in docs:
+        identifier = str(doc.get("identifier", "")).strip()
+        if not identifier or not _source_license_allowed(doc.get("licenseurl", "")):
+            continue
+        try:
+            item_response = requests.get(
+                f"https://archive.org/metadata/{urllib.parse.quote(identifier)}",
+                timeout=20,
+            )
+            item_response.raise_for_status()
+            item = item_response.json()
+            license_value = item.get("metadata", {}).get("licenseurl", "")
+            if not _source_license_allowed(license_value):
+                continue
+            files = item.get("files", [])
+            video_file = next((
+                entry for entry in files
+                if str(entry.get("name", "")).lower().endswith((".mp4", ".mkv", ".webm"))
+                and not entry.get("private")
+            ), None)
+            if not video_file:
+                continue
+            filename = str(video_file["name"])
+            url = (
+                "https://archive.org/download/"
+                + urllib.parse.quote(identifier, safe="")
+                + "/"
+                + urllib.parse.quote(filename, safe="/")
+            )
+            candidates.append((url, license_value, str(doc.get("title", identifier))))
+        except Exception as exc:
+            print(f"[source] Archive.org item skipped ({identifier}): {type(exc).__name__}: {exc}", flush=True)
+    print(f"[source] Archive.org CC/PD search returned {len(candidates)} eligible video file(s).", flush=True)
+    return candidates
+
+
+def _read_source_urls(path):
+    if not os.path.isfile(path):
+        print(f"[source] {path} is absent; skipping.", flush=True)
+        return []
+    try:
+        with open(path, "r", encoding="utf-8") as source_file:
+            return [
+                line.strip() for line in source_file
+                if line.strip() and not line.lstrip().startswith("#")
+            ]
+    except Exception as exc:
+        print(f"[source] Could not read {path}: {type(exc).__name__}: {exc}", flush=True)
+        return []
+
+
+def _youtube_rss_candidates():
+    """Read explicitly configured channel feeds; an empty channels.txt is a quiet no-op."""
+    parser, _lanes = _load_lane_config()
+    channel_entries = []
+    if parser.has_section("RSS_CHANNEL_IDS"):
+        channel_entries = [value.strip() for _key, value in parser.items("RSS_CHANNEL_IDS") if value.strip()]
+    if not channel_entries:
+        print("[RSS] No channel IDs in [RSS_CHANNEL_IDS]; lane handles are trend references only.", flush=True)
+        return []
+
+    candidates = []
+    for entry in channel_entries:
+        channel_id = entry.strip()
+        match = re.search(r"(?:youtube\.com/channel/)(UC[\w-]+)", channel_id)
+        if match:
+            channel_id = match.group(1)
+        if not re.fullmatch(r"UC[\w-]{20,}", channel_id):
+            print(f"[RSS] Skipping invalid channel ID/URL: {entry[:100]}", flush=True)
+            continue
+        feed_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
+        try:
+            response = requests.get(feed_url, timeout=15, headers={"User-Agent": "Mozilla/5.0"})
+            response.raise_for_status()
+            root = ET.fromstring(response.text)
+            found = 0
+            for item in root.findall("{http://www.w3.org/2005/Atom}entry")[:8]:
+                video_id = item.findtext("{http://www.youtube.com/xml/schemas/2015}videoId", "")
+                title = item.findtext("{http://www.w3.org/2005/Atom}title", "")
+                if video_id:
+                    candidates.append((
+                        f"https://www.youtube.com/watch?v={video_id}",
+                        "",
+                        title or video_id,
+                    ))
+                    found += 1
+            print(f"[RSS] {channel_id}: {found} recent video(s) found.", flush=True)
+        except Exception as exc:
+            print(f"[RSS] {channel_id} failed: {type(exc).__name__}: {exc}", flush=True)
+    return candidates
+
+
+def _yt_dlp_metadata(url):
+    """Inspect metadata only; never download during this check."""
+    try:
+        result = subprocess.run(
+            ["yt-dlp", "--dump-single-json", "--skip-download", "--no-warnings", "--no-playlist", url],
+            check=True, capture_output=True, text=True, timeout=90,
+        )
+        metadata = json.loads(result.stdout)
+        print(
+            "[yt-dlp] metadata: "
+            f"title={str(metadata.get('title', ''))[:100]!r}, "
+            f"duration={metadata.get('duration')}, "
+            f"is_live={metadata.get('is_live')}, live_status={metadata.get('live_status')!r}, "
+            f"license={str(metadata.get('license', ''))[:100]!r}",
+            flush=True,
+        )
+        return metadata
+    except Exception as exc:
+        print(f"[yt-dlp] metadata check failed for {url[:140]}: {type(exc).__name__}: {exc}", flush=True)
+        return None
+
+
+def _external_window_from_candidate(url, label, hist, declared_license=""):
+    """Download one non-overlapping licensed window, never an entire long video."""
+    metadata = _yt_dlp_metadata(url)
+    if not metadata:
+        return None
+    actual_license = metadata.get("license") or declared_license
+    if not _source_license_allowed(actual_license):
+        print(f"[source] REJECTED {label}: no explicit Creative Commons/public-domain license.", flush=True)
+        return None
+
+    title = str(metadata.get("title") or label or "licensed_gameplay").strip()
+    source_key = "external:" + str(metadata.get("webpage_url") or url)
+    used_entries = [
+        entry for entry in (
+            hist.get("uploaded_source_windows", []) + hist.get("used_source_windows", [])
+        ) if isinstance(entry, dict) and str(entry.get("source", "")) == source_key
+    ]
+    starts_used = []
+    for entry in used_entries:
+        try:
+            starts_used.append(float(entry.get("start_second", 0.0)))
+        except (TypeError, ValueError):
+            continue
+    used_hashes = {
+        entry.get("hash") for entry in (
+            hist.get("uploaded_source_windows", []) + hist.get("used_source_windows", [])
+        ) if isinstance(entry, dict) and entry.get("hash")
+    }
+
+    is_live = bool(metadata.get("is_live")) or metadata.get("live_status") in ("is_live", "is_upcoming")
+    if is_live:
+        if metadata.get("live_status") == "is_upcoming":
+            print(f"[Streamlink] {label}: upcoming live stream, not recording.", flush=True)
+            return None
+        output_path = "/tmp/gta_external_live.mp4"
+        try:
+            if os.path.exists(output_path):
+                os.remove(output_path)
+            subprocess.run(
+                ["streamlink", "--hls-duration", "65", "--output", output_path, url, "best"],
+                check=True, capture_output=True, text=True, timeout=150,
+            )
+            if not os.path.isfile(output_path) or os.path.getsize(output_path) < 100_000:
+                raise RuntimeError("Streamlink did not produce a valid 65-second recording.")
+            live_duration = float(subprocess.check_output(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                 "-of", "default=noprint_wrappers=1:nokey=1", output_path],
+                text=True, timeout=30,
+            ).strip())
+            if not (58.5 <= live_duration <= 66.0):
+                raise RuntimeError(f"Streamlink recording duration invalid: {live_duration:.2f}s.")
+            # Use the capture epoch as the live-stream segment key so each new recording
+            # is distinct while an already-recorded segment still hashes identically.
+            start_second = float(int(time.time()))
+            window_seconds = 65.0
+            source_duration = float(metadata.get("duration") or window_seconds)
+            source_hash = source_window_hash(source_key, start_second, window_seconds)
+            if source_hash in used_hashes:
+                print(f"[Streamlink] duplicate live-source window rejected: {label}", flush=True)
+                return None
+            print(f"[Streamlink] recorded a licensed live segment from {label}.", flush=True)
+            return title, output_path, source_hash, start_second, window_seconds, source_key
+        except Exception as exc:
+            print(f"[Streamlink] failed for {label}: {type(exc).__name__}: {exc}", flush=True)
+            return None
+
+    try:
+        source_duration = float(metadata.get("duration") or 0)
+    except (TypeError, ValueError):
+        source_duration = 0.0
+    if source_duration < 58.5:
+        print(f"[yt-dlp] {label}: source too short ({source_duration:.2f}s).", flush=True)
+        return None
+
+    window_seconds = min(65.0, source_duration)
+    window_count = int((source_duration - window_seconds) // 65.0) + 1
+    candidate_starts = [float(index * 65.0) for index in range(window_count)]
+    available_starts = [
+        start for start in candidate_starts
+        if all(abs(start - previous) >= 65.0 for previous in starts_used)
+        and source_window_hash(source_key, start, window_seconds) not in used_hashes
+    ]
+    if not available_starts:
+        print(f"[yt-dlp] {label}: all non-overlapping windows already used.", flush=True)
+        return None
+
+    start_second = random.choice(available_starts)
+    output_prefix = "/tmp/gta_external_source"
+    try:
+        for existing in os.listdir("/tmp"):
+            if existing.startswith("gta_external_source") and existing.lower().endswith((".mp4", ".mkv", ".webm")):
+                try:
+                    os.remove(os.path.join("/tmp", existing))
+                except OSError:
+                    pass
+        subprocess.run(
+            [
+                "yt-dlp", "--no-warnings", "--no-playlist", "--force-overwrites",
+                "--download-sections", f"*{start_second:.3f}-{start_second + window_seconds:.3f}",
+                "--force-keyframes-at-cuts", "-f", "bv*+ba/b",
+                "--merge-output-format", "mp4", "-o", output_prefix + ".%(ext)s", url,
+            ],
+            check=True, capture_output=True, text=True, timeout=360,
+        )
+        downloaded = next((
+            os.path.join("/tmp", name) for name in os.listdir("/tmp")
+            if name.startswith("gta_external_source") and name.lower().endswith((".mp4", ".mkv", ".webm"))
+            and os.path.isfile(os.path.join("/tmp", name))
+        ), None)
+        if not downloaded or os.path.getsize(downloaded) < 100_000:
+            raise RuntimeError("yt-dlp section download produced no valid video.")
+        output_path = "/tmp/gta_external_window.mp4"
+        if os.path.exists(output_path):
+            os.remove(output_path)
+        subprocess.run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", downloaded,
+                "-t", f"{window_seconds:.1f}", "-map", "0:v:0", "-map", "0:a?",
+                "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", output_path,
+            ],
+            check=True, capture_output=True, text=True, timeout=180,
+        )
+        if not os.path.isfile(output_path) or os.path.getsize(output_path) < 100_000:
+            raise RuntimeError("FFmpeg did not produce a valid partial clip.")
+        source_hash = source_window_hash(source_key, start_second, window_seconds)
+        if source_hash in used_hashes:
+            print(f"[source] duplicate external window rejected: {label}", flush=True)
+            return None
+        print(
+            f"[source] partial licensed window ready: {label} at {start_second:.1f}s "
+            f"({window_seconds:.1f}s of {source_duration:.1f}s).",
+            flush=True,
+        )
+        return title, output_path, source_hash, start_second, window_seconds, source_key
+    except Exception as exc:
+        print(f"[yt-dlp] partial download failed for {label}: {type(exc).__name__}: {exc}", flush=True)
+
+    # Cobalt is deliberately restricted to already-licensed clips no longer than one Short.
+    if source_duration <= 65.0:
+        try:
+            response = requests.post(
+                "https://api.cobalt.tools/",
+                json={"url": url, "downloadMode": "auto", "filenameStyle": "basic"},
+                headers={"Accept": "application/json", "Content-Type": "application/json"},
+                timeout=25,
+            )
+            response.raise_for_status()
+            cobalt_data = response.json()
+            download_url = cobalt_data.get("url")
+            if cobalt_data.get("status") == "tunnel" and download_url:
+                media = requests.get(download_url, stream=True, timeout=90)
+                media.raise_for_status()
+                output_path = "/tmp/gta_external_cobalt.mp4"
+                with open(output_path, "wb") as output_file:
+                    for chunk in media.iter_content(chunk_size=1024 * 1024):
+                        if chunk:
+                            output_file.write(chunk)
+                if os.path.getsize(output_path) >= 100_000:
+                    cobalt_duration = float(subprocess.check_output(
+                        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                         "-of", "default=noprint_wrappers=1:nokey=1", output_path],
+                        text=True, timeout=30,
+                    ).strip())
+                    if not (58.5 <= cobalt_duration <= 66.0):
+                        raise RuntimeError(f"Cobalt clip duration invalid: {cobalt_duration:.2f}s.")
+                    source_hash = source_window_hash(source_key, 0.0, cobalt_duration)
+                    if source_hash not in used_hashes:
+                        print(f"[cobalt] last-resort licensed short retrieved: {label}.", flush=True)
+                        return title, output_path, source_hash, 0.0, cobalt_duration, source_key
+        except Exception as exc:
+            print(f"[cobalt] last fallback failed for {label}: {type(exc).__name__}: {exc}", flush=True)
+    return None
+
+
+def _discover_external_source_window(hist, lane="", game_hint=""):
+    """Try repo sources/RSS only when candidate metadata matches the selected content lane."""
+    candidates = []
+    source_urls = _read_source_urls("sources.txt")
+    for url in source_urls:
+        archive_metadata = _archive_license_for_url(url)
+        if archive_metadata:
+            identifier = next(
+                (part for part in urllib.parse.urlparse(url).path.split("/") if part),
+                "archive_item",
+            )
+            candidates.append((url, archive_metadata.get("metadata", {}).get("licenseurl", ""), identifier))
+        else:
+            print(f"[source] Existing source skipped unless Archive.org confirms CC/PD rights: {url[:140]}", flush=True)
+
+    # If the repository's existing Archive.org URL is not reusable, search only CC/PD gameplay media.
+    candidates.extend(_archive_cc_candidates())
+    print(f"[source] {len(candidates)} repository/Archive.org candidate(s) queued.", flush=True)
+
+    # RSS is a lightweight feed check and runs before any yt-dlp metadata/download work.
+    rss_candidates = _youtube_rss_candidates()
+    if not rss_candidates:
+        print("[RSS] No configured channel candidates; continuing without RSS.", flush=True)
+
+    # Keep repository sources ahead of RSS candidates; yt-dlp verifies license and metadata next.
+    for url, license_value, label in candidates:
+        if lane and not _lane_matches_source(lane, label, game_hint):
+            print(f"[source] Candidate skipped: {label[:100]!r} does not match lane {lane}.", flush=True)
+            continue
+        try:
+            result = _external_window_from_candidate(url, label, hist, license_value)
+            if result:
+                return result
+        except Exception as exc:
+            print(f"[source] Candidate failed safely ({label}): {type(exc).__name__}: {exc}", flush=True)
+
+    for url, license_value, label in rss_candidates:
+        if lane and not _lane_matches_source(lane, label, game_hint):
+            print(f"[RSS] Candidate skipped: {label[:100]!r} does not match lane {lane}.", flush=True)
+            continue
+        # yt-dlp metadata must independently report a CC/PD license before any media is fetched.
+        try:
+            result = _external_window_from_candidate(url, label, hist, license_value)
+            if result:
+                return result
+        except Exception as exc:
+            print(f"[RSS] Candidate failed safely ({label}): {type(exc).__name__}: {exc}", flush=True)
+    return None
+
+
 def stream_unique_action_clips(hist, focus):
-    """Download a cloud source and extract a fresh, non-overlapping window up to 65 seconds."""
+    """Prefer unused cloud windows, then licensed repo sources, then least-used old windows."""
     max_window_seconds = 65.0
     min_window_seconds = 58.5
     conf = os.environ.get("RCLONE_CONF", "").strip()
-    if not conf:
-        raise RuntimeError("Missing RCLONE_CONF secret.")
-
-    config_dir = os.path.expanduser("~/.config/rclone")
-    os.makedirs(config_dir, exist_ok=True)
-    with open(os.path.join(config_dir, "rclone.conf"), "w", encoding="utf-8") as config_file:
-        config_file.write(conf)
-
     pool, remote_errors = [], []
-    for remote in ("mega", "pcloud"):
-        try:
-            raw = subprocess.check_output(
-                ["rclone", "lsjson", f"{remote}:GTA_Clips"],
-                stderr=subprocess.PIPE, text=True, timeout=90
+    lane_parser, lane_config = _load_lane_config()
+    configured_folders = []
+    if lane_parser.has_section("CLIP_FOLDERS"):
+        for _lane_name, raw_folders in lane_parser.items("CLIP_FOLDERS"):
+            configured_folders.extend(
+                folder.strip().strip("/") for folder in raw_folders.split(",") if folder.strip()
             )
-            for item in json.loads(raw):
-                name = item.get("Name", "")
-                if not item.get("IsDir") and name.lower().endswith((".mp4", ".mkv", ".webm")):
-                    pool.append((remote, name))
-        except Exception as exc:
-            remote_errors.append(f"{remote}: {type(exc).__name__}")
-
+    configured_folders = list(dict.fromkeys(configured_folders))
+    if not configured_folders:
+        raise RuntimeError("channels.txt has no [CLIP_FOLDERS] entries; refusing to scan an unrelated folder.")
+    if conf:
+        config_dir = os.path.expanduser("~/.config/rclone")
+        os.makedirs(config_dir, exist_ok=True)
+        with open(os.path.join(config_dir, "rclone.conf"), "w", encoding="utf-8") as config_file:
+            config_file.write(conf)
+        for remote in ("mega", "pcloud"):
+            for folder in configured_folders:
+                try:
+                    raw = subprocess.check_output(
+                        ["rclone", "lsjson", f"{remote}:{folder}"],
+                        stderr=subprocess.PIPE, text=True, timeout=90
+                    )
+                    for item in json.loads(raw):
+                        name = item.get("Name", "")
+                        if not item.get("IsDir") and name.lower().endswith((".mp4", ".mkv", ".webm")):
+                            pool.append((remote, f"{folder}/{name}"))
+                except Exception as exc:
+                    print(f"[pool] {remote}:{folder} unavailable: {type(exc).__name__}: {exc}", flush=True)
+    else:
+        remote_errors.append("RCLONE_CONF missing; cloud pool unavailable")
+        print("[pool] RCLONE_CONF missing; skipping cloud listing and trying licensed repository sources.", flush=True)
+    target_lane = _choose_configured_lane(hist, lane_config)
+    hist["_active_lane"] = target_lane
+    hist["_active_game"] = ""
+    hist["_active_context"] = {}
+    game_hint = ""
+    if target_lane == "roblox":
+        trends = _roblox_live_trends(lane_parser)
+        game_hint, selected_trend = _select_roblox_game_for_pool(trends, pool)
+        if not selected_trend:
+            print("[lanes] Roblox lane paused: no currently hot configured experience has matching footage.", flush=True)
+            pool = []
+        else:
+            hist["_active_game"] = "Roblox: " + game_hint
+            hist["_active_context"] = {"roblox_trends": trends, "selected": selected_trend}
+            pool = [(remote, name) for remote, name in pool if _normalize_game_name(game_hint) in _normalize_game_name(name)]
+            print(f"[lanes] Roblox target selected: {game_hint} ({selected_trend['playing']:,} live players).", flush=True)
+    elif target_lane == "fortnite":
+        fortnite_context = _fetch_fortnite_live_context()
+        if not fortnite_context:
+            print("[lanes] Fortnite lane paused: current season/news could not be verified.", flush=True)
+            pool = []
+        else:
+            hist["_active_game"] = "Fortnite"
+            hist["_active_context"] = fortnite_context
+            pool = [(remote, name) for remote, name in pool if _lane_matches_source("fortnite", name)]
+    elif target_lane == "minecraft":
+        hist["_active_game"] = "Minecraft"
+        hist["_active_context"] = {"news": fetch_live_hype_context("minecraft", "Minecraft")}
+        pool = [(remote, name) for remote, name in pool if _lane_matches_source("minecraft", name)]
+    elif target_lane == "facts":
+        hist["_active_context"] = {"news": fetch_live_hype_context("facts", "gaming facts")}
+        pool = [(remote, name) for remote, name in pool if _lane_matches_source("facts", name)]
+    elif target_lane == "random_viral":
+        hist["_active_context"] = {"news": fetch_live_hype_context("random_viral", "viral games")}
+        pool = [(remote, name) for remote, name in pool if _lane_matches_source("random_viral", name)]
     if not pool:
-        detail = ", ".join(remote_errors) if remote_errors else "No supported video files found"
-        raise RuntimeError(f"No source clips available in MEGA/pCloud GTA_Clips ({detail}).")
-
-    # Probe each cloud source's duration before selecting it. Use a 65s window
-    # when available (at least 58.5s is required for the longest supported Short).
-    random.shuffle(pool)
-    focus_key = str(focus or "auto").lower()
-    focused_pool = [(r, n) for r, n in pool if focus_key != "auto" and focus_key in n.lower()]
-    if focused_pool:
-        pool = focused_pool + [item for item in pool if item not in focused_pool]
+        print(f"[lanes] No matching footage for {target_lane}; refusing to substitute an unrelated game.", flush=True)
 
     uploaded_entries = [
         entry for entry in (hist.get("uploaded_source_windows", []) + hist.get("used_source_windows", []))
         if isinstance(entry, dict)
     ]
     used_sources = hist.setdefault("used_sources", [])
-
+    used_hashes = {entry.get("hash") for entry in uploaded_entries if entry.get("hash")}
+    fallback_candidates = []
     chosen = None
-    exhausted_files = []
-    for remote, fname in pool:
-        ext = os.path.splitext(fname)[1].lower()
-        if ext not in (".mp4", ".mkv", ".webm"):
-            continue
-        source_key = f"{remote}:{fname}"
-        local_full = os.path.join("/tmp", f"gta_source_{remote}_{hashlib.sha1(fname.encode('utf-8')).hexdigest()[:10]}{ext}")
-        try:
-            if os.path.exists(local_full):
-                os.remove(local_full)
-            print(f">> Downloading selected source from {remote}: {fname}")
-            subprocess.run(
-                ["rclone", "copyto", f"{remote}:GTA_Clips/{fname}", local_full,
-                 "--retries", "3", "--low-level-retries", "5",
-                 "--timeout", "90s", "--contimeout", "30s"],
-                check=True, capture_output=True, text=True, timeout=540
+
+    if pool:
+        print(f"[pool] Found {len(pool)} cloud video file(s). Checking unused windows.", flush=True)
+        random.shuffle(pool)
+        focus_key = str(focus or "auto").lower()
+        focused_pool = [(r, n) for r, n in pool if focus_key != "auto" and focus_key in n.lower()]
+        if focused_pool:
+            pool = focused_pool + [item for item in pool if item not in focused_pool]
+
+        for remote, fname in pool:
+            ext = os.path.splitext(fname)[1].lower()
+            if ext not in (".mp4", ".mkv", ".webm"):
+                continue
+            source_key = f"{remote}:{fname}"
+            local_full = os.path.join(
+                "/tmp",
+                f"gta_source_{remote}_{hashlib.sha1(fname.encode('utf-8')).hexdigest()[:10]}{ext}",
             )
-            if not os.path.isfile(local_full) or os.path.getsize(local_full) < 100_000:
-                raise RuntimeError("download did not produce a valid local video file")
-            duration_text = subprocess.check_output(
-                ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                 "-of", "default=noprint_wrappers=1:nokey=1", local_full],
-                text=True, stderr=subprocess.PIPE, timeout=60
-            ).strip()
-            duration = float(duration_text)
-            if not (min_window_seconds <= duration < 86400):
-                print(f">> Skipping {source_key}: source is shorter than {min_window_seconds:.0f}s ({duration:.2f}s).")
-                continue
-            window_seconds = min(max_window_seconds, duration)
-            starts_used = []
-            for entry in uploaded_entries:
-                entry_source = str(entry.get("source", ""))
-                if entry_source == source_key:
-                    try:
-                        starts_used.append(float(entry.get("start_second", 0.0)))
-                    except (TypeError, ValueError):
-                        continue
-            window_count = int((duration - window_seconds) // max_window_seconds) + 1
-            candidate_starts = [float(i * max_window_seconds) for i in range(window_count)]
-            available_starts = [
-                start for start in candidate_starts
-                if all(abs(start - used_start) >= max_window_seconds for used_start in starts_used)
-            ]
-            used_count = len(candidate_starts) - len(available_starts)
-            used_ratio = used_count / max(1, window_count)
-            if used_ratio > 0.85 or not available_starts:
-                exhausted_files.append(f"{source_key} ({used_ratio:.0%} used)")
-                continue
-            start_second = random.choice(available_starts)
-            chosen = (remote, fname, local_full, duration, window_seconds, start_second, source_key, starts_used)
-            break
-        except Exception as exc:
-            print(f"⚠️ Cloud source skipped; trying next source: {source_key}: {type(exc).__name__}: {exc}")
-            exhausted_files.append(f"{source_key} (source error: {type(exc).__name__})")
-            continue
+            try:
+                if os.path.exists(local_full):
+                    os.remove(local_full)
+                print(f"[pool] Checking cloud file: {source_key}", flush=True)
+                subprocess.run(
+                    [
+                        "rclone", "copyto", f"{remote}:{fname}", local_full,
+                        "--retries", "3", "--low-level-retries", "5",
+                        "--timeout", "90s", "--contimeout", "30s",
+                    ],
+                    check=True, capture_output=True, text=True, timeout=540,
+                )
+                if not os.path.isfile(local_full) or os.path.getsize(local_full) < 100_000:
+                    raise RuntimeError("cloud copy did not produce a valid local video file")
+                duration_text = subprocess.check_output(
+                    [
+                        "ffprobe", "-v", "error", "-show_entries", "format=duration",
+                        "-of", "default=noprint_wrappers=1:nokey=1", local_full,
+                    ],
+                    text=True, stderr=subprocess.PIPE, timeout=60,
+                ).strip()
+                duration = float(duration_text)
+                if not (min_window_seconds <= duration < 86400):
+                    print(f"[pool] Skipping {source_key}: invalid/short duration {duration:.2f}s.", flush=True)
+                    continue
+
+                window_seconds = min(max_window_seconds, duration)
+                starts_used = []
+                for entry in uploaded_entries:
+                    if str(entry.get("source", "")) == source_key:
+                        try:
+                            starts_used.append(float(entry.get("start_second", 0.0)))
+                        except (TypeError, ValueError):
+                            pass
+
+                window_count = int((duration - window_seconds) // max_window_seconds) + 1
+                candidate_starts = [float(index * max_window_seconds) for index in range(window_count)]
+                available_starts = [
+                    start for start in candidate_starts
+                    if all(abs(start - previous) >= max_window_seconds for previous in starts_used)
+                    and source_window_hash(source_key, start, window_seconds) not in used_hashes
+                ]
+                used_ratio = (window_count - len(available_starts)) / max(1, window_count)
+                if available_starts and used_ratio <= 0.85:
+                    start_second = random.choice(available_starts)
+                    chosen = (
+                        remote, fname, local_full, duration, window_seconds,
+                        start_second, source_key, starts_used,
+                    )
+                    print(
+                        f"[pool] UNUSED WINDOW selected: {source_key}@{start_second:.0f}s "
+                        f"({used_ratio:.0%} used).",
+                        flush=True,
+                    )
+                    break
+                if available_starts:
+                    fallback_candidates.append((
+                        used_ratio, remote, fname, local_full, duration,
+                        window_seconds, available_starts, source_key, starts_used,
+                    ))
+                    print(
+                        f"[pool] {source_key}: {used_ratio:.0%} used; "
+                        f"{len(available_starts)} non-overlapping old window(s) reserved for last fallback.",
+                        flush=True,
+                    )
+                else:
+                    print(f"[pool] {source_key}: no unused non-overlapping window remains.", flush=True)
+            except Exception as exc:
+                print(f"[pool] Source skipped: {source_key}: {type(exc).__name__}: {exc}", flush=True)
 
     if chosen is None:
-        details = "; ".join(exhausted_files[:5])
-        raise RuntimeError(
-            "No unused source windows up to 65 seconds remain in the cloud pool; "
-            f"files are only exhausted after >85% of their candidate windows are used. {details}"
+        print("[pool] No normal unused cloud window; trying licensed repository sources.", flush=True)
+        external = _discover_external_source_window(hist, target_lane, game_hint)
+        if external:
+            fname, local_clip, source_hash, start_second, window_seconds, source_key = external
+            used_sources.append(f"{source_key}@{start_second:.0f}s")
+            hist["used_sources"] = used_sources[-500:]
+            print(f"[source] New licensed source selected: {source_key}@{start_second:.0f}s.", flush=True)
+            return fname, local_clip, source_hash, start_second, window_seconds, source_key
+
+    if chosen is None and fallback_candidates:
+        fallback_candidates.sort(key=lambda candidate: (candidate[0], -len(candidate[6])))
+        (
+            used_ratio, remote, fname, local_full, duration,
+            window_seconds, available_starts, source_key, starts_used,
+        ) = fallback_candidates[0]
+        start_second = random.choice(available_starts)
+        chosen = (
+            remote, fname, local_full, duration, window_seconds,
+            start_second, source_key, starts_used,
         )
+        print(
+            f"[pool] LAST RESORT: least-used old file {source_key}, "
+            f"window {start_second:.0f}s, {used_ratio:.0%} previously used. "
+            "Duplicate-window hashes and overlap checks passed.",
+            flush=True,
+        )
+
+    if chosen is None:
+        reasons = []
+        if remote_errors:
+            reasons.extend(remote_errors)
+        if not pool:
+            reasons.append("MEGA/pCloud pool is empty or inaccessible")
+        else:
+            reasons.append("no unused cloud window and no licensed external source found")
+        reason = "; ".join(reasons)
+        print(f"[pool] STOPPING CLEANLY: {reason}", flush=True)
+        deliver_to_telegram(f"⚠️ Pool khali hai, nayi licensed video nahi mili. Upload skip hua. Wajah: {reason[:700]}")
+        return None
 
     remote, fname, local_full, source_duration, window_seconds, start_second, source_key, starts_used = chosen
     local_clip = "/tmp/gta_source_window.mp4"
@@ -464,9 +1149,9 @@ def stream_unique_action_clips(hist, focus):
             "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
             "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
-            local_clip
+            local_clip,
         ],
-        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=240
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=240,
     )
     if not os.path.isfile(local_clip) or os.path.getsize(local_clip) < 100_000:
         raise RuntimeError(f"Could not extract selected {window_seconds:.1f}-second gameplay window from {fname}.")
@@ -474,27 +1159,27 @@ def stream_unique_action_clips(hist, focus):
     window_duration_text = subprocess.check_output(
         [
             "ffprobe", "-v", "error", "-show_entries", "format=duration",
-            "-of", "default=noprint_wrappers=1:nokey=1", local_clip
+            "-of", "default=noprint_wrappers=1:nokey=1", local_clip,
         ],
-        text=True, stderr=subprocess.PIPE, timeout=60
+        text=True, stderr=subprocess.PIPE, timeout=60,
     ).strip()
     window_duration = float(window_duration_text)
     if not (window_seconds - 1.0 <= window_duration <= window_seconds + 0.5):
         raise RuntimeError(f"Extracted gameplay window has invalid duration: {window_duration:.2f}s")
 
     source_hash = source_window_hash(source_key, start_second, window_seconds)
-    uploaded_hashes = {
-        entry.get("hash") for entry in uploaded_entries if entry.get("hash")
-    }
-    if source_hash in uploaded_hashes:
-        raise RuntimeError(f"Duplicate {window_seconds:.0f}-second source window detected: {source_key} at {start_second:.0f}s")
+    if source_hash in used_hashes:
+        raise RuntimeError(
+            f"Duplicate {window_seconds:.0f}-second source window detected: {source_key} at {start_second:.0f}s"
+        )
 
     used_sources.append(f"{source_key}@{start_second:.0f}s")
     hist["used_sources"] = used_sources[-500:]
     print(
         f">> Fresh window selected: {source_key} at {start_second:.0f}s "
         f"({window_seconds:.0f}s window; source duration {source_duration:.1f}s; "
-        f"{len(starts_used)} prior windows recorded)."
+        f"{len(starts_used)} prior windows recorded).",
+        flush=True,
     )
     return fname, local_clip, source_hash, start_second, window_seconds, source_key
 
@@ -507,38 +1192,71 @@ TELEMETRY_COPY_RE = re.compile(
 
 def _validate_public_copy(title, narration):
     for field, value in (("title", title), ("narration", narration)):
-        match = TELEMETRY_COPY_RE.search(str(value or ""))
-        if match: raise ValueError(f"{field} contains disallowed production wording: {match.group(0)!r}")
+        text_value = str(value or "")
+        match = TELEMETRY_COPY_RE.search(text_value)
+        if match:
+            raise ValueError(f"{field} contains disallowed production wording: {match.group(0)!r}")
+        if re.search(r"[\u0900-\u097F]", text_value):
+            raise ValueError(f"{field} contains Devanagari/Hindi text; US channel copy must be English-only.")
+        if re.search(r"\b(?:kya|kyun|kaise|nahi|nahin|hai|hain|mein|mera|meri|tum|aap|dekho|chalo|aur|wala|wali)\b", text_value, re.IGNORECASE):
+            raise ValueError(f"{field} contains Hindi/Hinglish transliteration; English-only copy required.")
 
 def _detect_game_from_source(fname, folder=""):
-    # The filename is the strongest source label; folder metadata is fallback only.
+    # Explicit game/subgame names in the filename or folder beat all model guesses.
     for raw_source in (fname, folder):
         source = str(raw_source or "").lower().replace("_", " ").replace("-", " ")
+        if re.search(r"\bsteal\s+an?\s+egg\b", source): return "Roblox: Steal An Egg"
+        if re.search(r"\bbrookhaven(?:\s+rp)?\b", source): return "Roblox: Brookhaven RP"
+        if re.search(r"\bgrow\s+a\s+garden\b", source): return "Roblox: Grow a Garden"
+        if re.search(r"\bsteal\s+a\s+brainrot\b", source): return "Roblox: Steal a Brainrot"
+        if re.search(r"\broblox\b", source): return "Roblox"
+        if re.search(r"\bfortnite\b", source): return "Fortnite"
+        if re.search(r"\bminecraft\b", source): return "Minecraft"
         if re.search(r"\b(?:gta\s*5|gtav|grand theft auto v)\b", source): return "GTA 5"
         if re.search(r"\b(?:gta\s*6|gtavi|grand theft auto vi)\b", source): return "GTA 6"
-        if re.search(r"\bminecraft\b", source): return "Minecraft"
         if re.search(r"\b(?:beamng|beamng\s*drive)\b", source): return "BeamNG"
     return "Gaming"
 
 def _validate_game_consistency(title, narration, game):
     text = f"{title} {narration}"
-    if game == "GTA 5" and re.search(r"\b(?:gta\s*6|gtavi|grand theft auto vi)\b", text, re.IGNORECASE):
-        raise ValueError("GTA 6 references are not allowed in copy for a GTA 5 clip.")
-    if game == "GTA 6" and re.search(r"\b(?:gta\s*5|gtav|grand theft auto v)\b", text, re.IGNORECASE):
-        raise ValueError("GTA 5 references are not allowed in copy for a GTA 6 clip.")
+    game_low = str(game or "").lower()
+    forbidden = {
+        "roblox": ("fortnite", "minecraft", "gta 5", "gta 6"),
+        "fortnite": ("roblox", "minecraft", "gta 5", "gta 6"),
+        "minecraft": ("roblox", "fortnite", "gta 5", "gta 6"),
+        "gta 5": ("gta 6", "fortnite", "minecraft", "roblox"),
+        "gta 6": ("gta 5", "fortnite", "minecraft", "roblox"),
+    }
+    for expected, other_games in forbidden.items():
+        if expected in game_low:
+            for other in other_games:
+                if re.search(r"\b" + re.escape(other) + r"\b", text, re.IGNORECASE):
+                    raise ValueError(f"{other} reference is not allowed in copy for {game}.")
 
 
 def _resolve_visual_game(value, fallback):
     normalized = re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
-    aliases = {"gta5": "GTA 5", "gtav": "GTA 5", "grandtheftautov": "GTA 5", "gta6": "GTA 6", "gtavi": "GTA 6", "grandtheftautovi": "GTA 6", "minecraft": "Minecraft", "beamng": "BeamNG", "beamngdrive": "BeamNG"}
+    aliases = {
+        "gta5": "GTA 5", "gtav": "GTA 5", "grandtheftautov": "GTA 5",
+        "gta6": "GTA 6", "gtavi": "GTA 6", "grandtheftautovi": "GTA 6",
+        "minecraft": "Minecraft", "fortnite": "Fortnite", "roblox": "Roblox",
+        "stealabrainrot": "Roblox: Steal a Brainrot",
+        "growagarden": "Roblox: Grow a Garden",
+        "brookhavenrp": "Roblox: Brookhaven RP",
+        "stealanegg": "Roblox: Steal An Egg",
+        "beamng": "BeamNG", "beamngdrive": "BeamNG"
+    }
     return aliases.get(normalized, fallback)
 
 
 def _resolve_actual_game(source_game, ai_game=""):
-    """A recognized source filename/folder beats a model guess; visual guess is fallback only."""
+    """A recognized source label wins; otherwise accept a bounded visual game identity."""
     if source_game and source_game != "Gaming":
         return source_game
-    return _resolve_visual_game(ai_game, "Gaming")
+    candidate = re.sub(r"\s+", " ", str(ai_game or "")).strip()
+    if candidate and candidate.lower() not in ("gaming", "gameplay", "unknown") and len(candidate) <= 48:
+        return candidate
+    return _resolve_visual_game(candidate, "Gaming")
 
 
 def _motion_intensity_context(metrics):
@@ -556,18 +1274,18 @@ def _motion_intensity_context(metrics):
 
 
 def _loopify_script(script):
-    """End on a compact debate trigger that grammatically joins the replayed opener."""
+    """Normalize narration without appending a generic AI loop phrase."""
     value = re.sub(r"\s+", " ", str(script or "")).strip()
-    if re.search(r"pick a side\s*[—-]\s*because\s*$", value, re.IGNORECASE):
-        return value
-    words = value.split()
-    if not words:
+    if not value:
         raise ValueError("narration is empty")
-    # Reserve the final line for the loop bridge; preserve the strongest opening/payoff.
-    body = " ".join(words[:55]).rstrip(" .!?;:,")
-    if len(body.split()) < 38:
-        raise ValueError("narration needs at least 38 words before its loop debate line")
-    return body + " Skill or luck? Pick a side—because"
+    if not value.endswith("?"):
+        raise ValueError("the final spoken line must be one natural question for comments")
+    words = re.findall(r"\b[\w’'-]+\b", value)
+    if not 35 <= len(words) <= 75:
+        raise ValueError(f"narration must contain 35–75 words; received {len(words)}")
+    if not re.match(r"^(?:\d{2,}(?:,\d{3})*|record)\b", value, re.IGNORECASE):
+        raise ValueError("the first spoken line must begin with a substantial verified number or a record claim")
+    return value
 
 
 def _parse_strict_ai_json(raw):
@@ -580,15 +1298,11 @@ def _parse_strict_ai_json(raw):
         raise ValueError("AI JSON must contain non-empty hook, script, title, and comment strings")
     data["script"] = _loopify_script(data["script"])
     words = re.findall(r"\b[\w’'-]+\b", data["script"])
-    if not 45 <= len(words) <= 62:
-        raise ValueError(f"narration must contain 45–62 words including the loop debate; received {len(words)}")
+    if re.search(r"\b(?:here are (?:the )?\d+|top \d+|firstly|secondly|thirdly|in conclusion)\b", data["script"], re.IGNORECASE):
+        raise ValueError("multi-fact/list format is not allowed; one video must make one point")
     opener = " ".join(words[:6]).lower()
     if re.match(r"^(?:in this video|have you ever wondered|today we|let me show you|welcome back|what if you)", opener):
-        raise ValueError("opening six words are slow/filler; begin with the visible action or payoff")
-    if len(words) < 6:
-        raise ValueError("script needs at least six opening words")
-    if not re.search(r"(?:[.!?][\"')\]]?|pick a side[—-]because)$", data["script"].strip(), re.IGNORECASE):
-        raise ValueError("narration must end with a complete sentence or the intentional loop bridge")
+        raise ValueError("opening six words are slow/filler; begin with the verified number/record")
 
     angle = str(data["creative_angle"]).strip().lower()
     if angle not in ("story_fact", "clip_focused"):
@@ -690,36 +1404,35 @@ def _duplicate_candidate(title, script, hist):
             return f"script similarity {score:.3f} exceeds 0.72"
     return ""
 
-def fetch_current_gaming_headlines():
-    """Fetch up to three recent DuckDuckGo News results; missing results are never fabricated."""
-    headlines=[]
+def fetch_current_gaming_headlines(game_name="gaming"):
+    """Fetch recent US-English headlines for the active lane; never fabricate missing results."""
+    headlines = []
     try:
         from duckduckgo_search import DDGS
         with DDGS() as ddgs:
-            for query in ("GTA VI Rockstar Games gaming","GTA V gaming update","gaming industry news"):
+            queries = (f"{game_name} game update", f"{game_name} viral gameplay", "US gaming news")
+            for query in queries:
                 try:
-                    rows=ddgs.news(query,region="us-en",safesearch="moderate",timelimit="w",max_results=3)
+                    rows = ddgs.news(query, region="us-en", safesearch="moderate", timelimit="w", max_results=3)
                     for item in rows or []:
-                        title=str(item.get("title","")).strip()
-                        url=str(item.get("url","")).strip()
-                        if title and url and all(x.get("title")!=title for x in headlines):
-                            headlines.append({"title":title,"source":str(item.get("source","")),"date":str(item.get("date","")),"url":url})
-                        if len(headlines)>=3: return headlines
-                except Exception as exc: print(f"[news] DuckDuckGo query unavailable: {type(exc).__name__}",flush=True)
-    except Exception as exc: print(f"[news] DuckDuckGo News unavailable: {type(exc).__name__}",flush=True)
-    return headlines[:3]
+                        title = str(item.get("title", "")).strip()
+                        url = str(item.get("url", "")).strip()
+                        if title and url and all(x.get("title") != title for x in headlines):
+                            headlines.append({"title": title, "source": str(item.get("source", "")), "date": str(item.get("date", "")), "url": url})
+                        if len(headlines) >= 5:
+                            return headlines
+                except Exception as exc:
+                    print(f"[news] DuckDuckGo query unavailable: {type(exc).__name__}", flush=True)
+    except Exception as exc:
+        print(f"[news] DuckDuckGo News unavailable: {type(exc).__name__}", flush=True)
+    return headlines[:5]
 
 GAMING_TOPIC_ANGLES = [
-    "police AI chase decisions", "underwater secrets and submerged locations",
-    "NPC daily routines and schedules", "vehicle damage and deformation realism",
-    "hidden map Easter eggs", "speedrun glitches and unintended shortcuts",
-    "weather and lighting physics", "heist planning and escape mechanics",
-    "vehicle suspension and collision physics", "map scale and traversal comparisons",
-    "classic game callbacks and references", "stunt physics and landing outcomes",
-    "wildlife behavior and ecosystem AI", "radio stations and environmental sound design",
-    "wanted-level escalation and search logic", "traffic AI and road behavior",
-    "destructible objects and environmental reactions", "water physics and swimming mechanics",
-    "mission scripting and player choice consequences", "crowd reactions and pedestrian AI",
+    "one verified live player-count or record", "one named location visible in the footage",
+    "one specific gameplay mechanic visible in the clip", "one current seasonal event feature",
+    "one character action that is clearly visible", "one surprising but provable visual detail",
+    "one current update change shown in the footage", "one player decision and its visible consequence",
+    "one objective or challenge shown from start to payoff", "one verified game-specific fact tied to the clip",
 ]
 
 def _pick_topic_angle(hist, used_this_job):
@@ -869,15 +1582,25 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     previous_angle = recent_creative[-1].get("angle", "") if recent_creative else ""
     winning_examples = hist.get("winning_examples") or []
     winning_examples_text = json.dumps(winning_examples[:3], ensure_ascii=False)
-    hype_now = fetch_live_hype_context()
-    current_headlines=fetch_current_gaming_headlines()
-    headline_context=json.dumps(current_headlines,ensure_ascii=False)
+    active_lane = str(hist.get("_active_lane", "random_viral"))
+    active_game = str(hist.get("_active_game") or source_game)
+    lane_context = hist.get("_active_context") or {}
+    hype_now = fetch_live_hype_context(active_lane, active_game)
+    current_headlines = fetch_current_gaming_headlines(active_game)
+    headline_context = json.dumps(current_headlines, ensure_ascii=False)
+    lane_parser, lane_rows = _load_lane_config()
+    lane_channels = ", ".join(lane_rows.get(active_lane, {}).get("channels", []))
+    pronunciation_notes = lane_parser.get(
+        "PRONUNCIATION", "notes",
+        fallback="Fortnite=FORT-night; Roblox=ROE-blocks; Minecraft=MINE-craft; use exact game and character names only."
+    )
     prompt = (
-        "You are a real gaming creator reacting on mic, not a marketing narrator. Inspect the four supplied keyframes extracted from a prebuilt, motion-ranked ~22.5-second cut montage, plus the source filename/folder tags. "
+        "You are a US English gaming creator reacting naturally over your own footage. Inspect all four supplied keyframes and verify the actual game, exact subgame/mode, characters, and action before writing. "
         "VISUAL GROUNDING IS MANDATORY: describe only actions, objects, and outcomes actually visible in these frames; do not invent swimming, driving, crashes, jumps, chases, collisions, NPC reactions, or payoffs unless the images support them. If frames do not establish a continuous event, narrate only the visible verified details and avoid claiming an unseen payoff. "
-        "Use the source filename/folder as authoritative game identity when it clearly names a game; never label GTA 5 footage as GTA 6. If ambiguous, use HUD/logos/world design and otherwise return Gaming. "
+        f"CHANNEL LANE: {active_lane} ({lane_channels}). TARGET GAME: {active_game}. CURRENT VERIFIED SEASON/TREND CONTEXT: {json.dumps(lane_context, ensure_ascii=False)}. Fresh US-English context: {hype_now}. Pronunciation guidance: {pronunciation_notes}. "
+        "The clip MUST visibly match the named game/subgame, season/event and the one claim. If the exact game/subgame or action cannot be confirmed from frames, set visual_match=false; the pipeline will reject it. "
         "Choose creative_angle exactly clip_focused. Commentary must stay grounded in visible scene evidence, not abstract trivia, unrelated developer facts, or story-fact detours. Never invent what the frames show or make unsupported insider claims. "
-        "FACT CHECK: GTA VI launched on PS5 and Xbox Series X|S on November 19, 2026. Rockstar's official listing currently names those consoles only; no official PC release date is announced. Never say GTA VI has not launched on console, and never invent a deleted PC port, leak, cancellation, or release date. "
+        "LANGUAGE: US English only. No Hindi, Hinglish, Devanagari, translations, or non-English filler. Never use an old Fortnite chapter/season when the live season context names a newer one. Fortnite topics must be tied to the currently verified season and current official Epic news only. "
         f"Fresh DuckDuckGo gaming headlines (use only when directly relevant and clearly attributed; do not infer beyond the source): {headline_context}. "
         "If no credible fresh headline is available, do not invent current news; choose a clip-focused mystery grounded in the supplied frames. "
         "Write like a real player talking over their own gameplay: short, punchy spoken sentences, natural reactions, contractions, and specific observations. "
@@ -885,22 +1608,22 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         "Never read out timecodes, durations, measurement values, analysis labels, or production notes. "
         "Avoid all production diagnostics, numeric analysis, and editor-facing notes in viewer copy. "
         f"Gameplay energy only (no measurements or timestamps): {motion_context}. "
-        "Write 45-55 words total. Start with a concrete visible action or immediate danger; avoid scene-setting. "
-        "Use a specific action, consequence, and payoff. The final line must be exactly a short debate/share trigger ending with 'because' so replaying the first word completes the sentence. "
-        "Make the first word a strong concrete subject (for example Nobody, This, One, or Watch), not a greeting. "
+        "Write 35-75 words total. The FIRST spoken sentence must start with a verified big number/record claim supplied by live context or clearly visible in the clip. Never invent a statistic. Keep the whole video to ONE claim, ONE event, ONE payoff; no multi-fact lists. "
+        "Use one specific visible action, consequence, and payoff. End with one natural question mark that invites a real comment. No generic loop bridge. If the topic genuinely needs multiple parts, label the continuation Part 1/2 etc.; do not force a part number onto a standalone clip. "
+        "Make the first words a verified number or the word Record. The title must name the exact game/subgame and the real claim. "
         "Do not invent developer explanations, physics systems, leaks, or details not supported by the images or reliable facts. "
         f"Filename: {clean_name}. Filename-based game candidate: {source_game}. Focus: {focus}. Current trend context: {hype_now}. Previous angle: {previous_angle}. "
-        f"MANDATORY DISTINCT GAMEPLAY SUB-ANGLE FOR THIS ATTEMPT: {topic_angle}. Build the whole idea around this angle, "
+        f"ONE DISTINCT ANGLE FOR THIS ATTEMPT: {topic_angle}. Prefer the current verified lane trend/event and keep the entire Short on this single point. "
         "while staying strictly grounded in what the supplied clip and reliable game facts support. "
         f"Channel's measured winning examples (titles/hooks/angles; use as evidence, do not copy): {winning_examples_text}. "
         f"Recent scripts to avoid:\\n{recent_avoid}\\n"
         f"Last 10 titles and opening hooks (avoid topic, wording, sentence shape, and hook pattern):\\n{recent_title_hooks}\\n"
         "Never repeat the same topic angle or hook pattern twice in a row. Do not reuse the same first 3-5 title words or a stock opener such as 'GTA 6 Motion Data' across consecutive uploads; lead with a fresh, specific curiosity hook. Vary openings: mystery, challenge, "
         "counterintuitive fact, surprising claim, or a specific visual question. "
-        "Return ONLY JSON keys actual_game, creative_angle, hook, script, title, comment, ig_caption, tags. actual_game must be GTA 5, GTA 6, Minecraft, BeamNG, or Gaming based on the source filename/folder first. "
-        "hook: 3-5 punchy words for the first-frame badge. title: under 70 characters, concrete and action-led, with a clear risk, stunt, collision, escape, or surprising payoff. "
+        "Return ONLY JSON keys actual_game, visual_match, visual_evidence, creative_angle, hook, script, title, comment, ig_caption, tags. visual_match must be a boolean and visual_evidence must name concrete matching objects/UI/action visible in the frames. actual_game must exactly match the configured target and footage: Roblox: Steal a Brainrot, Roblox: Grow a Garden, Roblox: Brookhaven RP, Roblox: Steal An Egg, Fortnite, Minecraft, or a clearly identified random viral game. "
+        "hook: 3-5 punchy words for the first-frame badge. title: under 70 characters, includes the exact game name plus the specific number/record/claim; no generic AI title. "
         "Ban abstract trivia questions such as 'Does X Change Y?' and 'Do Your Choices Matter?' and never use 'Myth #N' essay framing. "
-        "comment: one short natural gamer debate/share question tied to the visible payoff; invite a real opinion, not spam. "
+        "comment: one short natural US-English question tied to the exact visible payoff. Use correct game and character names only; if unsure, omit the character rather than guessing. "
         "ig_caption short; tags array. No markdown fences."
     )
     if retry_context:
@@ -929,25 +1652,50 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
 
     fallback_used = data is None
     if fallback_used:
-        # Without visual analysis, use varied evidence-only copy and do not describe events.
-        data = _source_tag_only_package(fname, source_game, hist)
-        topic_angle = "source-tag-only fallback"
-        print("[AI] Vision unavailable; using source-tag-only narration with a nonduplicate evidence-only package.", flush=True)
+        raise RuntimeError("Vision-capable AI did not return a valid clip-grounded package; refusing generic fallback/AI slop.")
+    if data.get("visual_match") is not True or not str(data.get("visual_evidence", "")).strip():
+        raise RuntimeError("CLIP_MISMATCH: visual_match was not confirmed with concrete frame evidence.")
+    expected_active_game = str(hist.get("_active_game") or "").strip()
+    reported_game = str(data.get("actual_game") or "").strip()
+    if expected_active_game and _normalize_game_name(expected_active_game) != _normalize_game_name(reported_game):
+        raise RuntimeError(f"CLIP_GAME_MISMATCH: expected {expected_active_game!r}, model identified {reported_game!r}.")
     data["title"] = _repair_title(data.get("title", ""), "Gaming")
-    actual_game = _resolve_actual_game(source_game, data.get("actual_game"))
+    actual_game = str(hist.get("_active_game") or _resolve_actual_game(source_game, data.get("actual_game")))
+    if active_lane == "random_viral" and any(term in actual_game.lower() for term in ("roblox", "fortnite", "minecraft")):
+        raise RuntimeError("LANE_GAME_MISMATCH: random_viral lane cannot substitute a primary lane game.")
+    if active_lane == "facts" and not any(term in actual_game.lower() for term in ("roblox", "fortnite", "minecraft")):
+        raise RuntimeError("LANE_GAME_MISMATCH: facts lane requires a supported game clip.")
+    if actual_game == "Roblox" and str(data.get("actual_game", "")).lower().startswith("roblox:"):
+        actual_game = str(data["actual_game"])
     title = _repair_title(data["title"], actual_game)
+    required_title_name = str(hist.get("_active_game") or actual_game).split(":")[-1].strip()
+    if required_title_name and required_title_name.lower() not in title.lower():
+        title = f"{required_title_name}: {title}"[:70].rstrip(" :")
     hook = data["hook"].replace("'", "").replace('"', "").strip()
     script = data["script"].strip()
     script = script.rstrip()
+    opening_number = re.match(r"^(\d[\d,]*)\b", script)
+    evidence_context = json.dumps(lane_context, ensure_ascii=False) + " " + headline_context + " " + str(data.get("visual_evidence", ""))
+    if opening_number:
+        number = opening_number.group(1).replace(",", "")
+        if number not in re.sub(r"[, ]", "", evidence_context):
+            raise RuntimeError("UNVERIFIED_NUMBER_HOOK: opening number is not present in live context or visual evidence.")
+    elif not re.search(r"\brecord\b", evidence_context, re.IGNORECASE):
+        raise RuntimeError("UNVERIFIED_RECORD_HOOK: no record claim is supported by live context or visual evidence.")
     _validate_public_copy(title, script)
     _validate_game_consistency(title, script, actual_game)
     script = _loopify_script(script)
+    if not title or required_title_name.lower() not in title.lower():
+        raise RuntimeError("TITLE_GAME_MISMATCH: title does not name the actual game/subgame.")
+    if re.search(r"\b(?:one move from disaster|what happens next|watch the footage before you guess|gaming moments|epic gameplay)\b", title, re.IGNORECASE):
+        raise RuntimeError("GENERIC_TITLE_REJECTED: title does not state a concrete game-specific claim.")
     comment = data.get("comment", "").strip() or "Would you try this yourself, or play it safe?"
     duplicate_reason = _duplicate_candidate(title, script, hist)
     if duplicate_reason:
         raise RuntimeError("DUPLICATE_CANDIDATE: " + duplicate_reason + " | rejected_title: " + title)
     comment = data["comment"].strip()
     angle = data["creative_angle"].strip().lower()
+    _validate_public_copy(comment, str(data.get("ig_caption") or ""))
     creative_history = hist.setdefault("recent_creative_entries", [])
     creative_history.append({"title": title, "hook": hook, "angle": angle, "topic_angle": topic_angle, "game": actual_game,
                              "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat()})
@@ -1196,14 +1944,18 @@ if __name__ == "__main__":
         except Exception as analytics_error:
             print(f"[analytics] Non-fatal tuner error: {type(analytics_error).__name__}: {analytics_error}")
         hist["winning_examples"] = cfg.get("winning_examples", [])
-        fname, local_clip, source_hash, start_second, source_duration, source_key = stream_unique_action_clips(hist, focus)
+        selection = stream_unique_action_clips(hist, focus)
+        if selection is None:
+            print("[pool] No safe source available; exiting without rendering or uploading.", flush=True)
+            raise SystemExit(0)
+        fname, local_clip, source_hash, start_second, source_duration, source_key = selection
         title, top_hook, script, first_comment, ig_caption, tags, creative_angle = generate_viral_package(fname, hist, focus, local_clip, source_hint=source_key)
         # Reserve an episode number; increment only after YouTube confirms publication.
         series_number = max(1, int(cfg.get("series_counter", 1) or 1))
         source_game = _detect_game_from_source(fname, source_key)
         history_game = hist.get("recent_creative_entries", [])[-1].get("game", "") if hist.get("recent_creative_entries") else ""
         actual_game = _resolve_actual_game(source_game, history_game)
-        series_label = actual_game if actual_game in ("GTA 5", "GTA 6", "Minecraft", "BeamNG") else "Gaming"
+        series_label = "Roblox" if actual_game.startswith("Roblox") else (actual_game if actual_game in ("Fortnite", "Minecraft", "GTA 5", "GTA 6", "BeamNG") else "Gaming")
         title = _format_series_title(title, series_label, series_number)
         _validate_public_copy(title, script)
         top_hook = re.sub(r"\s+", " ", str(top_hook or "")).strip()[:80]
@@ -1225,7 +1977,13 @@ if __name__ == "__main__":
             raise RuntimeError(
                 f"Rendered Short must be 18.0–26.0 seconds; got {final_duration:.2f}s. Refusing to publish."
             )
+        if os.environ.get("DRY_RUN", "false").strip().lower() in ("1", "true", "yes", "on"):
+            print("[DRY-RUN] Render completed and validated. YouTube/Instagram upload was NOT called.", flush=True)
+            deliver_to_telegram("✅ DRY-RUN successful: video rendered and duration validated; no YouTube/Instagram upload was made.")
+            raise SystemExit(0)
         uploaded_video_id = publish_everywhere(title, script, first_comment, ig_caption, tags, cfg, hist, source_hash, source_key, start_second, source_duration)
+        hist.setdefault("lane_history", []).append(str(hist.get("_active_lane", "")))
+        hist["lane_history"] = hist["lane_history"][-100:]
         cfg["series_counter"] = series_number + 1
         # Persist immediately after confirmed publication so a later reporting
         # or history-write failure cannot reuse an already-published episode ID.
@@ -1242,7 +2000,8 @@ if __name__ == "__main__":
                        "used_sources": hist.get("used_sources", [])[-100:],
                        "uploaded_source_windows": hist.get("uploaded_source_windows", [])[-500:],
                        "used_source_windows": hist.get("used_source_windows", [])[-500:],
-                       "published_source_files": hist.get("published_source_files", [])[-1000:]},
+                       "published_source_files": hist.get("published_source_files", [])[-1000:],
+                       "lane_history": hist.get("lane_history", [])[-100:]},
                       history_file, indent=2)
         with open("config.json", "w", encoding="utf-8") as config_file:
             json.dump(cfg, config_file, indent=2)

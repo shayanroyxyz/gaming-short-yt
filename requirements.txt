@@ -7,3 +7,4 @@ telethon>=1.36
 yt-dlp>=2025.1
 duckduckgo-search>=8.1.1
 faster-whisper>=1.1.0
+streamlink>=7.0
