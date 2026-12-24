@@ -1669,38 +1669,44 @@ def _source_tag_only_package(fname, source_game, hist):
 
 
 def _groq_vision_generate(api_key, prompt_text, frame_paths):
-    """Use Groq's current multimodal Qwen model when Gemini vision is unavailable."""
+    """Use a compact two-frame Groq vision request when Gemini vision is unavailable."""
     if not api_key:
         return None, None
+    selected = [frame_paths[0], frame_paths[-1]] if len(frame_paths) > 1 else list(frame_paths)
     image_parts = []
-    # Current Groq Qwen vision accepts up to three images per request.
-    selected = [frame_paths[0], frame_paths[len(frame_paths) // 2], frame_paths[-1]] if len(frame_paths) >= 3 else list(frame_paths)
     for path in selected:
         with open(path, "rb") as image_file:
             encoded = base64.b64encode(image_file.read()).decode("ascii")
         image_parts.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + encoded}})
-    content = [{"type": "text", "text": prompt_text + "\nVISUAL EVIDENCE: inspect each supplied keyframe in chronological order; identify only visible game UI, objects and actions."}] + image_parts
-    for model in ("qwen/qwen3.8-27b", "meta-models/muse-spark-open"):
-        try:
-            response = requests.post(
-                "https://api.groq.com/openai/v1/chat/completions",
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                json={"model": model, "messages": [{"role": "user", "content": content}],
-                      "temperature": 0.7, "max_completion_tokens": 4096,
-                      "response_format": {"type": "json_object"}, "stream": False},
-                timeout=90,
-            )
-            if response.status_code == 200:
-                output = response.json().get("choices", [{}])[0].get("message", {}).get("content", "")
-                if output:
-                    print(f"[AI] Groq vision model selected: {model}", flush=True)
-                    return model, output.strip()
-            else:
-                print(f"[AI] Groq vision {model} HTTP {response.status_code}: {response.text[:180]}", flush=True)
-        except Exception as exc:
-            print(f"[AI] Groq vision {model}: {type(exc).__name__}: {exc}", flush=True)
+    compact_prompt = str(prompt_text or "")[:2800]
+    compact_prompt += (
+        "\nReturn ONLY a JSON object with keys actual_game, visual_match, visual_evidence, "
+        "creative_angle, hook, script, title, comment, ig_caption, tags. "
+        "Identify only what these frames actually show. US English only. One claim. "
+        "The script begins with a verified number or Record, ends with one question, "
+        "and must name the exact game in title. No invented statistics, actions or outcomes. "
+        "Set visual_match=false if game/action is uncertain. Keep the selected format grounded in the frames."
+    )
+    content = [{"type": "text", "text": compact_prompt}] + image_parts
+    try:
+        response = requests.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
+            json={"model": "qwen/qwen3.8-27b", "messages": [{"role": "user", "content": content}],
+                  "temperature": 0.7, "max_completion_tokens": 1800,
+                  "response_format": {"type": "json_object"}, "stream": False},
+            timeout=90,
+        )
+        if response.status_code == 200:
+            output = response.json().get("choices", [{}])[0].get("message", {}).get("content", "")
+            if output:
+                print("[AI] Groq vision model selected: qwen/qwen3.8-27b (two-frame compact request)", flush=True)
+                return "qwen/qwen3.8-27b", output.strip()
+        else:
+            print("[AI] Groq vision qwen/qwen3.8-27b HTTP " + str(response.status_code) + ": " + response.text[:220], flush=True)
+    except Exception as exc:
+        print("[AI] Groq vision qwen/qwen3.8-27b: " + type(exc).__name__ + ": " + str(exc), flush=True)
     return None, None
-
 
 def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_context="", topic_angle="", source_hint=""):
     """Use sampled frames from the actual source clip; fail closed if visual analysis is unavailable."""
