@@ -45,12 +45,16 @@ jobs:
           from agent_system import trend_agent
           result = trend_agent()
           print(json.dumps(result, indent=2))
-          assert result["roblox"], "Roblox search API returned no candidates"
+          with open("trend_snapshot.json", "w", encoding="utf-8") as handle:
+              json.dump(result, handle, indent=2)
+          assert any(item.get("hot") for item in result["roblox"]), "No Roblox candidate cleared the 25,000 live-player floor; skip Roblox lane"
           assert result["fortnite"].get("news_titles"), "Fortnite live news API returned no titles"
           assert result["minecraft"].get("latest_release"), "Minecraft version manifest returned no release"
           print("LIVE_GAME_APIS_OK")
           PY
       - name: Agent system dry-run (no uploads, no queue writes)
+        env:
+          AGENT_TRENDS_FILE: trend_snapshot.json
         run: |
           python agent_system.py --dry-run
           test -s agent_report.json
