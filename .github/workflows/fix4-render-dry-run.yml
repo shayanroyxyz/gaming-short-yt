@@ -1,6 +1,8 @@
 name: Fix 4 — integrated agent video render (NO UPLOAD)
 
 on:
+  push:
+    branches: [feat/agent-video-integration-fix4]
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
