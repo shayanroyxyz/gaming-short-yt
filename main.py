@@ -1417,16 +1417,11 @@ def fetch_current_gaming_headlines(game_name="gaming"):
     return headlines[:5]
 
 GAMING_TOPIC_ANGLES = [
-    "police AI chase decisions", "underwater secrets and submerged locations",
-    "NPC daily routines and schedules", "vehicle damage and deformation realism",
-    "hidden map Easter eggs", "speedrun glitches and unintended shortcuts",
-    "weather and lighting physics", "heist planning and escape mechanics",
-    "vehicle suspension and collision physics", "map scale and traversal comparisons",
-    "classic game callbacks and references", "stunt physics and landing outcomes",
-    "wildlife behavior and ecosystem AI", "radio stations and environmental sound design",
-    "wanted-level escalation and search logic", "traffic AI and road behavior",
-    "destructible objects and environmental reactions", "water physics and swimming mechanics",
-    "mission scripting and player choice consequences", "crowd reactions and pedestrian AI",
+    "one verified live player-count or record", "one named location visible in the footage",
+    "one specific gameplay mechanic visible in the clip", "one current seasonal event feature",
+    "one character action that is clearly visible", "one surprising but provable visual detail",
+    "one current update change shown in the footage", "one player decision and its visible consequence",
+    "one objective or challenge shown from start to payoff", "one verified game-specific fact tied to the clip",
 ]
 
 def _pick_topic_angle(hist, used_this_job):
@@ -1607,7 +1602,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         "Make the first words a verified number or the word Record. The title must name the exact game/subgame and the real claim. "
         "Do not invent developer explanations, physics systems, leaks, or details not supported by the images or reliable facts. "
         f"Filename: {clean_name}. Filename-based game candidate: {source_game}. Focus: {focus}. Current trend context: {hype_now}. Previous angle: {previous_angle}. "
-        f"MANDATORY DISTINCT GAMEPLAY SUB-ANGLE FOR THIS ATTEMPT: {topic_angle}. Build the whole idea around this angle, "
+        f"ONE DISTINCT ANGLE FOR THIS ATTEMPT: {topic_angle}. Prefer the current verified lane trend/event and keep the entire Short on this single point. "
         "while staying strictly grounded in what the supplied clip and reliable game facts support. "
         f"Channel's measured winning examples (titles/hooks/angles; use as evidence, do not copy): {winning_examples_text}. "
         f"Recent scripts to avoid:\\n{recent_avoid}\\n"
@@ -1653,12 +1648,12 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     reported_game = str(data.get("actual_game") or "").strip()
     if expected_active_game and _normalize_game_name(expected_active_game) != _normalize_game_name(reported_game):
         raise RuntimeError(f"CLIP_GAME_MISMATCH: expected {expected_active_game!r}, model identified {reported_game!r}.")
+    data["title"] = _repair_title(data.get("title", ""), "Gaming")
+    actual_game = str(hist.get("_active_game") or _resolve_actual_game(source_game, data.get("actual_game")))
     if active_lane == "random_viral" and any(term in actual_game.lower() for term in ("roblox", "fortnite", "minecraft")):
         raise RuntimeError("LANE_GAME_MISMATCH: random_viral lane cannot substitute a primary lane game.")
     if active_lane == "facts" and not any(term in actual_game.lower() for term in ("roblox", "fortnite", "minecraft")):
         raise RuntimeError("LANE_GAME_MISMATCH: facts lane requires a supported game clip.")
-    data["title"] = _repair_title(data.get("title", ""), "Gaming")
-    actual_game = str(hist.get("_active_game") or _resolve_actual_game(source_game, data.get("actual_game")))
     if actual_game == "Roblox" and str(data.get("actual_game", "")).lower().startswith("roblox:"):
         actual_game = str(data["actual_game"])
     title = _repair_title(data["title"], actual_game)
