@@ -694,6 +694,12 @@ def _discover_external_source_window(hist):
     candidates.extend(_archive_cc_candidates())
     print(f"[source] {len(candidates)} repository/Archive.org candidate(s) queued.", flush=True)
 
+    # RSS is a lightweight feed check and runs before any yt-dlp metadata/download work.
+    rss_candidates = _youtube_rss_candidates()
+    if not rss_candidates:
+        print("[RSS] No configured channel candidates; continuing without RSS.", flush=True)
+
+    # Keep repository sources ahead of RSS candidates; yt-dlp verifies license and metadata next.
     for url, license_value, label in candidates:
         try:
             result = _external_window_from_candidate(url, label, hist, license_value)
@@ -702,7 +708,6 @@ def _discover_external_source_window(hist):
         except Exception as exc:
             print(f"[source] Candidate failed safely ({label}): {type(exc).__name__}: {exc}", flush=True)
 
-    rss_candidates = _youtube_rss_candidates()
     for url, license_value, label in rss_candidates:
         # yt-dlp metadata must independently report a CC/PD license before any media is fetched.
         try:
@@ -711,8 +716,6 @@ def _discover_external_source_window(hist):
                 return result
         except Exception as exc:
             print(f"[RSS] Candidate failed safely ({label}): {type(exc).__name__}: {exc}", flush=True)
-    if not rss_candidates:
-        print("[RSS] No configured channel candidates; continuing without RSS.", flush=True)
     return None
 
 
