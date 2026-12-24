@@ -27,3 +27,12 @@ caption_max_drift_seconds = 0.30
 # Spoken-name guidance for the English TTS prompt.
 [PRONUNCIATION]
 notes = Fortnite=FORT-night; Roblox=ROE-blocks; Minecraft=MINE-craft; Brookhaven=BROOK-hay-vin; use exact game and character names only.
+
+# Cloud folders to scan on MEGA and pCloud. These are relative to each remote root.
+# Put matching source footage in these folders; the pipeline never substitutes another lane.
+[CLIP_FOLDERS]
+roblox = Roblox_Clips
+fortnite = Fortnite_Clips
+minecraft = Minecraft_Clips
+facts = Roblox_Clips, Fortnite_Clips, Minecraft_Clips
+random_viral = Viral_Clips
