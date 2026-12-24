@@ -85,7 +85,7 @@ class _SafeClientProxy:
     def __init__(self, real_client):
         self.models = _SafeModelsProxy(real_client.models)
 
-import os, re, json, time, random, asyncio, textwrap, subprocess, urllib.parse, xml.etree.ElementTree as ET, requests, edge_tts, hashlib, datetime, base64
+import os, re, json, time, random, asyncio, textwrap, subprocess, urllib.parse, xml.etree.ElementTree as ET, requests, edge_tts, hashlib, datetime, base64, configparser
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
@@ -326,6 +326,174 @@ def publish_instagram_reel(remote_pcloud_path, ig_caption):
         return f"Published Reel ID: {pub.get('id', pub)}"
     except Exception as e:
         return f"IG Reel error: {e}"
+
+
+def _load_lane_config(path="channels.txt"):
+    parser = configparser.ConfigParser(interpolation=None)
+    if os.path.isfile(path):
+        parser.read(path, encoding="utf-8")
+    lanes = {}
+    for lane, raw in (parser.items("LANES") if parser.has_section("LANES") else []):
+        try:
+            weight_text, channel_text = raw.split("|", 1)
+            weight = float(weight_text.strip())
+            channels = [item.strip() for item in channel_text.split(",") if item.strip()]
+            if weight > 0:
+                lanes[lane.strip().lower()] = {"weight": weight, "channels": channels}
+        except (TypeError, ValueError):
+            print(f"[lanes] Invalid lane config entry ignored: {lane}={raw!r}", flush=True)
+    total = sum(item["weight"] for item in lanes.values())
+    if lanes and abs(total - 100.0) > 0.01:
+        raise RuntimeError(f"channels.txt lane weights must total 100; got {total:g}.")
+    return parser, lanes
+
+
+def _choose_configured_lane(hist, lanes):
+    if not lanes:
+        raise RuntimeError("channels.txt has no valid [LANES] configuration.")
+    recent = [str(x).strip().lower() for x in hist.get("lane_history", [])[-100:]]
+    if not recent:
+        names = list(lanes)
+        return random.choices(names, weights=[lanes[name]["weight"] for name in names], k=1)[0]
+    total_after = len(recent) + 1
+    counts = {name: recent.count(name) for name in lanes}
+    deficits = {name: (total_after * lanes[name]["weight"] / 100.0) - counts[name] for name in lanes}
+    best = max(deficits.values())
+    return random.choice([name for name, value in deficits.items() if abs(value - best) < 1e-9])
+
+
+def _normalize_game_name(value):
+    return re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
+
+
+def _roblox_live_trends(parser=None):
+    """Query Roblox's public game-search API on every run; never assume a game is still hot."""
+    if parser is None:
+        parser, _lanes = _load_lane_config()
+    raw = parser.get("ROBLOX", "games", fallback="Steal a Brainrot|Grow a Garden|Brookhaven RP|Steal An Egg")
+    minimum = parser.getint("ROBLOX", "minimum_live_players", fallback=25000)
+    trends = []
+    for game_name in [x.strip() for x in raw.split("|") if x.strip()]:
+        try:
+            response = requests.get(
+                "https://games.roblox.com/v1/games/search",
+                params={"keyword": game_name, "limit": 10, "sortOrder": "Desc"},
+                headers={"User-Agent": "Mozilla/5.0"},
+                timeout=15,
+            )
+            response.raise_for_status()
+            rows = response.json().get("data", [])
+            needle = _normalize_game_name(game_name)
+            matches = [
+                row for row in rows
+                if needle and (
+                    needle in _normalize_game_name(row.get("name", ""))
+                    or all(token in _normalize_game_name(row.get("name", "")) for token in re.findall(r"[a-z0-9]+", game_name.lower()))
+                )
+            ]
+            if not matches:
+                print(f"[Roblox trends] No exact search result for {game_name}; skipped.", flush=True)
+                continue
+            best = max(matches, key=lambda row: int(row.get("playing") or 0))
+            players = int(best.get("playing") or 0)
+            if players < minimum:
+                print(f"[Roblox trends] {game_name}: {players:,} live players, below {minimum:,}; treated as cold.", flush=True)
+                continue
+            trends.append({
+                "configured_name": game_name,
+                "name": str(best.get("name") or game_name),
+                "playing": players,
+                "place_id": best.get("rootPlaceId") or best.get("id"),
+                "visits": int(best.get("visits") or 0),
+            })
+        except Exception as exc:
+            print(f"[Roblox trends] {game_name} lookup failed: {type(exc).__name__}: {exc}", flush=True)
+    trends.sort(key=lambda row: row["playing"], reverse=True)
+    print("[Roblox trends] Live shortlist: " + json.dumps(trends, ensure_ascii=False), flush=True)
+    return trends
+
+
+def _fetch_fortnite_live_context():
+    """Read the current season and current Battle Royale stories; fail closed if season is unknown."""
+    result = {"season": "", "news": [], "source": "Fortnite season feed + Epic Games official news"}
+    try:
+        season_response = requests.get(
+            "https://fortnite-api.com/v2/season",
+            params={"language": "en"},
+            headers={"User-Agent": "gaming-short-yt/1.0"},
+            timeout=15,
+        )
+        season_response.raise_for_status()
+        season_data = season_response.json().get("data", {})
+        if season_data.get("isCurrentSeason") is not True:
+            raise RuntimeError("season feed did not confirm a current season")
+        chapter, season = season_data.get("chapter"), season_data.get("season")
+        result["season"] = str(season_data.get("name") or "").strip()
+        if not result["season"] and chapter and season:
+            result["season"] = f"Fortnite {chapter} Season {season}"
+        if not result["season"]:
+            raise RuntimeError("season feed returned no current season name")
+    except Exception as exc:
+        print(f"[Fortnite] Current season verification failed: {type(exc).__name__}: {exc}", flush=True)
+        return None
+    try:
+        news_response = requests.get(
+            "https://fortnitecontent-website-prod07.ol.epicgames.com/content/api/pages/fortnite-game",
+            params={"lang": "en-US"},
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=18,
+        )
+        news_response.raise_for_status()
+        page = news_response.json()
+        node = page.get("battleroyalenews", {}).get("news", {})
+        messages = node.get("messages", []) if isinstance(node, dict) else []
+        for item in messages[:12]:
+            title = str(item.get("title") or "").strip()
+            body = re.sub(r"<[^>]+>", " ", str(item.get("body") or ""))
+            body = re.sub(r"\s+", " ", body).strip()
+            if title:
+                result["news"].append({"title": title[:180], "body": body[:500]})
+    except Exception as exc:
+        print(f"[Fortnite] Epic news feed unavailable: {type(exc).__name__}: {exc}", flush=True)
+        return None
+    if not result["news"]:
+        print("[Fortnite] Official news feed returned no current Battle Royale stories; lane paused.", flush=True)
+        return None
+    print("[Fortnite] Verified live context: " + json.dumps(result, ensure_ascii=False)[:1800], flush=True)
+    return result
+
+
+def _lane_matches_source(lane, source_name, game_hint=""):
+    label = _normalize_game_name(source_name)
+    hint = _normalize_game_name(game_hint)
+    if not label:
+        return False
+    if lane == "roblox":
+        return bool(hint and hint in label) or "roblox" in label or any(
+            _normalize_game_name(name) in label
+            for name in ("Steal a Brainrot", "Grow a Garden", "Brookhaven RP", "Steal An Egg")
+        )
+    if lane == "fortnite":
+        return "fortnite" in label
+    if lane == "minecraft":
+        return "minecraft" in label
+    if lane == "facts":
+        return any(term in label for term in ("roblox", "fortnite", "minecraft"))
+    if lane == "random_viral":
+        return not any(term in label for term in ("roblox", "fortnite", "minecraft")) and label not in ("gaming", "gameplay", "video")
+    return False
+
+
+def _select_roblox_game_for_pool(trends, pool):
+    """Pick the most active configured Roblox game that has matching licensed/local footage."""
+    available = [name for _remote, name in pool]
+    for trend in trends:
+        needle = _normalize_game_name(trend["configured_name"])
+        if any(needle and needle in _normalize_game_name(name) for name in available):
+            return trend["configured_name"], trend
+    return None, None
+
+
 
 def fetch_live_hype_context():
     topics = []
