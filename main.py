@@ -1388,24 +1388,28 @@ def _duplicate_candidate(title, script, hist):
             return f"script similarity {score:.3f} exceeds 0.72"
     return ""
 
-def fetch_current_gaming_headlines():
-    """Fetch up to three recent DuckDuckGo News results; missing results are never fabricated."""
-    headlines=[]
+def fetch_current_gaming_headlines(game_name="gaming"):
+    """Fetch recent US-English headlines for the active lane; never fabricate missing results."""
+    headlines = []
     try:
         from duckduckgo_search import DDGS
         with DDGS() as ddgs:
-            for query in ("GTA VI Rockstar Games gaming","GTA V gaming update","gaming industry news"):
+            queries = (f"{game_name} game update", f"{game_name} viral gameplay", "US gaming news")
+            for query in queries:
                 try:
-                    rows=ddgs.news(query,region="us-en",safesearch="moderate",timelimit="w",max_results=3)
+                    rows = ddgs.news(query, region="us-en", safesearch="moderate", timelimit="w", max_results=3)
                     for item in rows or []:
-                        title=str(item.get("title","")).strip()
-                        url=str(item.get("url","")).strip()
-                        if title and url and all(x.get("title")!=title for x in headlines):
-                            headlines.append({"title":title,"source":str(item.get("source","")),"date":str(item.get("date","")),"url":url})
-                        if len(headlines)>=3: return headlines
-                except Exception as exc: print(f"[news] DuckDuckGo query unavailable: {type(exc).__name__}",flush=True)
-    except Exception as exc: print(f"[news] DuckDuckGo News unavailable: {type(exc).__name__}",flush=True)
-    return headlines[:3]
+                        title = str(item.get("title", "")).strip()
+                        url = str(item.get("url", "")).strip()
+                        if title and url and all(x.get("title") != title for x in headlines):
+                            headlines.append({"title": title, "source": str(item.get("source", "")), "date": str(item.get("date", "")), "url": url})
+                        if len(headlines) >= 5:
+                            return headlines
+                except Exception as exc:
+                    print(f"[news] DuckDuckGo query unavailable: {type(exc).__name__}", flush=True)
+    except Exception as exc:
+        print(f"[news] DuckDuckGo News unavailable: {type(exc).__name__}", flush=True)
+    return headlines[:5]
 
 GAMING_TOPIC_ANGLES = [
     "police AI chase decisions", "underwater secrets and submerged locations",
@@ -1567,15 +1571,24 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     previous_angle = recent_creative[-1].get("angle", "") if recent_creative else ""
     winning_examples = hist.get("winning_examples") or []
     winning_examples_text = json.dumps(winning_examples[:3], ensure_ascii=False)
-    hype_now = fetch_live_hype_context()
-    current_headlines=fetch_current_gaming_headlines()
-    headline_context=json.dumps(current_headlines,ensure_ascii=False)
+    active_lane = str(hist.get("_active_lane", "random_viral"))
+    active_game = str(hist.get("_active_game") or source_game)
+    lane_context = hist.get("_active_context") or {}
+    hype_now = fetch_live_hype_context(active_lane, active_game)
+    current_headlines = fetch_current_gaming_headlines(active_game)
+    headline_context = json.dumps(current_headlines, ensure_ascii=False)
+    lane_parser, _lane_rows = _load_lane_config()
+    pronunciation_notes = lane_parser.get(
+        "PRONUNCIATION", "notes",
+        fallback="Fortnite=FORT-night; Roblox=ROE-blocks; Minecraft=MINE-craft; use exact game and character names only."
+    )
     prompt = (
-        "You are a real gaming creator reacting on mic, not a marketing narrator. Inspect the four supplied keyframes extracted from a prebuilt, motion-ranked ~22.5-second cut montage, plus the source filename/folder tags. "
+        "You are a US English gaming creator reacting naturally over your own footage. Inspect all four supplied keyframes and verify the actual game, exact subgame/mode, characters, and action before writing. "
         "VISUAL GROUNDING IS MANDATORY: describe only actions, objects, and outcomes actually visible in these frames; do not invent swimming, driving, crashes, jumps, chases, collisions, NPC reactions, or payoffs unless the images support them. If frames do not establish a continuous event, narrate only the visible verified details and avoid claiming an unseen payoff. "
-        "Use the source filename/folder as authoritative game identity when it clearly names a game; never label GTA 5 footage as GTA 6. If ambiguous, use HUD/logos/world design and otherwise return Gaming. "
+        f"CHANNEL LANE: {active_lane}. TARGET GAME: {active_game}. CURRENT VERIFIED SEASON/TREND CONTEXT: {json.dumps(lane_context, ensure_ascii=False)}. Fresh US-English context: {hype_now}. Pronunciation guidance: {pronunciation_notes}. "
+        "The clip MUST visibly match the named game/subgame, season/event and the one claim. If the exact game/subgame or action cannot be confirmed from frames, set visual_match=false; the pipeline will reject it. "
         "Choose creative_angle exactly clip_focused. Commentary must stay grounded in visible scene evidence, not abstract trivia, unrelated developer facts, or story-fact detours. Never invent what the frames show or make unsupported insider claims. "
-        "FACT CHECK: GTA VI launched on PS5 and Xbox Series X|S on November 19, 2026. Rockstar's official listing currently names those consoles only; no official PC release date is announced. Never say GTA VI has not launched on console, and never invent a deleted PC port, leak, cancellation, or release date. "
+        "LANGUAGE: US English only. No Hindi, Hinglish, Devanagari, translations, or non-English filler. Never use an old Fortnite chapter/season when the live season context names a newer one. Fortnite topics must be tied to the currently verified season and current official Epic news only. "
         f"Fresh DuckDuckGo gaming headlines (use only when directly relevant and clearly attributed; do not infer beyond the source): {headline_context}. "
         "If no credible fresh headline is available, do not invent current news; choose a clip-focused mystery grounded in the supplied frames. "
         "Write like a real player talking over their own gameplay: short, punchy spoken sentences, natural reactions, contractions, and specific observations. "
@@ -1583,9 +1596,9 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         "Never read out timecodes, durations, measurement values, analysis labels, or production notes. "
         "Avoid all production diagnostics, numeric analysis, and editor-facing notes in viewer copy. "
         f"Gameplay energy only (no measurements or timestamps): {motion_context}. "
-        "Write 45-55 words total. Start with a concrete visible action or immediate danger; avoid scene-setting. "
-        "Use a specific action, consequence, and payoff. The final line must be exactly a short debate/share trigger ending with 'because' so replaying the first word completes the sentence. "
-        "Make the first word a strong concrete subject (for example Nobody, This, One, or Watch), not a greeting. "
+        "Write 35-75 words total. The FIRST spoken sentence must start with a verified big number/record claim supplied by live context or clearly visible in the clip. Never invent a statistic. Keep the whole video to ONE claim, ONE event, ONE payoff; no multi-fact lists. "
+        "Use one specific visible action, consequence, and payoff. End with one natural question mark that invites a real comment. No generic loop bridge. If the topic genuinely needs multiple parts, label the continuation Part 1/2 etc.; do not force a part number onto a standalone clip. "
+        "Make the first words a verified number or the word Record. The title must name the exact game/subgame and the real claim. "
         "Do not invent developer explanations, physics systems, leaks, or details not supported by the images or reliable facts. "
         f"Filename: {clean_name}. Filename-based game candidate: {source_game}. Focus: {focus}. Current trend context: {hype_now}. Previous angle: {previous_angle}. "
         f"MANDATORY DISTINCT GAMEPLAY SUB-ANGLE FOR THIS ATTEMPT: {topic_angle}. Build the whole idea around this angle, "
@@ -1595,10 +1608,10 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         f"Last 10 titles and opening hooks (avoid topic, wording, sentence shape, and hook pattern):\\n{recent_title_hooks}\\n"
         "Never repeat the same topic angle or hook pattern twice in a row. Do not reuse the same first 3-5 title words or a stock opener such as 'GTA 6 Motion Data' across consecutive uploads; lead with a fresh, specific curiosity hook. Vary openings: mystery, challenge, "
         "counterintuitive fact, surprising claim, or a specific visual question. "
-        "Return ONLY JSON keys actual_game, creative_angle, hook, script, title, comment, ig_caption, tags. actual_game must be GTA 5, GTA 6, Minecraft, BeamNG, or Gaming based on the source filename/folder first. "
-        "hook: 3-5 punchy words for the first-frame badge. title: under 70 characters, concrete and action-led, with a clear risk, stunt, collision, escape, or surprising payoff. "
+        "Return ONLY JSON keys actual_game, visual_match, visual_evidence, creative_angle, hook, script, title, comment, ig_caption, tags. visual_match must be a boolean and visual_evidence must name concrete matching objects/UI/action visible in the frames. actual_game must exactly match the configured target and footage: Roblox: Steal a Brainrot, Roblox: Grow a Garden, Roblox: Brookhaven RP, Roblox: Steal An Egg, Fortnite, Minecraft, or a clearly identified random viral game. "
+        "hook: 3-5 punchy words for the first-frame badge. title: under 70 characters, includes the exact game name plus the specific number/record/claim; no generic AI title. "
         "Ban abstract trivia questions such as 'Does X Change Y?' and 'Do Your Choices Matter?' and never use 'Myth #N' essay framing. "
-        "comment: one short natural gamer debate/share question tied to the visible payoff; invite a real opinion, not spam. "
+        "comment: one short natural US-English question tied to the exact visible payoff. Use correct game and character names only; if unsure, omit the character rather than guessing. "
         "ig_caption short; tags array. No markdown fences."
     )
     if retry_context:
@@ -1627,19 +1640,25 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
 
     fallback_used = data is None
     if fallback_used:
-        # Without visual analysis, use varied evidence-only copy and do not describe events.
-        data = _source_tag_only_package(fname, source_game, hist)
-        topic_angle = "source-tag-only fallback"
-        print("[AI] Vision unavailable; using source-tag-only narration with a nonduplicate evidence-only package.", flush=True)
+        raise RuntimeError("Vision-capable AI did not return a valid clip-grounded package; refusing generic fallback/AI slop.")
+    if data.get("visual_match") is not True or not str(data.get("visual_evidence", "")).strip():
+        raise RuntimeError("CLIP_MISMATCH: visual_match was not confirmed with concrete frame evidence.")
     data["title"] = _repair_title(data.get("title", ""), "Gaming")
-    actual_game = _resolve_actual_game(source_game, data.get("actual_game"))
+    actual_game = str(hist.get("_active_game") or _resolve_actual_game(source_game, data.get("actual_game")))
+    if actual_game == "Roblox" and str(data.get("actual_game", "")).lower().startswith("roblox:"):
+        actual_game = str(data["actual_game"])
     title = _repair_title(data["title"], actual_game)
+    required_title_name = str(hist.get("_active_game") or actual_game).split(":")[-1].strip()
+    if required_title_name and required_title_name.lower() not in title.lower():
+        title = f"{required_title_name}: {title}"[:70].rstrip(" :")
     hook = data["hook"].replace("'", "").replace('"', "").strip()
     script = data["script"].strip()
     script = script.rstrip()
     _validate_public_copy(title, script)
     _validate_game_consistency(title, script, actual_game)
     script = _loopify_script(script)
+    if not title or required_title_name.lower() not in title.lower():
+        raise RuntimeError("TITLE_GAME_MISMATCH: title does not name the actual game/subgame.")
     comment = data.get("comment", "").strip() or "Would you try this yourself, or play it safe?"
     duplicate_reason = _duplicate_candidate(title, script, hist)
     if duplicate_reason:
@@ -1905,7 +1924,7 @@ if __name__ == "__main__":
         source_game = _detect_game_from_source(fname, source_key)
         history_game = hist.get("recent_creative_entries", [])[-1].get("game", "") if hist.get("recent_creative_entries") else ""
         actual_game = _resolve_actual_game(source_game, history_game)
-        series_label = actual_game if actual_game in ("GTA 5", "GTA 6", "Minecraft", "BeamNG") else "Gaming"
+        series_label = "Roblox" if actual_game.startswith("Roblox") else (actual_game if actual_game in ("Fortnite", "Minecraft", "GTA 5", "GTA 6", "BeamNG") else "Gaming")
         title = _format_series_title(title, series_label, series_number)
         _validate_public_copy(title, script)
         top_hook = re.sub(r"\s+", " ", str(top_hook or "")).strip()[:80]
@@ -1932,6 +1951,8 @@ if __name__ == "__main__":
             deliver_to_telegram("✅ DRY-RUN successful: video rendered and duration validated; no YouTube/Instagram upload was made.")
             raise SystemExit(0)
         uploaded_video_id = publish_everywhere(title, script, first_comment, ig_caption, tags, cfg, hist, source_hash, source_key, start_second, source_duration)
+        hist.setdefault("lane_history", []).append(str(hist.get("_active_lane", "")))
+        hist["lane_history"] = hist["lane_history"][-100:]
         cfg["series_counter"] = series_number + 1
         # Persist immediately after confirmed publication so a later reporting
         # or history-write failure cannot reuse an already-published episode ID.
@@ -1948,7 +1969,8 @@ if __name__ == "__main__":
                        "used_sources": hist.get("used_sources", [])[-100:],
                        "uploaded_source_windows": hist.get("uploaded_source_windows", [])[-500:],
                        "used_source_windows": hist.get("used_source_windows", [])[-500:],
-                       "published_source_files": hist.get("published_source_files", [])[-1000:]},
+                       "published_source_files": hist.get("published_source_files", [])[-1000:],
+                       "lane_history": hist.get("lane_history", [])[-100:]},
                       history_file, indent=2)
         with open("config.json", "w", encoding="utf-8") as config_file:
             json.dump(cfg, config_file, indent=2)
