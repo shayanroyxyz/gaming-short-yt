@@ -1272,8 +1272,8 @@ def _loopify_script(script):
     words = re.findall(r"\b[\w’'-]+\b", value)
     if not 35 <= len(words) <= 75:
         raise ValueError(f"narration must contain 35–75 words; received {len(words)}")
-    if not re.match(r"^(?:\d[\d,.]*|record|one|two|three|four|five|six|seven|eight|nine|ten)\b", value, re.IGNORECASE):
-        raise ValueError("the first spoken line must begin with a verified number or record claim")
+    if not re.match(r"^(?:\d{2,}(?:,\d{3})*|record)\b", value, re.IGNORECASE):
+        raise ValueError("the first spoken line must begin with a substantial verified number or a record claim")
     return value
 
 
@@ -1663,6 +1663,14 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     hook = data["hook"].replace("'", "").replace('"', "").strip()
     script = data["script"].strip()
     script = script.rstrip()
+    opening_number = re.match(r"^(\d[\d,]*)\b", script)
+    evidence_context = json.dumps(lane_context, ensure_ascii=False) + " " + headline_context + " " + str(data.get("visual_evidence", ""))
+    if opening_number:
+        number = opening_number.group(1).replace(",", "")
+        if number not in re.sub(r"[, ]", "", evidence_context):
+            raise RuntimeError("UNVERIFIED_NUMBER_HOOK: opening number is not present in live context or visual evidence.")
+    elif not re.search(r"\brecord\b", evidence_context, re.IGNORECASE):
+        raise RuntimeError("UNVERIFIED_RECORD_HOOK: no record claim is supported by live context or visual evidence.")
     _validate_public_copy(title, script)
     _validate_game_consistency(title, script, actual_game)
     script = _loopify_script(script)
