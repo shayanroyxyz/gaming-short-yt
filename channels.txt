@@ -1,5 +1,5 @@
-# US gaming channel plan. Edit these values to change the schedule without editing Python.
-# The percentages are balanced against successful uploads recorded in history.json.
+# US-English gaming channel plan. Edit weights/handles here; no Python edit needed.
+# Weights are balanced against successful published uploads in history.json.
 [LANES]
 roblox = 40 | @Roblox
 fortnite = 25 | @Fortnite
@@ -7,11 +7,17 @@ minecraft = 20 | @Minecraft
 facts = 10 | @DidYouKnowGaming
 random_viral = 5 | @android_gameplay, @ZepiroGameplay
 
-# Roblox experience candidates are checked against live player counts on every run.
-# A candidate below minimum_live_players is treated as cold and skipped.
 [ROBLOX]
+# The pipeline queries Roblox live search on every run and picks the most active candidate
+# that clears the player floor AND has matching footage. Cold candidates are skipped.
 games = Steal a Brainrot | Grow a Garden | Brookhaven RP | Steal An Egg
 minimum_live_players = 25000
+
+[FORTNITE]
+# No season/chapter is hard-coded. Read current season + official Epic Battle Royale news every run.
+require_current_season = true
+require_official_news = true
+require_visible_current_event_match = true
 
 [POLICY]
 language = en-US
@@ -21,15 +27,13 @@ one_claim_per_video = true
 require_visual_match = true
 caption_max_drift_seconds = 0.30
 
-# Optional YouTube channel IDs only (UC...); lane handles above are references, not download permissions.
+# Optional RSS source IDs must be explicitly supplied as YouTube channel IDs (UC...).
+# Lane handles above are labels only; the pipeline does not copy/download those channels' videos.
 [RSS_CHANNEL_IDS]
 
-# Spoken-name guidance for the English TTS prompt.
 [PRONUNCIATION]
-notes = Fortnite=FORT-night; Roblox=ROE-blocks; Minecraft=MINE-craft; Brookhaven=BROOK-hay-vin; use exact game and character names only.
+notes = US English only. Roblox=ROE-blocks; Fortnite=FORT-night; Minecraft=MINE-craft; Steal a Brainrot=STEEL uh BRAIN-rot; Grow a Garden=GROH uh GAR-den; Brookhaven RP=BROOK-hay-vin R P; Steal An Egg=STEEL an EGG; Winterfest=WIN-ter-fest. Use exact game/character spellings; omit character names when pronunciation is uncertain.
 
-# Cloud folders to scan on MEGA and pCloud. These are relative to each remote root.
-# Put matching source footage in these folders; the pipeline never substitutes another lane.
 [CLIP_FOLDERS]
 roblox = Roblox_Clips
 fortnite = Fortnite_Clips
