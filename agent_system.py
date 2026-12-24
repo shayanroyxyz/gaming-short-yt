@@ -33,7 +33,7 @@ FORMAT_PROMPTS = {
     "ranking": "Rank five distinct, visibly supported items from worst to best; reveal number one last. If five cannot be verified in this clip, reject this format and choose a different supported angle.",
     "update_news": "Explain one verified current game update, pet, mode, or event in ten seconds of clear context; only use the live verified feed and matching footage.",
     "myth_fact": "State one numbered, verifiable game fact or myth and explain only what the clip/evidence supports.",
-    "challenge": "Frame a gameplay-only challenge with a clear in-game constraint (for example, one named loot location); never turn it into real-world weapon or dangerous-activity advice.",
+    "challenge": "Frame a non-weapon gameplay challenge with a safe in-game constraint (for example, one named loot location); do not feature weapons or dangerous stunts.",
     "horror_reaction": "Build a tense reaction around an actually visible in-game scare or suspense moment; no invented reaction or event.",
     "fail_funny": "Tell the short setup and payoff of a visible in-game fail or funny moment.",
     "before_after": "Compare a visible before/after change in the game; do not invent settings or outcomes."
