@@ -449,7 +449,7 @@ def select_opening_window(src_video, ranked_starts, duration, label="visual-gate
 
 
 
-def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.mp4", top_hook="", creative_angle="clip_focused", voice_audio_override=None, episode_pill=""):
+def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.mp4", top_hook="", creative_angle="clip_focused", voice_audio_override=None, episode_pill="", caption_max_drift=0.30):
     """Render an 18–26 second vertical Short with fast, motion-ranked action cuts."""
     if not os.path.isfile(src_video) or os.path.getsize(src_video) < 100_000:
         raise RuntimeError(f"Source video is missing or too small: {src_video}")
@@ -488,7 +488,7 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         raise RuntimeError(
             f"Whisper word alignment failed; strict caption verification cannot continue: {type(whisper_error).__name__}"
         ) from whisper_error
-    validate_caption_alignment(script_text, word_boundaries, tts_word_boundaries, max_drift=0.30)
+    validate_caption_alignment(script_text, word_boundaries, tts_word_boundaries, max_drift=float(caption_max_drift))
     ass_path = build_clean_ass_captions(
         script_text, target_dur, word_boundaries=word_boundaries
     )
