@@ -344,10 +344,13 @@ def ask_ai_brain(prompt):
     return generate_viral_script_waterfall(prompt)
 
 def _source_license_allowed(value):
-    """Only use sources explicitly marked Creative Commons or public domain."""
+    """Allow commercial reuse and edits only; reject NC/ND licenses."""
     license_text = str(value or "").strip().lower()
+    if any(marker in license_text for marker in ("-nc", "/nc/", "noncommercial", "non-commercial", "-nd", "/nd/", "no derivatives")):
+        return False
     return any(marker in license_text for marker in (
-        "creativecommons.org", "creative commons", "cc-by", "cc by",
+        "creativecommons.org/licenses/by/", "creativecommons.org/licenses/by-sa/",
+        "creative commons attribution", "cc-by", "cc by",
         "public domain", "cc0", "cc-zero"
     ))
 
