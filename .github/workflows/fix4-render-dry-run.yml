@@ -1,0 +1,121 @@
+name: Fix 4 — integrated agent video render (NO UPLOAD)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "main.py"
+      - "agent_system.py"
+      - "render_engine.py"
+      - "schedule_utils.py"
+      - "requirements.txt"
+      - ".github/workflows/fix4-render-dry-run.yml"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Must remain true. Render and attach an MP4; never upload."
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fix4-video-render-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    if: github.repository == 'shayanroyxyz/gaming-short-yt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DRY_RUN: "true"
+      PYTHONUNBUFFERED: "1"
+      RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install FFmpeg, rclone and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg rclone fonts-dejavu-core
+          ffmpeg -version | head -n 1
+          rclone version
+      - name: Install production render dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --upgrade --pre yt-dlp
+      - name: Compile all integrated modules
+        run: python -m py_compile main.py render_engine.py agent_system.py schedule_utils.py
+      - name: Run agent and schedule regression tests
+        run: |
+          python -m unittest discover -s tests -p 'test_agent_system.py' -v
+          python -m unittest discover -s tests -p 'test_fix4_schedule.py' -v
+      - name: Enforce no-upload dry-run
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          if [ "${{ inputs.dry_run }}" != "true" ]; then
+            echo "Refusing: Fix 4 verification only permits dry_run=true."
+            exit 1
+          fi
+      - name: Render one real owned/licensed pool clip through main.py
+        env:
+          DRY_RUN: "true"
+        run: |
+          if [ -z "$RCLONE_CONF" ]; then
+            echo "::error::RCLONE_CONF is not configured; cannot fetch an owned/licensed gameplay clip."
+            exit 1
+          fi
+          python main.py
+          test -s final.mp4
+          test -s agent_video_report.json
+          ffprobe -v error -show_entries format=duration,size -of json final.mp4
+      - name: Verify render metadata
+        run: |
+          python - <<'PY'
+          import json, os
+          report = json.load(open("agent_video_report.json", encoding="utf-8"))
+          required = ["lane", "game", "format", "format_reason", "title", "script",
+                      "youtube_tags", "instagram_tags", "facebook_tags", "source_file"]
+          missing = [key for key in required if not report.get(key)]
+          if missing:
+              raise SystemExit("Missing rendered-video evidence: " + ", ".join(missing))
+          if report.get("dry_run") is not True or not report.get("caption_alignment_verified"):
+              raise SystemExit("Render was not confirmed as caption-verified dry-run.")
+          if os.path.getsize("final.mp4") < 100_000:
+              raise SystemExit("Rendered MP4 is too small.")
+          print(json.dumps({k: report[k] for k in required}, indent=2))
+          print("VIDEO_RENDER_DRY_RUN_OK — no YouTube/Instagram credentials were supplied.")
+          PY
+      - name: Upload real MP4 and metadata artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fix4-real-video-dry-run
+          path: |
+            final.mp4
+            agent_video_report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Summarize
+        if: always()
+        run: |
+          if [ -s final.mp4 ]; then
+            echo "Rendered MP4: $(du -h final.mp4 | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No MP4 was produced. Check the source-pool/API/render error above." >> "$GITHUB_STEP_SUMMARY"
+          fi
