@@ -32,11 +32,8 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
-      - name: Install FFmpeg
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          ffmpeg -version | head -n 1
+      - name: Verify FFmpeg on the hosted runner
+        run: ffmpeg -version | head -n 1
       - name: Install verification dependencies
         run: python -m pip install --upgrade pip requests
       - name: Compile complete production and agent modules
