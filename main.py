@@ -692,16 +692,22 @@ def _discover_external_source_window(hist):
     print(f"[source] {len(candidates)} repository/Archive.org candidate(s) queued.", flush=True)
 
     for url, license_value, label in candidates:
-        result = _external_window_from_candidate(url, label, hist, license_value)
-        if result:
-            return result
+        try:
+            result = _external_window_from_candidate(url, label, hist, license_value)
+            if result:
+                return result
+        except Exception as exc:
+            print(f"[source] Candidate failed safely ({label}): {type(exc).__name__}: {exc}", flush=True)
 
     rss_candidates = _youtube_rss_candidates()
     for url, license_value, label in rss_candidates:
         # yt-dlp metadata must independently report a CC/PD license before any media is fetched.
-        result = _external_window_from_candidate(url, label, hist, license_value)
-        if result:
-            return result
+        try:
+            result = _external_window_from_candidate(url, label, hist, license_value)
+            if result:
+                return result
+        except Exception as exc:
+            print(f"[RSS] Candidate failed safely ({label}): {type(exc).__name__}: {exc}", flush=True)
     if not rss_candidates:
         print("[RSS] No configured channel candidates; continuing without RSS.", flush=True)
     return None
@@ -712,28 +718,28 @@ def stream_unique_action_clips(hist, focus):
     max_window_seconds = 65.0
     min_window_seconds = 58.5
     conf = os.environ.get("RCLONE_CONF", "").strip()
-    if not conf:
-        raise RuntimeError("Missing RCLONE_CONF secret.")
-
-    config_dir = os.path.expanduser("~/.config/rclone")
-    os.makedirs(config_dir, exist_ok=True)
-    with open(os.path.join(config_dir, "rclone.conf"), "w", encoding="utf-8") as config_file:
-        config_file.write(conf)
-
     pool, remote_errors = [], []
-    for remote in ("mega", "pcloud"):
-        try:
-            raw = subprocess.check_output(
-                ["rclone", "lsjson", f"{remote}:GTA_Clips"],
-                stderr=subprocess.PIPE, text=True, timeout=90
-            )
-            for item in json.loads(raw):
-                name = item.get("Name", "")
-                if not item.get("IsDir") and name.lower().endswith((".mp4", ".mkv", ".webm")):
-                    pool.append((remote, name))
-        except Exception as exc:
-            remote_errors.append(f"{remote}: {type(exc).__name__}: {exc}")
-            print(f"[pool] {remote} listing failed: {type(exc).__name__}: {exc}", flush=True)
+    if conf:
+        config_dir = os.path.expanduser("~/.config/rclone")
+        os.makedirs(config_dir, exist_ok=True)
+        with open(os.path.join(config_dir, "rclone.conf"), "w", encoding="utf-8") as config_file:
+            config_file.write(conf)
+        for remote in ("mega", "pcloud"):
+            try:
+                raw = subprocess.check_output(
+                    ["rclone", "lsjson", f"{remote}:GTA_Clips"],
+                    stderr=subprocess.PIPE, text=True, timeout=90
+                )
+                for item in json.loads(raw):
+                    name = item.get("Name", "")
+                    if not item.get("IsDir") and name.lower().endswith((".mp4", ".mkv", ".webm")):
+                        pool.append((remote, name))
+            except Exception as exc:
+                remote_errors.append(f"{remote}: {type(exc).__name__}: {exc}")
+                print(f"[pool] {remote} listing failed: {type(exc).__name__}: {exc}", flush=True)
+    else:
+        remote_errors.append("RCLONE_CONF missing; cloud pool unavailable")
+        print("[pool] RCLONE_CONF missing; skipping cloud listing and trying licensed repository sources.", flush=True)
 
     uploaded_entries = [
         entry for entry in (hist.get("uploaded_source_windows", []) + hist.get("used_source_windows", []))
@@ -842,7 +848,7 @@ def stream_unique_action_clips(hist, focus):
             return fname, local_clip, source_hash, start_second, window_seconds, source_key
 
     if chosen is None and fallback_candidates:
-        fallback_candidates.sort(key=lambda candidate: (candidate[0], len(candidate[6])))
+        fallback_candidates.sort(key=lambda candidate: (candidate[0], -len(candidate[6])))
         (
             used_ratio, remote, fname, local_full, duration,
             window_seconds, available_starts, source_key, starts_used,
@@ -1649,6 +1655,10 @@ if __name__ == "__main__":
             raise RuntimeError(
                 f"Rendered Short must be 18.0–26.0 seconds; got {final_duration:.2f}s. Refusing to publish."
             )
+        if os.environ.get("DRY_RUN", "false").strip().lower() in ("1", "true", "yes", "on"):
+            print("[DRY-RUN] Render completed and validated. YouTube/Instagram upload was NOT called.", flush=True)
+            deliver_to_telegram("✅ DRY-RUN successful: video rendered and duration validated; no YouTube/Instagram upload was made.")
+            raise SystemExit(0)
         uploaded_video_id = publish_everywhere(title, script, first_comment, ig_caption, tags, cfg, hist, source_hash, source_key, start_second, source_duration)
         cfg["series_counter"] = series_number + 1
         # Persist immediately after confirmed publication so a later reporting
