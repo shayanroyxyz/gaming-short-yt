@@ -39,4 +39,4 @@ roblox = Roblox_Clips
 fortnite = Fortnite_Clips
 minecraft = Minecraft_Clips
 facts = Roblox_Clips, Fortnite_Clips, Minecraft_Clips
-random_viral = Viral_Clips
+random_viral = Viral_Clips, GTA_Clips
