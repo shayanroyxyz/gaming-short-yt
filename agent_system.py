@@ -26,8 +26,18 @@ STATE = ROOT / "agent_state.json"
 REPORT = ROOT / "agent_report.json"
 QUEUE = ROOT / "render_queue.json"
 LANES = {"roblox": 40, "fortnite": 25, "minecraft": 20, "facts": 10, "random_viral": 5}
-FORMATS = ["storytelling", "ranking", "update_news", "myth_fact",
+FORMATS = ["storytelling", "ranking", "update_news", "myth_fact", "challenge",
            "horror_reaction", "fail_funny", "before_after"]
+FORMAT_PROMPTS = {
+    "storytelling": "Tell a compact In this world mini-story with a clear twist, grounded only in visible gameplay.",
+    "ranking": "Rank five distinct, visibly supported items from worst to best; reveal number one last. If five cannot be verified in this clip, reject this format and choose a different supported angle.",
+    "update_news": "Explain one verified current game update, pet, mode, or event in ten seconds of clear context; only use the live verified feed and matching footage.",
+    "myth_fact": "State one numbered, verifiable game fact or myth and explain only what the clip/evidence supports.",
+    "challenge": "Frame a gameplay-only challenge with a clear in-game constraint (for example, one named loot location); never turn it into real-world weapon or dangerous-activity advice.",
+    "horror_reaction": "Build a tense reaction around an actually visible in-game scare or suspense moment; no invented reaction or event.",
+    "fail_funny": "Tell the short setup and payoff of a visible in-game fail or funny moment.",
+    "before_after": "Compare a visible before/after change in the game; do not invent settings or outcomes."
+}
 VOICE = "en-US-AndrewMultilingualNeural"
 TIMEOUT = 15
 SESSION = requests.Session()
@@ -143,6 +153,97 @@ def lane_agent(history: dict | None = None) -> dict:
         weights[lane] = base * score
     total = sum(weights.values()) or 100
     return {k: round(v * 100 / total, 2) for k, v in weights.items()}
+
+
+def choose_weighted_format(state: dict) -> tuple[str, str]:
+    """Choose with a persistent view-performance weight plus an exploration floor."""
+    results = [x for x in state.get("format_results", []) if isinstance(x, dict) and x.get("format")]
+    recent = list(state.get("format_history", []))
+    eligible = [name for name in FORMATS if name not in recent[-2:]] or list(FORMATS)
+    totals = {}
+    for row in results[-100:]:
+        name = str(row.get("format", ""))
+        if name in FORMATS:
+            bucket = totals.setdefault(name, {"views": 0, "videos": 0})
+            bucket["views"] += max(0, int(row.get("views", 0) or 0))
+            bucket["videos"] += 1
+    averages = {name: data["views"] / data["videos"] for name, data in totals.items() if data["videos"]}
+    baseline = (sum(averages.values()) / len(averages)) if averages else 0.0
+    weights = []
+    for name in eligible:
+        avg = averages.get(name)
+        performance = 1.0 if avg is None or baseline <= 0 else max(0.5, min(2.5, avg / baseline))
+        weights.append(0.75 + performance)
+    selected = random.choices(eligible, weights=weights, k=1)[0]
+    if not averages:
+        reason = "No real format-level view sample yet; equal exploration weights with two-run cooldown."
+    else:
+        chosen_avg = averages.get(selected)
+        reason = f"Weighted by observed mean views/video ({chosen_avg if chosen_avg is not None else 0:.0f}) plus exploration floor; sample={totals.get(selected, {}).get('videos', 0)}."
+    return selected, reason
+
+
+def select_pipeline_plan(state: dict | None = None) -> dict:
+    """Production entry point consumed by main.py; returns a lane and weighted format."""
+    state = dict(state or {})
+    lane_weights = lane_agent(state)
+    lane_names = list(lane_weights)
+    lane = random.choices(lane_names, weights=[lane_weights[x] for x in lane_names], k=1)[0]
+    content_format, reason = choose_weighted_format(state)
+    next_state = dict(state)
+    next_state["last_lane"] = lane
+    next_state["last_format"] = content_format
+    next_state["format_history"] = (list(state.get("format_history", [])) + [content_format])[-14:]
+    next_state["last_format_reason"] = reason
+    return {"lane": lane, "lane_weights": lane_weights, "format": content_format,
+            "format_reason": reason, "format_prompt": FORMAT_PROMPTS[content_format],
+            "state": next_state}
+
+
+def collect_lane_analytics(history: dict, state: dict, api_key: str) -> dict:
+    """Fetch real public view counts for known published IDs; never fabricate missing metrics."""
+    if not api_key:
+        return {"status": "skipped", "reason": "YOUTUBE_API_KEY unavailable", "lane_views": {}}
+    entries = [x for x in history.get("recent_creative_entries", [])
+               if isinstance(x, dict) and x.get("video_id")][-50:]
+    if not entries:
+        return {"status": "skipped", "reason": "No published video IDs mapped to creative entries", "lane_views": {}}
+    ids = list(dict.fromkeys(str(x["video_id"]) for x in entries))
+    try:
+        response = SESSION.get("https://www.googleapis.com/youtube/v3/videos",
+                               params={"part": "statistics,snippet", "id": ",".join(ids[:50]), "key": api_key},
+                               timeout=20)
+        response.raise_for_status()
+        items = response.json().get("items", [])
+        by_id = {str(x.get("id")): x for x in items}
+        buckets, format_rows = {}, []
+        for entry in entries:
+            item = by_id.get(str(entry.get("video_id")))
+            if not item:
+                continue
+            views = int(item.get("statistics", {}).get("viewCount", 0) or 0)
+            game = str(entry.get("game", "")).lower()
+            lane = ("roblox" if "roblox" in game else "fortnite" if "fortnite" in game else
+                    "minecraft" if "minecraft" in game else str(entry.get("lane", "")))
+            if lane in LANES:
+                bucket = buckets.setdefault(lane, {"views": 0, "videos": 0})
+                bucket["views"] += views
+                bucket["videos"] += 1
+            fmt = str(entry.get("content_format", ""))
+            if fmt:
+                format_rows.append({"format": fmt, "views": views, "video_id": str(entry["video_id"])})
+        if buckets:
+            overall = sum(x["views"] for x in buckets.values()) / max(1, sum(x["videos"] for x in buckets.values()))
+            state["lane_scores"] = {lane: max(0.5, min(2.0, (row["views"] / max(1, row["videos"])) / max(1.0, overall)))
+                                    for lane, row in buckets.items()}
+        if format_rows:
+            seen = {row["video_id"] for row in format_rows}
+            old = [x for x in state.get("format_results", []) if x.get("video_id") not in seen]
+            state["format_results"] = (old + format_rows)[-100:]
+        return {"status": "ok", "videos_fetched": len(items), "lane_views": buckets, "format_samples": len(format_rows)}
+    except Exception as exc:
+        return {"status": "error", "reason": f"{type(exc).__name__}: {exc}", "lane_views": {}}
+
 
 # 4. Source Agent — ordered adapters. Only owned/licensed sources may be fetched.
 SOURCE_ORDER = ["yt-dlp", "streamlink", "gallery-dl", "licensed_pool"]
@@ -287,11 +388,10 @@ def run_daily(dry_run: bool = True) -> dict:
     trends = cached_trends if isinstance(cached_trends, dict) else trend_agent()
     lanes = lane_agent(state)
     formats = state.get("format_history", [])
-    # Weighted random with a cooldown: avoid repeating the last two types.
-    eligible = [x for x in FORMATS if x not in formats[-2:]] or FORMATS
-    format_name = random.choice(eligible)
+    format_name, format_reason = choose_weighted_format(state)
     report = {"generated_at": utc_now().isoformat(), "dry_run": dry_run, "trends": trends,
               "lane_weights": lanes, "content_format_candidate": format_name,
+              "format_reason": format_reason,
               "source": source_agent(), "voice": voice_agent(), "editor": editor_agent(),
               "analytics": analytics_agent(state), "channel_watch": channel_watch_agent(os.getenv("YOUTUBE_API_KEY", "")),
               "comments": comment_miner(os.getenv("YOUTUBE_API_KEY", ""), state.get("published_video_ids", [])),
