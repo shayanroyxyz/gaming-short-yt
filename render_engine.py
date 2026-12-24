@@ -2,6 +2,7 @@ import os, re, random, subprocess, asyncio
 import edge_tts
 
 NEURAL_VOICES = ["en-US-AndrewMultilingualNeural"]
+LAST_CAPTION_ALIGNMENT = {}
 
 # ASS BGR colors for animated captions; adjacent chunks never repeat a color.
 PALETTE_BGR = [
@@ -114,8 +115,14 @@ def validate_caption_alignment(script_text, whisper_words, tts_words=None, max_d
             raise RuntimeError(
                 f"Caption timing drift {worst:.3f}s exceeds {float(max_drift):.2f}s; rejecting render."
             )
+        LAST_CAPTION_ALIGNMENT.clear()
+        LAST_CAPTION_ALIGNMENT.update({"verified": True, "max_drift_seconds": round(worst, 4),
+                                       "threshold_seconds": float(max_drift), "word_count": len(expected)})
         print(f"[captions] Transcript exact; maximum measured word-boundary drift={worst:.3f}s.", flush=True)
     else:
+        LAST_CAPTION_ALIGNMENT.clear()
+        LAST_CAPTION_ALIGNMENT.update({"verified": True, "timing_source": "Whisper word timestamps",
+                                       "threshold_seconds": float(max_drift), "word_count": len(expected)})
         print("[captions] Transcript exactly matches script; using direct Whisper word timestamps.", flush=True)
     return True
 
@@ -137,7 +144,8 @@ def build_clean_ass_captions(script_text, audio_dur, out_ass="/tmp/captions.ass"
             })
     if not words:
         raise RuntimeError("No valid timestamped words available for captions")
-    chunks = [words[i:i + 3] for i in range(0, len(words), 3)]
+    # One visible word per event: the actual measured word boundary drives each caption.
+    chunks = [[word] for word in words]
 
     header = """[Script Info]
 ScriptType: v4.00+
@@ -493,8 +501,8 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         script_text, target_dur, word_boundaries=word_boundaries
     )
     caption_pop_times = [
-        float(word_boundaries[index]["start"])
-        for index in range(0, len(word_boundaries), 3)
+        float(word["start"])
+        for word in word_boundaries
     ]
     pop_expression = "+".join(
         f"between(t,{stamp:.3f},{min(target_dur, stamp + 0.06):.3f})"
