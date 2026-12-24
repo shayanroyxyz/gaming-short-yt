@@ -350,6 +350,7 @@ def _source_license_allowed(value):
         return False
     return any(marker in license_text for marker in (
         "creativecommons.org/licenses/by/", "creativecommons.org/licenses/by-sa/",
+        "creativecommons.org/publicdomain/zero/", "creativecommons.org/publicdomain/mark/",
         "creative commons attribution", "cc-by", "cc by",
         "public domain", "cc0", "cc-zero"
     ))
@@ -559,6 +560,13 @@ def _external_window_from_candidate(url, label, hist, declared_license=""):
             )
             if not os.path.isfile(output_path) or os.path.getsize(output_path) < 100_000:
                 raise RuntimeError("Streamlink did not produce a valid 65-second recording.")
+            live_duration = float(subprocess.check_output(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                 "-of", "default=noprint_wrappers=1:nokey=1", output_path],
+                text=True, timeout=30,
+            ).strip())
+            if not (58.5 <= live_duration <= 66.0):
+                raise RuntimeError(f"Streamlink recording duration invalid: {live_duration:.2f}s.")
             # Use the capture epoch as the live-stream segment key so each new recording
             # is distinct while an already-recorded segment still hashes identically.
             start_second = float(int(time.time()))
@@ -668,10 +676,17 @@ def _external_window_from_candidate(url, label, hist, declared_license=""):
                         if chunk:
                             output_file.write(chunk)
                 if os.path.getsize(output_path) >= 100_000:
-                    source_hash = source_window_hash(source_key, 0.0, source_duration)
+                    cobalt_duration = float(subprocess.check_output(
+                        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                         "-of", "default=noprint_wrappers=1:nokey=1", output_path],
+                        text=True, timeout=30,
+                    ).strip())
+                    if not (58.5 <= cobalt_duration <= 66.0):
+                        raise RuntimeError(f"Cobalt clip duration invalid: {cobalt_duration:.2f}s.")
+                    source_hash = source_window_hash(source_key, 0.0, cobalt_duration)
                     if source_hash not in used_hashes:
                         print(f"[cobalt] last-resort licensed short retrieved: {label}.", flush=True)
-                        return title, output_path, source_hash, 0.0, source_duration, source_key
+                        return title, output_path, source_hash, 0.0, cobalt_duration, source_key
         except Exception as exc:
             print(f"[cobalt] last fallback failed for {label}: {type(exc).__name__}: {exc}", flush=True)
     return None
