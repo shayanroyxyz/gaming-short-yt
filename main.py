@@ -1179,30 +1179,60 @@ TELEMETRY_COPY_RE = re.compile(
 
 def _validate_public_copy(title, narration):
     for field, value in (("title", title), ("narration", narration)):
-        match = TELEMETRY_COPY_RE.search(str(value or ""))
-        if match: raise ValueError(f"{field} contains disallowed production wording: {match.group(0)!r}")
+        text_value = str(value or "")
+        match = TELEMETRY_COPY_RE.search(text_value)
+        if match:
+            raise ValueError(f"{field} contains disallowed production wording: {match.group(0)!r}")
+        if re.search(r"[\u0900-\u097F]", text_value):
+            raise ValueError(f"{field} contains Devanagari/Hindi text; US channel copy must be English-only.")
+        if re.search(r"\b(?:kya|kyun|kaise|nahi|nahin|hai|hain|mein|mera|meri|tum|aap|dekho|chalo|aur|wala|wali)\b", text_value, re.IGNORECASE):
+            raise ValueError(f"{field} contains Hindi/Hinglish transliteration; English-only copy required.")
 
 def _detect_game_from_source(fname, folder=""):
-    # The filename is the strongest source label; folder metadata is fallback only.
+    # Explicit game/subgame names in the filename or folder beat all model guesses.
     for raw_source in (fname, folder):
         source = str(raw_source or "").lower().replace("_", " ").replace("-", " ")
+        if re.search(r"\bsteal\s+an?\s+egg\b", source): return "Roblox: Steal An Egg"
+        if re.search(r"\bbrookhaven(?:\s+rp)?\b", source): return "Roblox: Brookhaven RP"
+        if re.search(r"\bgrow\s+a\s+garden\b", source): return "Roblox: Grow a Garden"
+        if re.search(r"\bsteal\s+a\s+brainrot\b", source): return "Roblox: Steal a Brainrot"
+        if re.search(r"\broblox\b", source): return "Roblox"
+        if re.search(r"\bfortnite\b", source): return "Fortnite"
+        if re.search(r"\bminecraft\b", source): return "Minecraft"
         if re.search(r"\b(?:gta\s*5|gtav|grand theft auto v)\b", source): return "GTA 5"
         if re.search(r"\b(?:gta\s*6|gtavi|grand theft auto vi)\b", source): return "GTA 6"
-        if re.search(r"\bminecraft\b", source): return "Minecraft"
         if re.search(r"\b(?:beamng|beamng\s*drive)\b", source): return "BeamNG"
     return "Gaming"
 
 def _validate_game_consistency(title, narration, game):
     text = f"{title} {narration}"
-    if game == "GTA 5" and re.search(r"\b(?:gta\s*6|gtavi|grand theft auto vi)\b", text, re.IGNORECASE):
-        raise ValueError("GTA 6 references are not allowed in copy for a GTA 5 clip.")
-    if game == "GTA 6" and re.search(r"\b(?:gta\s*5|gtav|grand theft auto v)\b", text, re.IGNORECASE):
-        raise ValueError("GTA 5 references are not allowed in copy for a GTA 6 clip.")
+    game_low = str(game or "").lower()
+    forbidden = {
+        "roblox": ("fortnite", "minecraft", "gta 5", "gta 6"),
+        "fortnite": ("roblox", "minecraft", "gta 5", "gta 6"),
+        "minecraft": ("roblox", "fortnite", "gta 5", "gta 6"),
+        "gta 5": ("gta 6", "fortnite", "minecraft", "roblox"),
+        "gta 6": ("gta 5", "fortnite", "minecraft", "roblox"),
+    }
+    for expected, other_games in forbidden.items():
+        if expected in game_low:
+            for other in other_games:
+                if re.search(r"\b" + re.escape(other) + r"\b", text, re.IGNORECASE):
+                    raise ValueError(f"{other} reference is not allowed in copy for {game}.")
 
 
 def _resolve_visual_game(value, fallback):
     normalized = re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
-    aliases = {"gta5": "GTA 5", "gtav": "GTA 5", "grandtheftautov": "GTA 5", "gta6": "GTA 6", "gtavi": "GTA 6", "grandtheftautovi": "GTA 6", "minecraft": "Minecraft", "beamng": "BeamNG", "beamngdrive": "BeamNG"}
+    aliases = {
+        "gta5": "GTA 5", "gtav": "GTA 5", "grandtheftautov": "GTA 5",
+        "gta6": "GTA 6", "gtavi": "GTA 6", "grandtheftautovi": "GTA 6",
+        "minecraft": "Minecraft", "fortnite": "Fortnite", "roblox": "Roblox",
+        "stealabrainrot": "Roblox: Steal a Brainrot",
+        "growagarden": "Roblox: Grow a Garden",
+        "brookhavenrp": "Roblox: Brookhaven RP",
+        "stealanegg": "Roblox: Steal An Egg",
+        "beamng": "BeamNG", "beamngdrive": "BeamNG"
+    }
     return aliases.get(normalized, fallback)
 
 
@@ -1228,18 +1258,18 @@ def _motion_intensity_context(metrics):
 
 
 def _loopify_script(script):
-    """End on a compact debate trigger that grammatically joins the replayed opener."""
+    """Normalize narration without appending a generic AI loop phrase."""
     value = re.sub(r"\s+", " ", str(script or "")).strip()
-    if re.search(r"pick a side\s*[—-]\s*because\s*$", value, re.IGNORECASE):
-        return value
-    words = value.split()
-    if not words:
+    if not value:
         raise ValueError("narration is empty")
-    # Reserve the final line for the loop bridge; preserve the strongest opening/payoff.
-    body = " ".join(words[:55]).rstrip(" .!?;:,")
-    if len(body.split()) < 38:
-        raise ValueError("narration needs at least 38 words before its loop debate line")
-    return body + " Skill or luck? Pick a side—because"
+    if not value.endswith("?"):
+        raise ValueError("the final spoken line must be one natural question for comments")
+    words = re.findall(r"\b[\w’'-]+\b", value)
+    if not 35 <= len(words) <= 75:
+        raise ValueError(f"narration must contain 35–75 words; received {len(words)}")
+    if not re.match(r"^(?:\d[\d,.]*|record|one|two|three|four|five|six|seven|eight|nine|ten)\b", value, re.IGNORECASE):
+        raise ValueError("the first spoken line must begin with a verified number or record claim")
+    return value
 
 
 def _parse_strict_ai_json(raw):
@@ -1252,15 +1282,11 @@ def _parse_strict_ai_json(raw):
         raise ValueError("AI JSON must contain non-empty hook, script, title, and comment strings")
     data["script"] = _loopify_script(data["script"])
     words = re.findall(r"\b[\w’'-]+\b", data["script"])
-    if not 45 <= len(words) <= 62:
-        raise ValueError(f"narration must contain 45–62 words including the loop debate; received {len(words)}")
+    if re.search(r"\b(?:here are (?:the )?\d+|top \d+|firstly|secondly|thirdly|in conclusion)\b", data["script"], re.IGNORECASE):
+        raise ValueError("multi-fact/list format is not allowed; one video must make one point")
     opener = " ".join(words[:6]).lower()
     if re.match(r"^(?:in this video|have you ever wondered|today we|let me show you|welcome back|what if you)", opener):
-        raise ValueError("opening six words are slow/filler; begin with the visible action or payoff")
-    if len(words) < 6:
-        raise ValueError("script needs at least six opening words")
-    if not re.search(r"(?:[.!?][\"')\]]?|pick a side[—-]because)$", data["script"].strip(), re.IGNORECASE):
-        raise ValueError("narration must end with a complete sentence or the intentional loop bridge")
+        raise ValueError("opening six words are slow/filler; begin with the verified number/record")
 
     angle = str(data["creative_angle"]).strip().lower()
     if angle not in ("story_fact", "clip_focused"):
