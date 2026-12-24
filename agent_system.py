@@ -186,6 +186,9 @@ def choose_weighted_format(state: dict) -> tuple[str, str]:
 def select_pipeline_plan(state: dict | None = None) -> dict:
     """Production entry point consumed by main.py; returns a lane and weighted format."""
     state = dict(state or {})
+    seed_value = os.getenv("AGENT_RANDOM_SEED", "").strip()
+    if seed_value:
+        random.seed(int(seed_value))
     lane_weights = lane_agent(state)
     lane_names = list(lane_weights)
     lane = random.choices(lane_names, weights=[lane_weights[x] for x in lane_names], k=1)[0]
