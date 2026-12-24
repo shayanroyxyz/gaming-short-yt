@@ -85,7 +85,7 @@ class _SafeClientProxy:
     def __init__(self, real_client):
         self.models = _SafeModelsProxy(real_client.models)
 
-import os, re, json, time, random, asyncio, textwrap, subprocess, urllib.parse, xml.etree.ElementTree as ET, requests, edge_tts, hashlib, datetime, base64, configparser
+import os, re, json, time, random, asyncio, textwrap, subprocess, urllib.parse, xml.etree.ElementTree as ET, requests, edge_tts, hashlib, datetime, base64, configparser, unicodedata
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
@@ -431,9 +431,11 @@ def _fetch_fortnite_live_context():
         if season_data.get("isCurrentSeason") is not True:
             raise RuntimeError("season feed did not confirm a current season")
         chapter, season = season_data.get("chapter"), season_data.get("season")
+        result["chapter"] = chapter
+        result["season_number"] = season
         result["season"] = str(season_data.get("name") or "").strip()
         if not result["season"] and chapter and season:
-            result["season"] = f"Fortnite {chapter} Season {season}"
+            result["season"] = f"Fortnite Chapter {chapter} Season {season}"
         if not result["season"]:
             raise RuntimeError("season feed returned no current season name")
     except Exception as exc:
@@ -1189,6 +1191,21 @@ TELEMETRY_COPY_RE = re.compile(
     r"\bstress\s+tests?\b|\bframes?\b|\btimestamps?\b|\btimecodes?\b",
     re.IGNORECASE,
 )
+HINDI_ROMAN_TOKENS = {
+    "kya", "kyun", "kyu", "kaise", "kaisa", "kaisi", "nahi", "nahin", "hai", "hain",
+    "tha", "thi", "hoga", "hogi", "honge", "kar", "karo", "karta", "karte",
+    "karna", "kiya", "kiye", "raha", "rahi", "rahe", "gaya", "gayi", "gaye", "hua",
+    "hui", "hue", "mera", "meri", "mere", "tera", "teri", "tere", "tum", "tumhe",
+    "tumhara", "tumhari", "aap", "hum", "hamara", "hamari", "hamare", "woh", "wo",
+    "yeh", "ye", "uska", "uski", "uske", "mujhe", "tujhe", "hume", "apna", "apni",
+    "apne", "bhi", "aur", "par", "se", "ko", "ki", "ka", "ke", "toh", "phir",
+    "kyunki", "lekin", "magar", "bas", "bhai", "yaar", "dekho", "suno", "chalo",
+    "ruk", "zara", "wala", "wali", "wale", "accha", "achha", "bahut", "bohot",
+    "sab", "sabse", "kaafi", "bilkul", "sirf", "andar", "upar", "neeche", "jaldi",
+    "dheere", "pata", "abhi", "jab", "tab", "kahan", "kidhar", "kaun", "kaunsa",
+    "kitna", "kitni", "kitne", "matlab", "waise", "aisa", "aisi", "aise", "warna",
+    "milta", "milti", "milte", "dikhta", "dikhti", "dikhega", "nikal", "nikla",
+}
 
 def _validate_public_copy(title, narration):
     for field, value in (("title", title), ("narration", narration)):
@@ -1196,10 +1213,82 @@ def _validate_public_copy(title, narration):
         match = TELEMETRY_COPY_RE.search(text_value)
         if match:
             raise ValueError(f"{field} contains disallowed production wording: {match.group(0)!r}")
-        if re.search(r"[\u0900-\u097F]", text_value):
-            raise ValueError(f"{field} contains Devanagari/Hindi text; US channel copy must be English-only.")
-        if re.search(r"\b(?:kya|kyun|kaise|nahi|nahin|hai|hain|mein|mera|meri|tum|aap|dekho|chalo|aur|wala|wali)\b", text_value, re.IGNORECASE):
-            raise ValueError(f"{field} contains Hindi/Hinglish transliteration; English-only copy required.")
+        if any(ord(char) > 127 and unicodedata.category(char).startswith("L") for char in text_value):
+            raise ValueError(f"{field} contains non-Latin script; US channel copy must be English-only.")
+        roman_tokens = set(re.findall(r"[a-z]+", text_value.lower()))
+        hindi_hits = sorted(roman_tokens & HINDI_ROMAN_TOKENS)
+        if hindi_hits:
+            raise ValueError(f"{field} contains Hindi/Hinglish wording: {', '.join(hindi_hits[:6])}.")
+        if field == "narration" and len(re.findall(r"\b[\w’'-]+\b", text_value)) >= 25:
+            try:
+                from langdetect import DetectorFactory, detect_langs
+                DetectorFactory.seed = 0
+                language_scores = detect_langs(text_value)
+            except Exception as exc:
+                raise ValueError(f"English-language verification unavailable: {type(exc).__name__}.") from exc
+            english_score = next((item.prob for item in language_scores if item.lang == "en"), 0.0)
+            if english_score < 0.80:
+                raise ValueError(
+                    f"narration is not confidently US-English (English confidence={english_score:.2f}); rejecting."
+                )
+
+
+def _fortnite_current_terms(context):
+    """Extract distinctive season/event terms from the live season feed and Epic news."""
+    stop = {
+        "fortnite", "chapter", "season", "battle", "royale", "update", "updates",
+        "with", "from", "this", "that", "your", "into", "will", "have", "more",
+        "new", "the", "and", "for", "are", "now", "back", "event", "game",
+    }
+    values = [str(context.get("season", ""))]
+    values.extend(str(item.get("title", "")) for item in context.get("news", []) if isinstance(item, dict))
+    terms = []
+    for value in values:
+        for token in re.findall(r"[a-z0-9]+", value.lower()):
+            if len(token) >= 5 and token not in stop and not token.isdigit() and token not in terms:
+                terms.append(token)
+    return terms
+
+
+def _validate_fortnite_current_match(context, visual_evidence, script, title):
+    terms = _fortnite_current_terms(context or {})
+    if not terms:
+        raise ValueError("FORTNITE_CONTEXT_EMPTY: no distinctive current season/event terms were verified.")
+    visual = _normalize_game_name(visual_evidence)
+    copy = _normalize_game_name(str(script) + " " + str(title))
+    visible_terms = [term for term in terms if _normalize_game_name(term) in visual]
+    spoken_terms = [term for term in terms if _normalize_game_name(term) in copy]
+    if not visible_terms or not spoken_terms:
+        raise ValueError(
+            "FORTNITE_STALE_OR_UNMATCHED: neither the supplied frames nor the narration/title "
+            "confirm a current-season or official live-event detail."
+        )
+    chapter = context.get("chapter")
+    season_number = context.get("season_number")
+    for match in re.finditer(r"\bchapter\s+(\d+)\b", str(script) + " " + str(title), re.IGNORECASE):
+        if chapter is not None and int(match.group(1)) != int(chapter):
+            raise ValueError("FORTNITE_OLD_CHAPTER: copy references a chapter other than the live chapter.")
+    for match in re.finditer(r"\bseason\s+(\d+)\b", str(script) + " " + str(title), re.IGNORECASE):
+        if season_number is not None and int(match.group(1)) != int(season_number):
+            raise ValueError("FORTNITE_OLD_SEASON: copy references a season other than the live season.")
+
+
+def _validate_number_record_claim(title, script, evidence_context):
+    opener = re.match(r"^(\d[\d,]*)\b", str(script).strip())
+    title_text = str(title or "")
+    if opener:
+        number = opener.group(1).replace(",", "")
+        if number not in re.sub(r"[, ]", "", str(evidence_context)):
+            raise ValueError("UNVERIFIED_NUMBER_HOOK: opening number is not present in verified context/evidence.")
+        if number not in re.sub(r"[, ]", "", title_text):
+            raise ValueError("TITLE_CLAIM_MISMATCH: title must carry the same verified number as the narration hook.")
+    else:
+        if not re.match(r"^record\b", str(script).strip(), re.IGNORECASE):
+            raise ValueError("OPENING_HOOK_INVALID: narration must start with a verified number or Record.")
+        if not re.search(r"\brecord\b", title_text, re.IGNORECASE):
+            raise ValueError("TITLE_CLAIM_MISMATCH: title must include the Record claim from the narration.")
+        if not re.search(r"\brecord\b", str(evidence_context), re.IGNORECASE):
+            raise ValueError("UNVERIFIED_RECORD_HOOK: record claim is not supported by current evidence.")
 
 def _detect_game_from_source(fname, folder=""):
     # Explicit game/subgame names in the filename or folder beat all model guesses.
@@ -1280,6 +1369,8 @@ def _loopify_script(script):
         raise ValueError("narration is empty")
     if not value.endswith("?"):
         raise ValueError("the final spoken line must be one natural question for comments")
+    if value.count("?") != 1:
+        raise ValueError("one video must end with exactly one comment question; extra questions are rejected")
     words = re.findall(r"\b[\w’'-]+\b", value)
     if not 35 <= len(words) <= 75:
         raise ValueError(f"narration must contain 35–75 words; received {len(words)}")
@@ -1676,12 +1767,14 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     script = script.rstrip()
     opening_number = re.match(r"^(\d[\d,]*)\b", script)
     evidence_context = json.dumps(lane_context, ensure_ascii=False) + " " + headline_context + " " + str(data.get("visual_evidence", ""))
-    if opening_number:
-        number = opening_number.group(1).replace(",", "")
-        if number not in re.sub(r"[, ]", "", evidence_context):
-            raise RuntimeError("UNVERIFIED_NUMBER_HOOK: opening number is not present in live context or visual evidence.")
-    elif not re.search(r"\brecord\b", evidence_context, re.IGNORECASE):
-        raise RuntimeError("UNVERIFIED_RECORD_HOOK: no record claim is supported by live context or visual evidence.")
+    try:
+        _validate_number_record_claim(title, script, evidence_context)
+        if active_lane == "fortnite":
+            _validate_fortnite_current_match(
+                lane_context, str(data.get("visual_evidence", "")), script, title
+            )
+    except ValueError as validation_error:
+        raise RuntimeError(str(validation_error)) from validation_error
     _validate_public_copy(title, script)
     _validate_game_consistency(title, script, actual_game)
     script = _loopify_script(script)
@@ -1962,9 +2055,12 @@ if __name__ == "__main__":
         if hist.get("recent_creative_entries"):
             hist["recent_creative_entries"][-1]["title"] = title
             hist["recent_creative_entries"][-1]["series_number"] = series_number
+        policy_parser, _policy_lanes = _load_lane_config()
+        caption_max_drift = policy_parser.getfloat("POLICY", "caption_max_drift_seconds", fallback=0.30)
         rendered_path = render_full_bleed_short(
             local_clip, script, "final.mp4", top_hook=top_hook,
-            creative_angle=creative_angle, episode_pill=f"EPISODE #{series_number}"
+            creative_angle=creative_angle, episode_pill=f"EPISODE #{series_number}",
+            caption_max_drift=caption_max_drift
         )
         if not os.path.isfile(rendered_path) or os.path.getsize(rendered_path) < 100_000:
             raise RuntimeError("Render step returned without a valid final video.")
