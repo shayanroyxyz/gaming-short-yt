@@ -931,29 +931,37 @@ def stream_unique_action_clips(hist, focus):
     min_window_seconds = 58.5
     conf = os.environ.get("RCLONE_CONF", "").strip()
     pool, remote_errors = [], []
+    lane_parser, lane_config = _load_lane_config()
+    configured_folders = []
+    if lane_parser.has_section("CLIP_FOLDERS"):
+        for _lane_name, raw_folders in lane_parser.items("CLIP_FOLDERS"):
+            configured_folders.extend(
+                folder.strip().strip("/") for folder in raw_folders.split(",") if folder.strip()
+            )
+    configured_folders = list(dict.fromkeys(configured_folders))
+    if not configured_folders:
+        raise RuntimeError("channels.txt has no [CLIP_FOLDERS] entries; refusing to scan an unrelated folder.")
     if conf:
         config_dir = os.path.expanduser("~/.config/rclone")
         os.makedirs(config_dir, exist_ok=True)
         with open(os.path.join(config_dir, "rclone.conf"), "w", encoding="utf-8") as config_file:
             config_file.write(conf)
         for remote in ("mega", "pcloud"):
-            try:
-                raw = subprocess.check_output(
-                    ["rclone", "lsjson", f"{remote}:GTA_Clips"],
-                    stderr=subprocess.PIPE, text=True, timeout=90
-                )
-                for item in json.loads(raw):
-                    name = item.get("Name", "")
-                    if not item.get("IsDir") and name.lower().endswith((".mp4", ".mkv", ".webm")):
-                        pool.append((remote, name))
-            except Exception as exc:
-                remote_errors.append(f"{remote}: {type(exc).__name__}: {exc}")
-                print(f"[pool] {remote} listing failed: {type(exc).__name__}: {exc}", flush=True)
+            for folder in configured_folders:
+                try:
+                    raw = subprocess.check_output(
+                        ["rclone", "lsjson", f"{remote}:{folder}"],
+                        stderr=subprocess.PIPE, text=True, timeout=90
+                    )
+                    for item in json.loads(raw):
+                        name = item.get("Name", "")
+                        if not item.get("IsDir") and name.lower().endswith((".mp4", ".mkv", ".webm")):
+                            pool.append((remote, f"{folder}/{name}"))
+                except Exception as exc:
+                    print(f"[pool] {remote}:{folder} unavailable: {type(exc).__name__}: {exc}", flush=True)
     else:
         remote_errors.append("RCLONE_CONF missing; cloud pool unavailable")
         print("[pool] RCLONE_CONF missing; skipping cloud listing and trying licensed repository sources.", flush=True)
-
-    lane_parser, lane_config = _load_lane_config()
     target_lane = _choose_configured_lane(hist, lane_config)
     hist["_active_lane"] = target_lane
     hist["_active_game"] = ""
@@ -1024,7 +1032,7 @@ def stream_unique_action_clips(hist, focus):
                 print(f"[pool] Checking cloud file: {source_key}", flush=True)
                 subprocess.run(
                     [
-                        "rclone", "copyto", f"{remote}:GTA_Clips/{fname}", local_full,
+                        "rclone", "copyto", f"{remote}:{fname}", local_full,
                         "--retries", "3", "--low-level-retries", "5",
                         "--timeout", "90s", "--contimeout", "30s",
                     ],
