@@ -469,7 +469,9 @@ def _lane_matches_source(lane, source_name, game_hint=""):
     if not label:
         return False
     if lane == "roblox":
-        return bool(hint and hint in label) or "roblox" in label or any(
+        if not hint:
+            return False
+        return hint in label or "roblox" in label or any(
             _normalize_game_name(name) in label
             for name in ("Steal a Brainrot", "Grow a Garden", "Brookhaven RP", "Steal An Egg")
         )
@@ -1237,10 +1239,13 @@ def _resolve_visual_game(value, fallback):
 
 
 def _resolve_actual_game(source_game, ai_game=""):
-    """A recognized source filename/folder beats a model guess; visual guess is fallback only."""
+    """A recognized source label wins; otherwise accept a bounded visual game identity."""
     if source_game and source_game != "Gaming":
         return source_game
-    return _resolve_visual_game(ai_game, "Gaming")
+    candidate = re.sub(r"\s+", " ", str(ai_game or "")).strip()
+    if candidate and candidate.lower() not in ("gaming", "gameplay", "unknown") and len(candidate) <= 48:
+        return candidate
+    return _resolve_visual_game(candidate, "Gaming")
 
 
 def _motion_intensity_context(metrics):
@@ -1577,7 +1582,8 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     hype_now = fetch_live_hype_context(active_lane, active_game)
     current_headlines = fetch_current_gaming_headlines(active_game)
     headline_context = json.dumps(current_headlines, ensure_ascii=False)
-    lane_parser, _lane_rows = _load_lane_config()
+    lane_parser, lane_rows = _load_lane_config()
+    lane_channels = ", ".join(lane_rows.get(active_lane, {}).get("channels", []))
     pronunciation_notes = lane_parser.get(
         "PRONUNCIATION", "notes",
         fallback="Fortnite=FORT-night; Roblox=ROE-blocks; Minecraft=MINE-craft; use exact game and character names only."
@@ -1585,7 +1591,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     prompt = (
         "You are a US English gaming creator reacting naturally over your own footage. Inspect all four supplied keyframes and verify the actual game, exact subgame/mode, characters, and action before writing. "
         "VISUAL GROUNDING IS MANDATORY: describe only actions, objects, and outcomes actually visible in these frames; do not invent swimming, driving, crashes, jumps, chases, collisions, NPC reactions, or payoffs unless the images support them. If frames do not establish a continuous event, narrate only the visible verified details and avoid claiming an unseen payoff. "
-        f"CHANNEL LANE: {active_lane}. TARGET GAME: {active_game}. CURRENT VERIFIED SEASON/TREND CONTEXT: {json.dumps(lane_context, ensure_ascii=False)}. Fresh US-English context: {hype_now}. Pronunciation guidance: {pronunciation_notes}. "
+        f"CHANNEL LANE: {active_lane} ({lane_channels}). TARGET GAME: {active_game}. CURRENT VERIFIED SEASON/TREND CONTEXT: {json.dumps(lane_context, ensure_ascii=False)}. Fresh US-English context: {hype_now}. Pronunciation guidance: {pronunciation_notes}. "
         "The clip MUST visibly match the named game/subgame, season/event and the one claim. If the exact game/subgame or action cannot be confirmed from frames, set visual_match=false; the pipeline will reject it. "
         "Choose creative_angle exactly clip_focused. Commentary must stay grounded in visible scene evidence, not abstract trivia, unrelated developer facts, or story-fact detours. Never invent what the frames show or make unsupported insider claims. "
         "LANGUAGE: US English only. No Hindi, Hinglish, Devanagari, translations, or non-English filler. Never use an old Fortnite chapter/season when the live season context names a newer one. Fortnite topics must be tied to the currently verified season and current official Epic news only. "
@@ -1647,6 +1653,10 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     reported_game = str(data.get("actual_game") or "").strip()
     if expected_active_game and _normalize_game_name(expected_active_game) != _normalize_game_name(reported_game):
         raise RuntimeError(f"CLIP_GAME_MISMATCH: expected {expected_active_game!r}, model identified {reported_game!r}.")
+    if active_lane == "random_viral" and any(term in actual_game.lower() for term in ("roblox", "fortnite", "minecraft")):
+        raise RuntimeError("LANE_GAME_MISMATCH: random_viral lane cannot substitute a primary lane game.")
+    if active_lane == "facts" and not any(term in actual_game.lower() for term in ("roblox", "fortnite", "minecraft")):
+        raise RuntimeError("LANE_GAME_MISMATCH: facts lane requires a supported game clip.")
     data["title"] = _repair_title(data.get("title", ""), "Gaming")
     actual_game = str(hist.get("_active_game") or _resolve_actual_game(source_game, data.get("actual_game")))
     if actual_game == "Roblox" and str(data.get("actual_game", "")).lower().startswith("roblox:"):
@@ -1663,6 +1673,8 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     script = _loopify_script(script)
     if not title or required_title_name.lower() not in title.lower():
         raise RuntimeError("TITLE_GAME_MISMATCH: title does not name the actual game/subgame.")
+    if re.search(r"\b(?:one move from disaster|what happens next|watch the footage before you guess|gaming moments|epic gameplay)\b", title, re.IGNORECASE):
+        raise RuntimeError("GENERIC_TITLE_REJECTED: title does not state a concrete game-specific claim.")
     comment = data.get("comment", "").strip() or "Would you try this yourself, or play it safe?"
     duplicate_reason = _duplicate_candidate(title, script, hist)
     if duplicate_reason:
