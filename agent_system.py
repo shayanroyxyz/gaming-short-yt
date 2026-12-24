@@ -59,36 +59,49 @@ def trend_agent() -> dict:
     candidates = ["Steal a Brainrot", "Grow a Garden", "Brookhaven RP", "Steal An Egg"]
     for name in candidates:
         try:
-            data = fetch_json("https://games.roblox.com/v1/games/search",
-                              params={"keyword": name, "limit": 10, "sortOrder": "Desc"})
-            rows = data.get("data", [])
-            if rows:
-                game = rows[0]
+            # Roblox retired games.roblox.com/v1/games/search. Use the current
+            # omni-search endpoint and its searchResults[].contents shape.
+            data = fetch_json("https://apis.roblox.com/search-api/omni-search",
+                              params={"searchQuery": name, "sessionId": "0", "pageType": "Game"})
+            groups = data.get("searchResults", [])
+            rows = []
+            for group in groups if isinstance(groups, list) else []:
+                if isinstance(group, dict):
+                    contents = group.get("contents", [])
+                    if isinstance(contents, list):
+                        rows.extend(x for x in contents if isinstance(x, dict))
+            needle = re.sub(r"[^a-z0-9]", "", name.lower())
+            matches = [row for row in rows if needle in re.sub(r"[^a-z0-9]", "", str(row.get("name", "")).lower())]
+            selected = matches or rows[:1]
+            for game in selected[:3]:
                 out["roblox"].append({"query": name, "name": game.get("name", name),
-                                      "place_id": game.get("id"), "creator": game.get("creator", {}).get("name"),
-                                      "playing": game.get("playing", 0), "visits": game.get("totalVisits", 0)})
+                                      "place_id": game.get("rootPlaceId"),
+                                      "universe_id": game.get("universeId"),
+                                      "playing": int(game.get("playerCount") or 0)})
         except Exception as exc:
             out["errors"].append(f"Roblox {name}: {type(exc).__name__}: {exc}")
+    out["roblox"].sort(key=lambda x: int(x.get("playing") or 0), reverse=True)
     try:
-        season = fetch_json("https://fortnite-api.com/v2/season", params={"language": "en"})
-        out["fortnite"]["season"] = season.get("data", {})
+        # Fortnite-API's current-season route was retired; its no-key current
+        # news endpoint is the live event/update signal. Do not invent a season.
+        news = fetch_json("https://fortnite-api.com/v2/news", params={"language": "en"})
+        data = news.get("data", {})
+        br = data.get("br", {}) if isinstance(data, dict) else {}
+        motds = br.get("motds", []) if isinstance(br, dict) else []
+        out["fortnite"]["news_titles"] = [str(x.get("title", "")) for x in motds
+                                           if isinstance(x, dict) and x.get("title")][:20]
+        out["fortnite"]["news_source"] = "Fortnite-API current BR news"
+        out["fortnite"]["season"] = None
+        if not out["fortnite"]["news_titles"]:
+            out["errors"].append("Fortnite news: response had no BR news titles")
     except Exception as exc:
-        out["errors"].append(f"Fortnite season: {type(exc).__name__}: {exc}")
-    try:
-        news = fetch_json("https://fortnitecontent-website-prod07.ol.epicgames.com/content/api/pages/fortnite-game",
-                          params={"lang": "en-US"})
-        br = news.get("battleroyale", {})
-        out["fortnite"]["news_titles"] = [str(x.get("title", "")) for x in br.get("news", {}).get("messages", [])[:12]]
-    except Exception as exc:
-        out["errors"].append(f"Fortnite official news: {type(exc).__name__}: {exc}")
+        out["errors"].append(f"Fortnite news: {type(exc).__name__}: {exc}")
     try:
         manifest = fetch_json("https://launchermeta.mojang.com/mc/game/version_manifest_v2.json")
         latest = manifest.get("latest", {})
         out["minecraft"] = {"latest_release": latest.get("release"), "latest_snapshot": latest.get("snapshot")}
     except Exception as exc:
         out["errors"].append(f"Minecraft manifest: {type(exc).__name__}: {exc}")
-    # Explicitly flag unavailable sources; never reuse an old trend as if it were current.
-    out["roblox"].sort(key=lambda x: int(x.get("playing") or 0), reverse=True)
     return out
 
 # 2. Channel Watch Agent — discovers channels through YouTube search API only.
