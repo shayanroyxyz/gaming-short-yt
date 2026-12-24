@@ -1193,7 +1193,7 @@ TELEMETRY_COPY_RE = re.compile(
 )
 HINDI_ROMAN_TOKENS = {
     "kya", "kyun", "kyu", "kaise", "kaisa", "kaisi", "nahi", "nahin", "hai", "hain",
-    "tha", "thi", "the", "hoga", "hogi", "honge", "kar", "karo", "karta", "karte",
+    "tha", "thi", "hoga", "hogi", "honge", "kar", "karo", "karta", "karte",
     "karna", "kiya", "kiye", "raha", "rahi", "rahe", "gaya", "gayi", "gaye", "hua",
     "hui", "hue", "mera", "meri", "mere", "tera", "teri", "tere", "tum", "tumhe",
     "tumhara", "tumhari", "aap", "hum", "hamara", "hamari", "hamare", "woh", "wo",
