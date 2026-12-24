@@ -46,7 +46,7 @@ jobs:
           result = trend_agent()
           print(json.dumps(result, indent=2))
           assert result["roblox"], "Roblox search API returned no candidates"
-          assert result["fortnite"].get("season"), "Fortnite season API returned no data"
+          assert result["fortnite"].get("news_titles"), "Fortnite live news API returned no titles"
           assert result["minecraft"].get("latest_release"), "Minecraft version manifest returned no release"
           print("LIVE_GAME_APIS_OK")
           PY
