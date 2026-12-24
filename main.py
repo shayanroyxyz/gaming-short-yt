@@ -93,6 +93,7 @@ from googleapiclient.errors import HttpError, ResumableUploadError
 from google.auth.transport.requests import Request
 import socket
 from google import genai
+import agent_system as _agent_system
 
 def _discover_gemini_models(api_key):
     """Return available generateContent Flash/Pro models, discovered from this key."""
@@ -354,6 +355,10 @@ def _load_lane_config(path="channels.txt"):
 def _choose_configured_lane(hist, lanes):
     if not lanes:
         raise RuntimeError("channels.txt has no valid [LANES] configuration.")
+    agent_lane = str(hist.get("_agent_lane_override", "")).strip().lower()
+    if agent_lane in lanes:
+        print(f"[Agent Lane] Selected {agent_lane} from persistent weighted agent plan.", flush=True)
+        return agent_lane
     recent = [str(x).strip().lower() for x in hist.get("lane_history", [])[-100:]]
     if not recent:
         names = list(lanes)
@@ -369,13 +374,23 @@ def _normalize_game_name(value):
     return re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
 
 
-def _roblox_live_trends(parser=None):
+def _roblox_live_trends(parser=None, agent_trends=None):
     """Query Roblox's public game-search API on every run; never assume a game is still hot."""
     if parser is None:
         parser, _lanes = _load_lane_config()
     raw = parser.get("ROBLOX", "games", fallback="Steal a Brainrot|Grow a Garden|Brookhaven RP|Steal An Egg")
     minimum = parser.getint("ROBLOX", "minimum_live_players", fallback=25000)
     trends = []
+    if isinstance(agent_trends, dict):
+        for row in agent_trends.get("roblox", []):
+            players = int(row.get("playing", 0) or 0)
+            game_name = str(row.get("query") or row.get("name") or "").strip()
+            if game_name and players >= minimum:
+                trends.append({"configured_name": game_name, "name": str(row.get("name") or game_name),
+                               "playing": players, "place_id": row.get("place_id"), "visits": 0})
+        trends.sort(key=lambda row: row["playing"], reverse=True)
+        print("[Roblox trends] Agent live shortlist: " + json.dumps(trends, ensure_ascii=False), flush=True)
+        return trends
     for game_name in [x.strip() for x in raw.split("|") if x.strip()]:
         try:
             response = requests.get(
@@ -416,9 +431,19 @@ def _roblox_live_trends(parser=None):
     return trends
 
 
-def _fetch_fortnite_live_context():
+def _fetch_fortnite_live_context(agent_trends=None):
     """Read the current season and current Battle Royale stories; fail closed if season is unknown."""
-    result = {"season": "", "news": [], "source": "Fortnite season feed + Epic Games official news"}
+    result = {"season": "", "news": [], "source": "Fortnite live BR news feed"}
+    if isinstance(agent_trends, dict):
+        live = agent_trends.get("fortnite", {})
+        titles = live.get("news_titles", []) if isinstance(live, dict) else []
+        if titles:
+            result["season"] = "Current Battle Royale news feed (season label not returned by endpoint)"
+            result["news"] = [{"title": str(title)[:180], "body": ""} for title in titles]
+            print("[Fortnite] Agent live BR news context: " + json.dumps(result, ensure_ascii=False)[:1200], flush=True)
+            return result
+        print("[Fortnite] Agent API returned no live BR news; lane paused.", flush=True)
+        return None
     try:
         season_response = requests.get(
             "https://fortnite-api.com/v2/season",
@@ -970,7 +995,7 @@ def stream_unique_action_clips(hist, focus):
     hist["_active_context"] = {}
     game_hint = ""
     if target_lane == "roblox":
-        trends = _roblox_live_trends(lane_parser)
+        trends = _roblox_live_trends(lane_parser, hist.get('_agent_trends'))
         game_hint, selected_trend = _select_roblox_game_for_pool(trends, pool)
         if not selected_trend:
             print("[lanes] Roblox lane paused: no currently hot configured experience has matching footage.", flush=True)
@@ -981,7 +1006,7 @@ def stream_unique_action_clips(hist, focus):
             pool = [(remote, name) for remote, name in pool if _normalize_game_name(game_hint) in _normalize_game_name(name)]
             print(f"[lanes] Roblox target selected: {game_hint} ({selected_trend['playing']:,} live players).", flush=True)
     elif target_lane == "fortnite":
-        fortnite_context = _fetch_fortnite_live_context()
+        fortnite_context = _fetch_fortnite_live_context(hist.get('_agent_trends'))
         if not fortnite_context:
             print("[lanes] Fortnite lane paused: current season/news could not be verified.", flush=True)
             pool = []
@@ -1690,6 +1715,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         "VISUAL GROUNDING IS MANDATORY: describe only actions, objects, and outcomes actually visible in these frames; do not invent swimming, driving, crashes, jumps, chases, collisions, NPC reactions, or payoffs unless the images support them. If frames do not establish a continuous event, narrate only the visible verified details and avoid claiming an unseen payoff. "
         f"CHANNEL LANE: {active_lane} ({lane_channels}). TARGET GAME: {active_game}. CURRENT VERIFIED SEASON/TREND CONTEXT: {json.dumps(lane_context, ensure_ascii=False)}. Fresh US-English context: {hype_now}. Pronunciation guidance: {pronunciation_notes}. "
         "The clip MUST visibly match the named game/subgame, season/event and the one claim. If the exact game/subgame or action cannot be confirmed from frames, set visual_match=false; the pipeline will reject it. "
+        f"AGENT-SELECTED VIDEO FORMAT: {hist.get('_agent_format_override', 'storytelling')}. FORMAT INSTRUCTIONS: {hist.get('_agent_format_prompt', '')} Follow this format only when the supplied frames/evidence support it; otherwise reject and retry rather than invent details. "
         "Choose creative_angle exactly clip_focused. Commentary must stay grounded in visible scene evidence, not abstract trivia, unrelated developer facts, or story-fact detours. Never invent what the frames show or make unsupported insider claims. "
         "LANGUAGE: US English only. No Hindi, Hinglish, Devanagari, translations, or non-English filler. Never use an old Fortnite chapter/season when the live season context names a newer one. Fortnite topics must be tied to the currently verified season and current official Epic news only. "
         f"Fresh DuckDuckGo gaming headlines (use only when directly relevant and clearly attributed; do not infer beyond the source): {headline_context}. "
@@ -1778,6 +1804,9 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     _validate_public_copy(title, script)
     _validate_game_consistency(title, script, actual_game)
     script = _loopify_script(script)
+    agent_ok, agent_reason = _agent_system.script_agent(script)
+    if not agent_ok:
+        raise RuntimeError("AGENT_SCRIPT_REJECTED: " + agent_reason)
     if not title or required_title_name.lower() not in title.lower():
         raise RuntimeError("TITLE_GAME_MISMATCH: title does not name the actual game/subgame.")
     if re.search(r"\b(?:one move from disaster|what happens next|watch the footage before you guess|gaming moments|epic gameplay)\b", title, re.IGNORECASE):
@@ -1791,6 +1820,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     _validate_public_copy(comment, str(data.get("ig_caption") or ""))
     creative_history = hist.setdefault("recent_creative_entries", [])
     creative_history.append({"title": title, "hook": hook, "angle": angle, "topic_angle": topic_angle, "game": actual_game,
+                             "lane": hist.get("_active_lane", ""), "content_format": hist.get("_agent_format_override", ""),
                              "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat()})
     hist["recent_creative_entries"] = creative_history[-50:]
     history = hist.setdefault("recent_scripts", [])
@@ -2037,6 +2067,20 @@ if __name__ == "__main__":
         except Exception as analytics_error:
             print(f"[analytics] Non-fatal tuner error: {type(analytics_error).__name__}: {analytics_error}")
         hist["winning_examples"] = cfg.get("winning_examples", [])
+        agent_state = cfg.get("agent_state", {}) if isinstance(cfg.get("agent_state", {}), dict) else {}
+        analytics_snapshot = _agent_system.collect_lane_analytics(hist, agent_state, os.environ.get("YOUTUBE_API_KEY", ""))
+        if analytics_snapshot.get("status") == "ok":
+            print("[Agent Analytics] REAL YouTube lane views: " + json.dumps(analytics_snapshot.get("lane_views", {})), flush=True)
+        else:
+            print("[Agent Analytics] " + analytics_snapshot.get("reason", "metrics unavailable"), flush=True)
+        agent_plan = _agent_system.select_pipeline_plan(agent_state)
+        cfg["agent_state"] = agent_plan["state"]
+        hist["_agent_lane_override"] = agent_plan["lane"]
+        hist["_agent_format_override"] = agent_plan["format"]
+        hist["_agent_format_prompt"] = agent_plan["format_prompt"]
+        hist["_agent_plan"] = agent_plan
+        hist["_agent_trends"] = _agent_system.trend_agent()
+        print(f"[Agent Plan] lane={agent_plan['lane']} format={agent_plan['format']} reason={agent_plan['format_reason']}", flush=True)
         selection = stream_unique_action_clips(hist, focus)
         if selection is None:
             print("[pool] No safe source available; exiting without rendering or uploading.", flush=True)
@@ -2062,6 +2106,25 @@ if __name__ == "__main__":
             creative_angle=creative_angle, episode_pill=f"EPISODE #{series_number}",
             caption_max_drift=caption_max_drift
         )
+        lane_name = str(hist.get("_active_lane", ""))
+        trend_words = re.findall(r"[A-Za-z0-9]+", str(hist.get("_active_game", "")))[:3]
+        platform_tags = _agent_system.tag_agent(lane_name, trend_words)
+        tags = platform_tags["youtube"]
+        report = {
+            "lane": lane_name, "game": actual_game, "format": hist.get("_agent_format_override", ""),
+            "format_reason": hist.get("_agent_plan", {}).get("format_reason", ""),
+            "title": title, "script": script, "source_file": fname,
+            "source_key": source_key, "youtube_tags": platform_tags["youtube"],
+            "instagram_tags": platform_tags["instagram"], "facebook_tags": platform_tags["facebook"],
+            "caption_alignment_verified": True,
+            "caption_max_drift_seconds": caption_max_drift,
+            "caption_alignment": getattr(_render_engine, "LAST_CAPTION_ALIGNMENT", {}),
+            "hook": top_hook, "rendered_video": rendered_path,
+            "rendered_bytes": os.path.getsize(rendered_path), "dry_run": True
+        }
+        with open("agent_video_report.json", "w", encoding="utf-8") as report_file:
+            json.dump(report, report_file, indent=2, ensure_ascii=False)
+        print("[Agent Video] Rendered metadata: " + json.dumps({k: report[k] for k in ("lane", "game", "format", "format_reason", "title", "caption_alignment")}, ensure_ascii=False), flush=True)
         if not os.path.isfile(rendered_path) or os.path.getsize(rendered_path) < 100_000:
             raise RuntimeError("Render step returned without a valid final video.")
         final_duration = float(subprocess.check_output(
