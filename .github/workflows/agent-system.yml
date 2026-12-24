@@ -1,0 +1,74 @@
+name: Fix 3 Agent System Verification
+on:
+  pull_request:
+    branches: [fix/us-gaming-lane-guardrails]
+    paths:
+      - "agent_system.py"
+      - "tests/**"
+      - ".github/workflows/agent-system.yml"
+      - "main.py"
+      - "render_engine.py"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Live trend API checks + agent dry-run only; no uploads"
+        required: true
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: agent-system-verification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version | head -n 1
+      - name: Install verification dependencies
+        run: python -m pip install --upgrade pip requests
+      - name: Compile complete production and agent modules
+        run: python -m py_compile main.py render_engine.py agent_system.py
+      - name: Run agent unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Call live Roblox, Fortnite and Minecraft public APIs
+        run: |
+          python - <<'PY'
+          import json
+          from agent_system import trend_agent
+          result = trend_agent()
+          print(json.dumps(result, indent=2))
+          assert result["roblox"], "Roblox search API returned no candidates"
+          assert result["fortnite"].get("season"), "Fortnite season API returned no data"
+          assert result["minecraft"].get("latest_release"), "Minecraft version manifest returned no release"
+          print("LIVE_GAME_APIS_OK")
+          PY
+      - name: Agent system dry-run (no uploads, no queue writes)
+        run: |
+          python agent_system.py --dry-run
+          test -s agent_report.json
+          python - <<'PY'
+          import json
+          report = json.load(open("agent_report.json", encoding="utf-8"))
+          assert report["dry_run"] is True
+          assert "DISABLED" in report["publishing"]
+          assert all(item.get("publish_enabled") is False for item in report["queue"]["items"])
+          print("NO_UPLOAD_DRY_RUN_OK")
+          PY
+      - name: Upload verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fix3-agent-verification
+          path: agent_report.json
+          if-no-files-found: ignore
