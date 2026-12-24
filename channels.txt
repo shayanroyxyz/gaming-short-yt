@@ -1,0 +1,29 @@
+# US gaming channel plan. Edit these values to change the schedule without editing Python.
+# The percentages are balanced against successful uploads recorded in history.json.
+[LANES]
+roblox = 40 | @Roblox
+fortnite = 25 | @Fortnite
+minecraft = 20 | @Minecraft
+facts = 10 | @DidYouKnowGaming
+random_viral = 5 | @android_gameplay, @ZepiroGameplay
+
+# Roblox experience candidates are checked against live player counts on every run.
+# A candidate below minimum_live_players is treated as cold and skipped.
+[ROBLOX]
+games = Steal a Brainrot | Grow a Garden | Brookhaven RP | Steal An Egg
+minimum_live_players = 25000
+
+[POLICY]
+language = en-US
+region = US
+english_only = true
+one_claim_per_video = true
+require_visual_match = true
+caption_max_drift_seconds = 0.30
+
+# Optional YouTube channel IDs only (UC...); lane handles above are references, not download permissions.
+[RSS_CHANNEL_IDS]
+
+# Spoken-name guidance for the English TTS prompt.
+[PRONUNCIATION]
+notes = Fortnite=FORT-night; Roblox=ROE-blocks; Minecraft=MINE-craft; Brookhaven=BROOK-hay-vin; use exact game and character names only.
