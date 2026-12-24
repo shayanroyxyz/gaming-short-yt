@@ -81,6 +81,45 @@ def transcribe_word_timestamps(audio_path, model_name="tiny.en"):
     return aligned
 
 
+
+def _spoken_tokens(value):
+    return re.findall(r"[a-z0-9]+(?:'[a-z0-9]+)?", str(value or "").lower())
+
+
+def validate_caption_alignment(script_text, whisper_words, tts_words=None, max_drift=0.30):
+    """Fail closed on ASR text mismatch or word-boundary drift above 300 ms."""
+    expected = _spoken_tokens(script_text)
+    actual = [_spoken_tokens(item.get("text", "")) for item in (whisper_words or [])]
+    actual = [token for group in actual for token in group]
+    if expected != actual:
+        from difflib import SequenceMatcher
+        score = SequenceMatcher(None, expected, actual, autojunk=False).ratio()
+        raise RuntimeError(
+            f"Caption transcript mismatch: script={len(expected)} words, ASR={len(actual)} words, "
+            f"match={score:.3f}; refusing captions that do not match spoken audio."
+        )
+    if tts_words:
+        tts_tokens = [_spoken_tokens(item.get("text", "")) for item in tts_words]
+        tts_tokens = [token for group in tts_tokens for token in group]
+        if expected != tts_tokens or len(tts_words) != len(whisper_words):
+            raise RuntimeError("Edge-TTS and Whisper word boundaries do not map one-to-one; refusing caption timing.")
+        worst = 0.0
+        for expected_word, asr_word in zip(tts_words, whisper_words):
+            tts_start = float(expected_word.get("start", 0.0))
+            tts_end = tts_start + float(expected_word.get("duration", 0.0))
+            asr_start = float(asr_word.get("start", 0.0))
+            asr_end = float(asr_word.get("end", asr_start))
+            worst = max(worst, abs(tts_start - asr_start), abs(tts_end - asr_end))
+        if worst > float(max_drift):
+            raise RuntimeError(
+                f"Caption timing drift {worst:.3f}s exceeds {float(max_drift):.2f}s; rejecting render."
+            )
+        print(f"[captions] Transcript exact; maximum measured word-boundary drift={worst:.3f}s.", flush=True)
+    else:
+        print("[captions] Transcript exactly matches script; using direct Whisper word timestamps.", flush=True)
+    return True
+
+
 def build_clean_ass_captions(script_text, audio_dur, out_ass="/tmp/captions.ass", word_boundaries=None):
     """Build 3-word ASS chunks from measured word timestamps; never estimate by text length."""
     if not word_boundaries:
@@ -435,29 +474,21 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         raise RuntimeError(f"Gameplay cuts must be 2.0–2.5 seconds; got {segment_dur:.2f}s.")
 
     fitted_voice = "/tmp/voice_fitted.wav"
-    # Remove pauses from the synthesized narration before any timing alignment.
+    # Preserve the original speech timeline so TTS and Whisper word boundaries can be compared.
+    tts_word_boundaries = word_boundaries
     subprocess.run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", mp3_path,
         "-t", str(target_dur), "-filter:a",
-        f"atempo=1.0,silenceremove=stop_periods=-1:stop_duration=0.12:stop_threshold=-42dB,"
-        f"apad=whole_dur={target_dur:.3f},atrim=duration={target_dur:.3f}",
+        f"atempo=1.0,apad=whole_dur={target_dur:.3f},atrim=duration={target_dur:.3f}",
         "-c:a", "pcm_s16le", fitted_voice
     ], check=True, timeout=120)
-    # Align the final silence-trimmed audio. If the local CPU model fails (including
-    # model-load/inference timeout), preserve the captured Edge-TTS word marks rather
-    # than aborting the scheduled pipeline. This fallback is explicitly logged.
     try:
         word_boundaries = transcribe_word_timestamps(fitted_voice, model_name="tiny.en")
     except Exception as whisper_error:
-        if not word_boundaries:
-            raise RuntimeError(
-                "Whisper word alignment failed and Edge-TTS boundaries are unavailable"
-            ) from whisper_error
-        print(
-            f"[captions] faster-whisper failed ({type(whisper_error).__name__}); "
-            "falling back to Edge-TTS stream word boundaries.",
-            flush=True,
-        )
+        raise RuntimeError(
+            f"Whisper word alignment failed; strict caption verification cannot continue: {type(whisper_error).__name__}"
+        ) from whisper_error
+    validate_caption_alignment(script_text, word_boundaries, tts_word_boundaries, max_drift=0.30)
     ass_path = build_clean_ass_captions(
         script_text, target_dur, word_boundaries=word_boundaries
     )
