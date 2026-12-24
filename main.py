@@ -232,7 +232,7 @@ def _repair_title(title, game_label="Gaming"):
         r"upgrade|upgrades|trade|trades|adopt|adopts|present|presents|win|wins|run|runs|carry|carries)\b",
         value, re.IGNORECASE
     )
-    numeric_or_record_hook = re.search(r"(?:^|:\\s*)(?:\\d{2,}(?:,\\d{3})*|record\\b)", value, re.IGNORECASE)
+    numeric_or_record_hook = re.search(r"(?:^|:\s*)(?:\d{2,}(?:,\d{3})*|record\b)", value, re.IGNORECASE)
     if not action_hook and not numeric_or_record_hook:
         value = f"{game_label}: One Move From Disaster"
     if re.search(r"\bmyth\s*#?\s*\d+\b", value, re.IGNORECASE):
