@@ -26,7 +26,7 @@ STATE = ROOT / "agent_state.json"
 REPORT = ROOT / "agent_report.json"
 QUEUE = ROOT / "render_queue.json"
 LANES = {"roblox": 40, "fortnite": 25, "minecraft": 20, "facts": 10, "random_viral": 5}
-FORMATS = ["storytelling", "ranking", "update_news", "myth_fact", "challenge",
+FORMATS = ["storytelling", "ranking", "update_news", "myth_fact",
            "horror_reaction", "fail_funny", "before_after"]
 VOICE = "en-US-AndrewMultilingualNeural"
 TIMEOUT = 15
