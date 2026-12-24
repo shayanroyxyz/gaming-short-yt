@@ -227,7 +227,9 @@ def _repair_title(title, game_label="Gaming"):
     action_hook = re.search(
         r"\b(?:block|jump|crash|survive|survives|escape|stop|brake|land|hit|save|steal|trap|chase|"
         r"break|flip|launch|fall|dodge|destroy|reach|cross|drive|build|hide|find|trigger|slam|lock|locked|"
-        r"drop|turn|catch|avoid|hold|race|play|plays|playing|watch|watches|watching|notice|noticed|spot|spots|replay|look|find|check|see|guess|disaster|collision|stunt|jump|crash)\b",
+        r"drop|turn|catch|avoid|hold|race|play|plays|playing|watch|watches|watching|notice|noticed|spot|spots|replay|look|check|see|guess|disaster|collision|stunt|"
+        r"open|opens|opened|unwrap|unwraps|unlock|unlocks|plant|plants|grow|grows|hatch|hatches|collect|collects|claim|claims|"
+        r"upgrade|upgrades|trade|trades|adopt|adopts|present|presents|win|wins|run|runs|carry|carries)\b",
         value, re.IGNORECASE
     )
     if not action_hook:
