@@ -74,10 +74,15 @@ def trend_agent() -> dict:
             matches = [row for row in rows if needle in re.sub(r"[^a-z0-9]", "", str(row.get("name", "")).lower())]
             selected = matches or rows[:1]
             for game in selected[:3]:
+                players = int(game.get("playerCount") or 0)
                 out["roblox"].append({"query": name, "name": game.get("name", name),
                                       "place_id": game.get("rootPlaceId"),
                                       "universe_id": game.get("universeId"),
-                                      "playing": int(game.get("playerCount") or 0)})
+                                      "playing": players, "hot": players >= 25000})
+            # One strong live hit is enough for today's Roblox lane; stop
+            # immediately to avoid hammering Roblox and triggering HTTP 429.
+            if any(item.get("hot") for item in out["roblox"]):
+                break
         except Exception as exc:
             out["errors"].append(f"Roblox {name}: {type(exc).__name__}: {exc}")
     out["roblox"].sort(key=lambda x: int(x.get("playing") or 0), reverse=True)
@@ -277,7 +282,9 @@ def watchdog(message: str, *, failed: bool = False) -> None:
 
 def run_daily(dry_run: bool = True) -> dict:
     state = read_json(STATE, {})
-    trends = trend_agent()
+    trends_file = os.getenv("AGENT_TRENDS_FILE", "").strip()
+    cached_trends = read_json(ROOT / trends_file, None) if trends_file else None
+    trends = cached_trends if isinstance(cached_trends, dict) else trend_agent()
     lanes = lane_agent(state)
     formats = state.get("format_history", [])
     # Weighted random with a cooldown: avoid repeating the last two types.
@@ -306,7 +313,8 @@ def main() -> int:
         report = run_daily(dry_run=args.dry_run)
         print("AGENT_DRY_RUN_OK" if args.dry_run else "AGENT_DAILY_OK")
         print(json.dumps({"roblox_candidates": len(report["trends"]["roblox"]),
-                          "fortnite_season": bool(report["trends"]["fortnite"].get("season")),
+                          "roblox_hot_candidates": sum(1 for x in report["trends"]["roblox"] if x.get("hot")),
+                          "fortnite_live_news": len(report["trends"]["fortnite"].get("news_titles", [])),
                           "minecraft_release": report["trends"]["minecraft"].get("latest_release"),
                           "api_errors": report["trends"]["errors"],
                           "format": report["content_format_candidate"],
