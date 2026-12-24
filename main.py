@@ -961,7 +961,7 @@ def stream_unique_action_clips(hist, focus):
             print("[lanes] Roblox lane paused: no currently hot configured experience has matching footage.", flush=True)
             pool = []
         else:
-            hist["_active_game"] = game_hint
+            hist["_active_game"] = "Roblox: " + game_hint
             hist["_active_context"] = {"roblox_trends": trends, "selected": selected_trend}
             pool = [(remote, name) for remote, name in pool if _normalize_game_name(game_hint) in _normalize_game_name(name)]
             print(f"[lanes] Roblox target selected: {game_hint} ({selected_trend['playing']:,} live players).", flush=True)
@@ -1643,6 +1643,10 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         raise RuntimeError("Vision-capable AI did not return a valid clip-grounded package; refusing generic fallback/AI slop.")
     if data.get("visual_match") is not True or not str(data.get("visual_evidence", "")).strip():
         raise RuntimeError("CLIP_MISMATCH: visual_match was not confirmed with concrete frame evidence.")
+    expected_active_game = str(hist.get("_active_game") or "").strip()
+    reported_game = str(data.get("actual_game") or "").strip()
+    if expected_active_game and _normalize_game_name(expected_active_game) != _normalize_game_name(reported_game):
+        raise RuntimeError(f"CLIP_GAME_MISMATCH: expected {expected_active_game!r}, model identified {reported_game!r}.")
     data["title"] = _repair_title(data.get("title", ""), "Gaming")
     actual_game = str(hist.get("_active_game") or _resolve_actual_game(source_game, data.get("actual_game")))
     if actual_game == "Roblox" and str(data.get("actual_game", "")).lower().startswith("roblox:"):
@@ -1665,6 +1669,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         raise RuntimeError("DUPLICATE_CANDIDATE: " + duplicate_reason + " | rejected_title: " + title)
     comment = data["comment"].strip()
     angle = data["creative_angle"].strip().lower()
+    _validate_public_copy(comment, str(data.get("ig_caption") or ""))
     creative_history = hist.setdefault("recent_creative_entries", [])
     creative_history.append({"title": title, "hook": hook, "angle": angle, "topic_angle": topic_angle, "game": actual_game,
                              "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat()})
