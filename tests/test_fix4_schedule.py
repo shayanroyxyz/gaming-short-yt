@@ -21,7 +21,8 @@ class Fix4ScheduleTests(unittest.TestCase):
 
     def test_challenge_is_a_gameplay_format(self):
         self.assertIn("challenge", agent_system.FORMATS)
-        self.assertIn("gameplay-only", agent_system.FORMAT_PROMPTS["challenge"])
+        self.assertIn("non-weapon", agent_system.FORMAT_PROMPTS["challenge"])
+        self.assertIn("safe in-game constraint", agent_system.FORMAT_PROMPTS["challenge"])
 
     def test_weighted_format_uses_persistent_results(self):
         state = {"format_results": [
