@@ -343,8 +343,372 @@ def ask_ai_brain(prompt):
     """Use dynamically discovered free providers; return None if all are unavailable."""
     return generate_viral_script_waterfall(prompt)
 
+def _source_license_allowed(value):
+    """Only use sources explicitly marked Creative Commons or public domain."""
+    license_text = str(value or "").strip().lower()
+    return any(marker in license_text for marker in (
+        "creativecommons.org", "creative commons", "cc-by", "cc by",
+        "public domain", "cc0", "cc-zero"
+    ))
+
+
+def _archive_license_for_url(url):
+    """Return Archive.org metadata only when the item declares a reusable license."""
+    parsed = urllib.parse.urlparse(str(url or ""))
+    if parsed.netloc.lower() not in ("archive.org", "www.archive.org") or "/download/" not in parsed.path:
+        return None
+    parts = [part for part in parsed.path.split("/") if part]
+    try:
+        identifier = parts[parts.index("download") + 1]
+        response = requests.get(
+            f"https://archive.org/metadata/{urllib.parse.quote(identifier)}",
+            timeout=20
+        )
+        response.raise_for_status()
+        metadata = response.json()
+        license_value = metadata.get("metadata", {}).get("licenseurl", "")
+        if not _source_license_allowed(license_value):
+            print(f"[source] Archive.org item rejected: no reusable license ({identifier}).", flush=True)
+            return None
+        return metadata
+    except Exception as exc:
+        print(f"[source] Archive.org metadata check failed: {type(exc).__name__}: {exc}", flush=True)
+        return None
+
+
+def _archive_cc_candidates():
+    """Discover only Archive.org movie items whose metadata declares a CC/PD license."""
+    query = (
+        'mediatype:movies AND (licenseurl:*creativecommons.org* OR licenseurl:*publicdomain*) '
+        'AND (subject:gameplay OR subject:video_games OR title:gameplay OR title:"video game")'
+    )
+    try:
+        response = requests.get(
+            "https://archive.org/advancedsearch.php",
+            params={
+                "q": query,
+                "fl[]": ["identifier", "title", "licenseurl"],
+                "rows": 30,
+                "page": 1,
+                "output": "json",
+            },
+            timeout=25,
+        )
+        response.raise_for_status()
+        docs = response.json().get("response", {}).get("docs", [])
+    except Exception as exc:
+        print(f"[source] Archive.org CC search failed: {type(exc).__name__}: {exc}", flush=True)
+        return []
+
+    candidates = []
+    for doc in docs:
+        identifier = str(doc.get("identifier", "")).strip()
+        if not identifier or not _source_license_allowed(doc.get("licenseurl", "")):
+            continue
+        try:
+            item_response = requests.get(
+                f"https://archive.org/metadata/{urllib.parse.quote(identifier)}",
+                timeout=20,
+            )
+            item_response.raise_for_status()
+            item = item_response.json()
+            license_value = item.get("metadata", {}).get("licenseurl", "")
+            if not _source_license_allowed(license_value):
+                continue
+            files = item.get("files", [])
+            video_file = next((
+                entry for entry in files
+                if str(entry.get("name", "")).lower().endswith((".mp4", ".mkv", ".webm"))
+                and not entry.get("private")
+            ), None)
+            if not video_file:
+                continue
+            filename = str(video_file["name"])
+            url = (
+                "https://archive.org/download/"
+                + urllib.parse.quote(identifier, safe="")
+                + "/"
+                + urllib.parse.quote(filename, safe="/")
+            )
+            candidates.append((url, license_value, str(doc.get("title", identifier))))
+        except Exception as exc:
+            print(f"[source] Archive.org item skipped ({identifier}): {type(exc).__name__}: {exc}", flush=True)
+    print(f"[source] Archive.org CC/PD search returned {len(candidates)} eligible video file(s).", flush=True)
+    return candidates
+
+
+def _read_source_urls(path):
+    if not os.path.isfile(path):
+        print(f"[source] {path} is absent; skipping.", flush=True)
+        return []
+    try:
+        with open(path, "r", encoding="utf-8") as source_file:
+            return [
+                line.strip() for line in source_file
+                if line.strip() and not line.lstrip().startswith("#")
+            ]
+    except Exception as exc:
+        print(f"[source] Could not read {path}: {type(exc).__name__}: {exc}", flush=True)
+        return []
+
+
+def _youtube_rss_candidates():
+    """Read explicitly configured channel feeds; an empty channels.txt is a quiet no-op."""
+    channel_entries = _read_source_urls("channels.txt")
+    if not channel_entries:
+        print("[RSS] channels.txt is empty; optional YouTube RSS check skipped.", flush=True)
+        return []
+
+    candidates = []
+    for entry in channel_entries:
+        channel_id = entry.strip()
+        match = re.search(r"(?:youtube\.com/channel/)(UC[\w-]+)", channel_id)
+        if match:
+            channel_id = match.group(1)
+        if not re.fullmatch(r"UC[\w-]{20,}", channel_id):
+            print(f"[RSS] Skipping invalid channel ID/URL: {entry[:100]}", flush=True)
+            continue
+        feed_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
+        try:
+            response = requests.get(feed_url, timeout=15, headers={"User-Agent": "Mozilla/5.0"})
+            response.raise_for_status()
+            root = ET.fromstring(response.text)
+            found = 0
+            for item in root.findall("{http://www.w3.org/2005/Atom}entry")[:8]:
+                video_id = item.findtext("{http://www.youtube.com/xml/schemas/2015}videoId", "")
+                title = item.findtext("{http://www.w3.org/2005/Atom}title", "")
+                if video_id:
+                    candidates.append((
+                        f"https://www.youtube.com/watch?v={video_id}",
+                        "",
+                        title or video_id,
+                    ))
+                    found += 1
+            print(f"[RSS] {channel_id}: {found} recent video(s) found.", flush=True)
+        except Exception as exc:
+            print(f"[RSS] {channel_id} failed: {type(exc).__name__}: {exc}", flush=True)
+    return candidates
+
+
+def _yt_dlp_metadata(url):
+    """Inspect metadata only; never download during this check."""
+    try:
+        result = subprocess.run(
+            ["yt-dlp", "--dump-single-json", "--skip-download", "--no-warnings", "--no-playlist", url],
+            check=True, capture_output=True, text=True, timeout=90,
+        )
+        metadata = json.loads(result.stdout)
+        print(
+            "[yt-dlp] metadata: "
+            f"title={str(metadata.get('title', ''))[:100]!r}, "
+            f"duration={metadata.get('duration')}, "
+            f"is_live={metadata.get('is_live')}, live_status={metadata.get('live_status')!r}, "
+            f"license={str(metadata.get('license', ''))[:100]!r}",
+            flush=True,
+        )
+        return metadata
+    except Exception as exc:
+        print(f"[yt-dlp] metadata check failed for {url[:140]}: {type(exc).__name__}: {exc}", flush=True)
+        return None
+
+
+def _external_window_from_candidate(url, label, hist, declared_license=""):
+    """Download one non-overlapping licensed window, never an entire long video."""
+    metadata = _yt_dlp_metadata(url)
+    if not metadata:
+        return None
+    actual_license = metadata.get("license") or declared_license
+    if not _source_license_allowed(actual_license):
+        print(f"[source] REJECTED {label}: no explicit Creative Commons/public-domain license.", flush=True)
+        return None
+
+    title = str(metadata.get("title") or label or "licensed_gameplay").strip()
+    source_key = "external:" + str(metadata.get("webpage_url") or url)
+    used_entries = [
+        entry for entry in (
+            hist.get("uploaded_source_windows", []) + hist.get("used_source_windows", [])
+        ) if isinstance(entry, dict) and str(entry.get("source", "")) == source_key
+    ]
+    starts_used = []
+    for entry in used_entries:
+        try:
+            starts_used.append(float(entry.get("start_second", 0.0)))
+        except (TypeError, ValueError):
+            continue
+    used_hashes = {
+        entry.get("hash") for entry in (
+            hist.get("uploaded_source_windows", []) + hist.get("used_source_windows", [])
+        ) if isinstance(entry, dict) and entry.get("hash")
+    }
+
+    is_live = bool(metadata.get("is_live")) or metadata.get("live_status") in ("is_live", "is_upcoming")
+    if is_live:
+        if metadata.get("live_status") == "is_upcoming":
+            print(f"[Streamlink] {label}: upcoming live stream, not recording.", flush=True)
+            return None
+        output_path = "/tmp/gta_external_live.mp4"
+        try:
+            if os.path.exists(output_path):
+                os.remove(output_path)
+            subprocess.run(
+                ["streamlink", "--hls-duration", "65", "--output", output_path, url, "best"],
+                check=True, capture_output=True, text=True, timeout=150,
+            )
+            if not os.path.isfile(output_path) or os.path.getsize(output_path) < 100_000:
+                raise RuntimeError("Streamlink did not produce a valid 65-second recording.")
+            start_second = 0.0
+            window_seconds = 65.0
+            source_duration = float(metadata.get("duration") or window_seconds)
+            source_hash = source_window_hash(source_key, start_second, window_seconds)
+            if source_hash in used_hashes:
+                print(f"[Streamlink] duplicate live-source window rejected: {label}", flush=True)
+                return None
+            print(f"[Streamlink] recorded a licensed live segment from {label}.", flush=True)
+            return title, output_path, source_hash, start_second, window_seconds, source_key
+        except Exception as exc:
+            print(f"[Streamlink] failed for {label}: {type(exc).__name__}: {exc}", flush=True)
+            return None
+
+    try:
+        source_duration = float(metadata.get("duration") or 0)
+    except (TypeError, ValueError):
+        source_duration = 0.0
+    if source_duration < 58.5:
+        print(f"[yt-dlp] {label}: source too short ({source_duration:.2f}s).", flush=True)
+        return None
+
+    window_seconds = min(65.0, source_duration)
+    window_count = int((source_duration - window_seconds) // 65.0) + 1
+    candidate_starts = [float(index * 65.0) for index in range(window_count)]
+    available_starts = [
+        start for start in candidate_starts
+        if all(abs(start - previous) >= 65.0 for previous in starts_used)
+        and source_window_hash(source_key, start, window_seconds) not in used_hashes
+    ]
+    if not available_starts:
+        print(f"[yt-dlp] {label}: all non-overlapping windows already used.", flush=True)
+        return None
+
+    start_second = random.choice(available_starts)
+    output_prefix = "/tmp/gta_external_source"
+    try:
+        for existing in os.listdir("/tmp"):
+            if existing.startswith("gta_external_source") and existing.lower().endswith((".mp4", ".mkv", ".webm")):
+                try:
+                    os.remove(os.path.join("/tmp", existing))
+                except OSError:
+                    pass
+        subprocess.run(
+            [
+                "yt-dlp", "--no-warnings", "--no-playlist", "--force-overwrites",
+                "--download-sections", f"*{start_second:.3f}-{start_second + window_seconds:.3f}",
+                "--force-keyframes-at-cuts", "-f", "bv*+ba/b",
+                "--merge-output-format", "mp4", "-o", output_prefix + ".%(ext)s", url,
+            ],
+            check=True, capture_output=True, text=True, timeout=360,
+        )
+        downloaded = next((
+            os.path.join("/tmp", name) for name in os.listdir("/tmp")
+            if name.startswith("gta_external_source") and name.lower().endswith((".mp4", ".mkv", ".webm"))
+            and os.path.isfile(os.path.join("/tmp", name))
+        ), None)
+        if not downloaded or os.path.getsize(downloaded) < 100_000:
+            raise RuntimeError("yt-dlp section download produced no valid video.")
+        output_path = "/tmp/gta_external_window.mp4"
+        if os.path.exists(output_path):
+            os.remove(output_path)
+        subprocess.run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", downloaded,
+                "-t", f"{window_seconds:.1f}", "-map", "0:v:0", "-map", "0:a?",
+                "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", output_path,
+            ],
+            check=True, capture_output=True, text=True, timeout=180,
+        )
+        if not os.path.isfile(output_path) or os.path.getsize(output_path) < 100_000:
+            raise RuntimeError("FFmpeg did not produce a valid partial clip.")
+        source_hash = source_window_hash(source_key, start_second, window_seconds)
+        if source_hash in used_hashes:
+            print(f"[source] duplicate external window rejected: {label}", flush=True)
+            return None
+        print(
+            f"[source] partial licensed window ready: {label} at {start_second:.1f}s "
+            f"({window_seconds:.1f}s of {source_duration:.1f}s).",
+            flush=True,
+        )
+        return title, output_path, source_hash, start_second, window_seconds, source_key
+    except Exception as exc:
+        print(f"[yt-dlp] partial download failed for {label}: {type(exc).__name__}: {exc}", flush=True)
+
+    # Cobalt is deliberately restricted to already-licensed clips no longer than one Short.
+    if source_duration <= 65.0:
+        try:
+            response = requests.post(
+                "https://api.cobalt.tools/",
+                json={"url": url, "downloadMode": "auto", "filenameStyle": "basic"},
+                headers={"Accept": "application/json", "Content-Type": "application/json"},
+                timeout=25,
+            )
+            response.raise_for_status()
+            cobalt_data = response.json()
+            download_url = cobalt_data.get("url")
+            if cobalt_data.get("status") == "tunnel" and download_url:
+                media = requests.get(download_url, stream=True, timeout=90)
+                media.raise_for_status()
+                output_path = "/tmp/gta_external_cobalt.mp4"
+                with open(output_path, "wb") as output_file:
+                    for chunk in media.iter_content(chunk_size=1024 * 1024):
+                        if chunk:
+                            output_file.write(chunk)
+                if os.path.getsize(output_path) >= 100_000:
+                    source_hash = source_window_hash(source_key, 0.0, source_duration)
+                    if source_hash not in used_hashes:
+                        print(f"[cobalt] last-resort licensed short retrieved: {label}.", flush=True)
+                        return title, output_path, source_hash, 0.0, source_duration, source_key
+        except Exception as exc:
+            print(f"[cobalt] last fallback failed for {label}: {type(exc).__name__}: {exc}", flush=True)
+    return None
+
+
+def _discover_external_source_window(hist):
+    """Try repo sources first, then optional RSS, and accept only reusable-license media."""
+    candidates = []
+    source_urls = _read_source_urls("sources.txt")
+    for url in source_urls:
+        archive_metadata = _archive_license_for_url(url)
+        if archive_metadata:
+            identifier = next(
+                (part for part in urllib.parse.urlparse(url).path.split("/") if part),
+                "archive_item",
+            )
+            candidates.append((url, archive_metadata.get("metadata", {}).get("licenseurl", ""), identifier))
+        else:
+            print(f"[source] Existing source skipped unless Archive.org confirms CC/PD rights: {url[:140]}", flush=True)
+
+    # If the repository's existing Archive.org URL is not reusable, search only CC/PD gameplay media.
+    candidates.extend(_archive_cc_candidates())
+    print(f"[source] {len(candidates)} repository/Archive.org candidate(s) queued.", flush=True)
+
+    for url, license_value, label in candidates:
+        result = _external_window_from_candidate(url, label, hist, license_value)
+        if result:
+            return result
+
+    rss_candidates = _youtube_rss_candidates()
+    for url, license_value, label in rss_candidates:
+        # yt-dlp metadata must independently report a CC/PD license before any media is fetched.
+        result = _external_window_from_candidate(url, label, hist, license_value)
+        if result:
+            return result
+    if not rss_candidates:
+        print("[RSS] No configured channel candidates; continuing without RSS.", flush=True)
+    return None
+
+
 def stream_unique_action_clips(hist, focus):
-    """Download a cloud source and extract a fresh, non-overlapping window up to 65 seconds."""
+    """Prefer unused cloud windows, then licensed repo sources, then least-used old windows."""
     max_window_seconds = 65.0
     min_window_seconds = 58.5
     conf = os.environ.get("RCLONE_CONF", "").strip()
@@ -368,89 +732,145 @@ def stream_unique_action_clips(hist, focus):
                 if not item.get("IsDir") and name.lower().endswith((".mp4", ".mkv", ".webm")):
                     pool.append((remote, name))
         except Exception as exc:
-            remote_errors.append(f"{remote}: {type(exc).__name__}")
-
-    if not pool:
-        detail = ", ".join(remote_errors) if remote_errors else "No supported video files found"
-        raise RuntimeError(f"No source clips available in MEGA/pCloud GTA_Clips ({detail}).")
-
-    # Probe each cloud source's duration before selecting it. Use a 65s window
-    # when available (at least 58.5s is required for the longest supported Short).
-    random.shuffle(pool)
-    focus_key = str(focus or "auto").lower()
-    focused_pool = [(r, n) for r, n in pool if focus_key != "auto" and focus_key in n.lower()]
-    if focused_pool:
-        pool = focused_pool + [item for item in pool if item not in focused_pool]
+            remote_errors.append(f"{remote}: {type(exc).__name__}: {exc}")
+            print(f"[pool] {remote} listing failed: {type(exc).__name__}: {exc}", flush=True)
 
     uploaded_entries = [
         entry for entry in (hist.get("uploaded_source_windows", []) + hist.get("used_source_windows", []))
         if isinstance(entry, dict)
     ]
     used_sources = hist.setdefault("used_sources", [])
-
+    used_hashes = {entry.get("hash") for entry in uploaded_entries if entry.get("hash")}
+    fallback_candidates = []
     chosen = None
-    exhausted_files = []
-    for remote, fname in pool:
-        ext = os.path.splitext(fname)[1].lower()
-        if ext not in (".mp4", ".mkv", ".webm"):
-            continue
-        source_key = f"{remote}:{fname}"
-        local_full = os.path.join("/tmp", f"gta_source_{remote}_{hashlib.sha1(fname.encode('utf-8')).hexdigest()[:10]}{ext}")
-        try:
-            if os.path.exists(local_full):
-                os.remove(local_full)
-            print(f">> Downloading selected source from {remote}: {fname}")
-            subprocess.run(
-                ["rclone", "copyto", f"{remote}:GTA_Clips/{fname}", local_full,
-                 "--retries", "3", "--low-level-retries", "5",
-                 "--timeout", "90s", "--contimeout", "30s"],
-                check=True, capture_output=True, text=True, timeout=540
+
+    if pool:
+        print(f"[pool] Found {len(pool)} cloud video file(s). Checking unused windows.", flush=True)
+        random.shuffle(pool)
+        focus_key = str(focus or "auto").lower()
+        focused_pool = [(r, n) for r, n in pool if focus_key != "auto" and focus_key in n.lower()]
+        if focused_pool:
+            pool = focused_pool + [item for item in pool if item not in focused_pool]
+
+        for remote, fname in pool:
+            ext = os.path.splitext(fname)[1].lower()
+            if ext not in (".mp4", ".mkv", ".webm"):
+                continue
+            source_key = f"{remote}:{fname}"
+            local_full = os.path.join(
+                "/tmp",
+                f"gta_source_{remote}_{hashlib.sha1(fname.encode('utf-8')).hexdigest()[:10]}{ext}",
             )
-            if not os.path.isfile(local_full) or os.path.getsize(local_full) < 100_000:
-                raise RuntimeError("download did not produce a valid local video file")
-            duration_text = subprocess.check_output(
-                ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                 "-of", "default=noprint_wrappers=1:nokey=1", local_full],
-                text=True, stderr=subprocess.PIPE, timeout=60
-            ).strip()
-            duration = float(duration_text)
-            if not (min_window_seconds <= duration < 86400):
-                print(f">> Skipping {source_key}: source is shorter than {min_window_seconds:.0f}s ({duration:.2f}s).")
-                continue
-            window_seconds = min(max_window_seconds, duration)
-            starts_used = []
-            for entry in uploaded_entries:
-                entry_source = str(entry.get("source", ""))
-                if entry_source == source_key:
-                    try:
-                        starts_used.append(float(entry.get("start_second", 0.0)))
-                    except (TypeError, ValueError):
-                        continue
-            window_count = int((duration - window_seconds) // max_window_seconds) + 1
-            candidate_starts = [float(i * max_window_seconds) for i in range(window_count)]
-            available_starts = [
-                start for start in candidate_starts
-                if all(abs(start - used_start) >= max_window_seconds for used_start in starts_used)
-            ]
-            used_count = len(candidate_starts) - len(available_starts)
-            used_ratio = used_count / max(1, window_count)
-            if used_ratio > 0.85 or not available_starts:
-                exhausted_files.append(f"{source_key} ({used_ratio:.0%} used)")
-                continue
-            start_second = random.choice(available_starts)
-            chosen = (remote, fname, local_full, duration, window_seconds, start_second, source_key, starts_used)
-            break
-        except Exception as exc:
-            print(f"⚠️ Cloud source skipped; trying next source: {source_key}: {type(exc).__name__}: {exc}")
-            exhausted_files.append(f"{source_key} (source error: {type(exc).__name__})")
-            continue
+            try:
+                if os.path.exists(local_full):
+                    os.remove(local_full)
+                print(f"[pool] Checking cloud file: {source_key}", flush=True)
+                subprocess.run(
+                    [
+                        "rclone", "copyto", f"{remote}:GTA_Clips/{fname}", local_full,
+                        "--retries", "3", "--low-level-retries", "5",
+                        "--timeout", "90s", "--contimeout", "30s",
+                    ],
+                    check=True, capture_output=True, text=True, timeout=540,
+                )
+                if not os.path.isfile(local_full) or os.path.getsize(local_full) < 100_000:
+                    raise RuntimeError("cloud copy did not produce a valid local video file")
+                duration_text = subprocess.check_output(
+                    [
+                        "ffprobe", "-v", "error", "-show_entries", "format=duration",
+                        "-of", "default=noprint_wrappers=1:nokey=1", local_full,
+                    ],
+                    text=True, stderr=subprocess.PIPE, timeout=60,
+                ).strip()
+                duration = float(duration_text)
+                if not (min_window_seconds <= duration < 86400):
+                    print(f"[pool] Skipping {source_key}: invalid/short duration {duration:.2f}s.", flush=True)
+                    continue
+
+                window_seconds = min(max_window_seconds, duration)
+                starts_used = []
+                for entry in uploaded_entries:
+                    if str(entry.get("source", "")) == source_key:
+                        try:
+                            starts_used.append(float(entry.get("start_second", 0.0)))
+                        except (TypeError, ValueError):
+                            pass
+
+                window_count = int((duration - window_seconds) // max_window_seconds) + 1
+                candidate_starts = [float(index * max_window_seconds) for index in range(window_count)]
+                available_starts = [
+                    start for start in candidate_starts
+                    if all(abs(start - previous) >= max_window_seconds for previous in starts_used)
+                    and source_window_hash(source_key, start, window_seconds) not in used_hashes
+                ]
+                used_ratio = (window_count - len(available_starts)) / max(1, window_count)
+                if available_starts and used_ratio <= 0.85:
+                    start_second = random.choice(available_starts)
+                    chosen = (
+                        remote, fname, local_full, duration, window_seconds,
+                        start_second, source_key, starts_used,
+                    )
+                    print(
+                        f"[pool] UNUSED WINDOW selected: {source_key}@{start_second:.0f}s "
+                        f"({used_ratio:.0%} used).",
+                        flush=True,
+                    )
+                    break
+                if available_starts:
+                    fallback_candidates.append((
+                        used_ratio, remote, fname, local_full, duration,
+                        window_seconds, available_starts, source_key, starts_used,
+                    ))
+                    print(
+                        f"[pool] {source_key}: {used_ratio:.0%} used; "
+                        f"{len(available_starts)} non-overlapping old window(s) reserved for last fallback.",
+                        flush=True,
+                    )
+                else:
+                    print(f"[pool] {source_key}: no unused non-overlapping window remains.", flush=True)
+            except Exception as exc:
+                print(f"[pool] Source skipped: {source_key}: {type(exc).__name__}: {exc}", flush=True)
 
     if chosen is None:
-        details = "; ".join(exhausted_files[:5])
-        raise RuntimeError(
-            "No unused source windows up to 65 seconds remain in the cloud pool; "
-            f"files are only exhausted after >85% of their candidate windows are used. {details}"
+        print("[pool] No normal unused cloud window; trying licensed repository sources.", flush=True)
+        external = _discover_external_source_window(hist)
+        if external:
+            fname, local_clip, source_hash, start_second, window_seconds, source_key = external
+            used_sources.append(f"{source_key}@{start_second:.0f}s")
+            hist["used_sources"] = used_sources[-500:]
+            print(f"[source] New licensed source selected: {source_key}@{start_second:.0f}s.", flush=True)
+            return fname, local_clip, source_hash, start_second, window_seconds, source_key
+
+    if chosen is None and fallback_candidates:
+        fallback_candidates.sort(key=lambda candidate: (candidate[0], len(candidate[6])))
+        (
+            used_ratio, remote, fname, local_full, duration,
+            window_seconds, available_starts, source_key, starts_used,
+        ) = fallback_candidates[0]
+        start_second = random.choice(available_starts)
+        chosen = (
+            remote, fname, local_full, duration, window_seconds,
+            start_second, source_key, starts_used,
         )
+        print(
+            f"[pool] LAST RESORT: least-used old file {source_key}, "
+            f"window {start_second:.0f}s, {used_ratio:.0%} previously used. "
+            "Duplicate-window hashes and overlap checks passed.",
+            flush=True,
+        )
+
+    if chosen is None:
+        reasons = []
+        if remote_errors:
+            reasons.extend(remote_errors)
+        if not pool:
+            reasons.append("MEGA/pCloud pool is empty or inaccessible")
+        else:
+            reasons.append("no unused cloud window and no licensed external source found")
+        reason = "; ".join(reasons)
+        print(f"[pool] STOPPING CLEANLY: {reason}", flush=True)
+        deliver_to_telegram(f"⚠️ Pool khali hai, nayi licensed video nahi mili. Upload skip hua. Wajah: {reason[:700]}")
+        return None
 
     remote, fname, local_full, source_duration, window_seconds, start_second, source_key, starts_used = chosen
     local_clip = "/tmp/gta_source_window.mp4"
@@ -464,9 +884,9 @@ def stream_unique_action_clips(hist, focus):
             "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
             "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
-            local_clip
+            local_clip,
         ],
-        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=240
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=240,
     )
     if not os.path.isfile(local_clip) or os.path.getsize(local_clip) < 100_000:
         raise RuntimeError(f"Could not extract selected {window_seconds:.1f}-second gameplay window from {fname}.")
@@ -474,27 +894,27 @@ def stream_unique_action_clips(hist, focus):
     window_duration_text = subprocess.check_output(
         [
             "ffprobe", "-v", "error", "-show_entries", "format=duration",
-            "-of", "default=noprint_wrappers=1:nokey=1", local_clip
+            "-of", "default=noprint_wrappers=1:nokey=1", local_clip,
         ],
-        text=True, stderr=subprocess.PIPE, timeout=60
+        text=True, stderr=subprocess.PIPE, timeout=60,
     ).strip()
     window_duration = float(window_duration_text)
     if not (window_seconds - 1.0 <= window_duration <= window_seconds + 0.5):
         raise RuntimeError(f"Extracted gameplay window has invalid duration: {window_duration:.2f}s")
 
     source_hash = source_window_hash(source_key, start_second, window_seconds)
-    uploaded_hashes = {
-        entry.get("hash") for entry in uploaded_entries if entry.get("hash")
-    }
-    if source_hash in uploaded_hashes:
-        raise RuntimeError(f"Duplicate {window_seconds:.0f}-second source window detected: {source_key} at {start_second:.0f}s")
+    if source_hash in used_hashes:
+        raise RuntimeError(
+            f"Duplicate {window_seconds:.0f}-second source window detected: {source_key} at {start_second:.0f}s"
+        )
 
     used_sources.append(f"{source_key}@{start_second:.0f}s")
     hist["used_sources"] = used_sources[-500:]
     print(
         f">> Fresh window selected: {source_key} at {start_second:.0f}s "
         f"({window_seconds:.0f}s window; source duration {source_duration:.1f}s; "
-        f"{len(starts_used)} prior windows recorded)."
+        f"{len(starts_used)} prior windows recorded).",
+        flush=True,
     )
     return fname, local_clip, source_hash, start_second, window_seconds, source_key
 
@@ -1196,7 +1616,11 @@ if __name__ == "__main__":
         except Exception as analytics_error:
             print(f"[analytics] Non-fatal tuner error: {type(analytics_error).__name__}: {analytics_error}")
         hist["winning_examples"] = cfg.get("winning_examples", [])
-        fname, local_clip, source_hash, start_second, source_duration, source_key = stream_unique_action_clips(hist, focus)
+        selection = stream_unique_action_clips(hist, focus)
+        if selection is None:
+            print("[pool] No safe source available; exiting without rendering or uploading.", flush=True)
+            raise SystemExit(0)
+        fname, local_clip, source_hash, start_second, source_duration, source_key = selection
         title, top_hook, script, first_comment, ig_caption, tags, creative_angle = generate_viral_package(fname, hist, focus, local_clip, source_hint=source_key)
         # Reserve an episode number; increment only after YouTube confirms publication.
         series_number = max(1, int(cfg.get("series_counter", 1) or 1))
