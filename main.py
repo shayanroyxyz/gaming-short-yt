@@ -559,7 +559,9 @@ def _external_window_from_candidate(url, label, hist, declared_license=""):
             )
             if not os.path.isfile(output_path) or os.path.getsize(output_path) < 100_000:
                 raise RuntimeError("Streamlink did not produce a valid 65-second recording.")
-            start_second = 0.0
+            # Use the capture epoch as the live-stream segment key so each new recording
+            # is distinct while an already-recorded segment still hashes identically.
+            start_second = float(int(time.time()))
             window_seconds = 65.0
             source_duration = float(metadata.get("duration") or window_seconds)
             source_hash = source_window_hash(source_key, start_second, window_seconds)
