@@ -2125,6 +2125,7 @@ if __name__ == "__main__":
             "caption_alignment_verified": True,
             "caption_max_drift_seconds": caption_max_drift,
             "caption_alignment": getattr(_render_engine, "LAST_CAPTION_ALIGNMENT", {}),
+            "analytics": analytics_snapshot,
             "hook": top_hook, "rendered_video": rendered_path,
             "rendered_bytes": os.path.getsize(rendered_path), "dry_run": True
         }
