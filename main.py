@@ -94,6 +94,7 @@ from google.auth.transport.requests import Request
 import socket
 from google import genai
 import agent_system as _agent_system
+from schedule_utils import youtube_scheduled_status as _youtube_scheduled_status
 
 def _discover_gemini_models(api_key):
     """Return available generateContent Flash/Pro models, discovered from this key."""
@@ -1938,9 +1939,12 @@ def publish_everywhere(title, script, first_comment, ig_caption, tags, cfg, hist
     source_game = _detect_game_from_source(source_filename)
     game_hashtag = {"GTA 5": "#gta5", "GTA 6": "#gta6", "Minecraft": "#minecraft", "BeamNG": "#beamng"}.get(source_game, "#gaming")
     desc = f"{script}\n\nSubscribe for daily gaming discoveries!\n\n#shorts {game_hashtag} #gaming #viral"
+    publish_at = os.environ.get("YOUTUBE_PUBLISH_AT", "").strip()
+    status_payload = (_youtube_scheduled_status(publish_at) if publish_at else
+                      {"privacyStatus": "public", "selfDeclaredMadeForKids": False})
     body = {
         "snippet": {"title": title, "description": desc, "tags": tags, "categoryId": "20"},
-        "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False}
+        "status": status_payload
     }
 
     resp = None
@@ -2009,6 +2013,8 @@ def publish_everywhere(title, script, first_comment, ig_caption, tags, cfg, hist
         json.dump(hist, history_file, indent=2)
 
     print(f"SUCCESS! Uploaded Short ID: {vid_id}; verified privacyStatus={privacy_status}")
+    if publish_at:
+        print(f"[scheduler] YouTube private upload scheduled for publishAt={status_payload['publishAt']}");
     if privacy_check_detail:
         print("YouTube privacy verification detail:", privacy_check_detail)
 
