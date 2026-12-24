@@ -1682,7 +1682,7 @@ def _groq_vision_generate(api_key, prompt_text, frame_paths):
     compact_prompt += (
         "\nReturn ONLY a JSON object with keys actual_game, visual_match, visual_evidence, "
         "creative_angle, hook, script, title, comment, ig_caption, tags. "
-        "Identify only what these frames actually show. US English only. One claim. "
+        "Identify only what these frames actually show. US English only. One claim. Do not create weapon-use, weapon-tactics, or weapon-focused challenge content; reject such a clip. "
         "The script begins with a verified number or Record, ends with one question, "
         "and must name the exact game in title. No invented statistics, actions or outcomes. "
         "Set visual_match=false if game/action is uncertain. Keep the selected format grounded in the frames."
@@ -1753,7 +1753,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     )
     prompt = (
         "You are a US English gaming creator reacting naturally over your own footage. Inspect every supplied keyframe and verify the actual game, exact subgame/mode, characters, and action before writing. "
-        "VISUAL GROUNDING IS MANDATORY: describe only actions, objects, and outcomes actually visible in these frames; do not invent swimming, driving, crashes, jumps, chases, collisions, NPC reactions, or payoffs unless the images support them. If frames do not establish a continuous event, narrate only the visible verified details and avoid claiming an unseen payoff. "
+        "VISUAL GROUNDING IS MANDATORY: describe only actions, objects, and outcomes actually visible in these frames; do not invent swimming, driving, crashes, jumps, chases, collisions, NPC reactions, or payoffs unless the images support them. If frames do not establish a continuous event, narrate only the visible verified details and avoid claiming an unseen payoff. Do not create weapon-use, weapon-tactics, or weapon-focused challenge content; reject a clip if that is its central action. "
         f"CHANNEL LANE: {active_lane} ({lane_channels}). TARGET GAME: {active_game}. CURRENT VERIFIED SEASON/TREND CONTEXT: {json.dumps(lane_context, ensure_ascii=False)}. Fresh US-English context: {hype_now}. Pronunciation guidance: {pronunciation_notes}. "
         "The clip MUST visibly match the named game/subgame, season/event and the one claim. If the exact game/subgame or action cannot be confirmed from frames, set visual_match=false; the pipeline will reject it. "
         f"AGENT-SELECTED VIDEO FORMAT: {hist.get('_agent_format_override', 'storytelling')}. FORMAT INSTRUCTIONS: {hist.get('_agent_format_prompt', '')} Follow this format only when the supplied frames/evidence support it; otherwise reject and retry rather than invent details. "
