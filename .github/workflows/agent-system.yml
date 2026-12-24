@@ -1,5 +1,7 @@
 name: Fix 3 Agent System Verification
 on:
+  schedule:
+    - cron: "0 13 * * *" # Daily trend refresh at 13:00 UTC
   pull_request:
     branches: [fix/us-gaming-lane-guardrails]
     paths:
