@@ -495,17 +495,24 @@ def _select_roblox_game_for_pool(trends, pool):
 
 
 
-def fetch_live_hype_context():
+def fetch_live_hype_context(lane="random_viral", game_name=""):
     topics = []
-    for q in ["GTA+6", "GTA+5", "Minecraft", "Roblox", "Valorant"]:
+    query = (game_name or lane or "gaming").replace(" ", "+")
+    for term in (f"{query}+game+update", f"{query}+viral+gameplay", "US+gaming+news"):
         try:
-            r = requests.get(f"https://news.google.com/rss/search?q={q}+gaming+when:2d&hl=en-US&gl=US&ceid=US:en", timeout=8)
-            root = ET.fromstring(r.text)
-            for item in root.findall(".//item")[:2]:
-                topics.append(item.find("title").text.split(" - ")[0])
-        except Exception:
-            pass
-    return "; ".join(topics[:6]) if topics else "GTA 6 realistic open world details and viral gaming physics"
+            response = requests.get(
+                f"https://news.google.com/rss/search?q={term}+when:3d&hl=en-US&gl=US&ceid=US:en",
+                timeout=10,
+            )
+            response.raise_for_status()
+            root = ET.fromstring(response.text)
+            for item in root.findall(".//item")[:3]:
+                title = item.findtext("title", "").split(" - ")[0].strip()
+                if title and title not in topics:
+                    topics.append(title)
+        except Exception as exc:
+            print(f"[trend] News lookup skipped: {type(exc).__name__}", flush=True)
+    return "; ".join(topics[:8])
 
 def ask_ai_brain(prompt):
     """Use dynamically discovered free providers; return None if all are unavailable."""
@@ -626,9 +633,12 @@ def _read_source_urls(path):
 
 def _youtube_rss_candidates():
     """Read explicitly configured channel feeds; an empty channels.txt is a quiet no-op."""
-    channel_entries = _read_source_urls("channels.txt")
+    parser, _lanes = _load_lane_config()
+    channel_entries = []
+    if parser.has_section("RSS_CHANNEL_IDS"):
+        channel_entries = [value.strip() for _key, value in parser.items("RSS_CHANNEL_IDS") if value.strip()]
     if not channel_entries:
-        print("[RSS] channels.txt is empty; optional YouTube RSS check skipped.", flush=True)
+        print("[RSS] No channel IDs in [RSS_CHANNEL_IDS]; lane handles are trend references only.", flush=True)
         return []
 
     candidates = []
@@ -860,8 +870,8 @@ def _external_window_from_candidate(url, label, hist, declared_license=""):
     return None
 
 
-def _discover_external_source_window(hist):
-    """Try repo sources first, then optional RSS, and accept only reusable-license media."""
+def _discover_external_source_window(hist, lane="", game_hint=""):
+    """Try repo sources/RSS only when candidate metadata matches the selected content lane."""
     candidates = []
     source_urls = _read_source_urls("sources.txt")
     for url in source_urls:
@@ -886,6 +896,9 @@ def _discover_external_source_window(hist):
 
     # Keep repository sources ahead of RSS candidates; yt-dlp verifies license and metadata next.
     for url, license_value, label in candidates:
+        if lane and not _lane_matches_source(lane, label, game_hint):
+            print(f"[source] Candidate skipped: {label[:100]!r} does not match lane {lane}.", flush=True)
+            continue
         try:
             result = _external_window_from_candidate(url, label, hist, license_value)
             if result:
@@ -894,6 +907,9 @@ def _discover_external_source_window(hist):
             print(f"[source] Candidate failed safely ({label}): {type(exc).__name__}: {exc}", flush=True)
 
     for url, license_value, label in rss_candidates:
+        if lane and not _lane_matches_source(lane, label, game_hint):
+            print(f"[RSS] Candidate skipped: {label[:100]!r} does not match lane {lane}.", flush=True)
+            continue
         # yt-dlp metadata must independently report a CC/PD license before any media is fetched.
         try:
             result = _external_window_from_candidate(url, label, hist, license_value)
@@ -931,6 +947,45 @@ def stream_unique_action_clips(hist, focus):
     else:
         remote_errors.append("RCLONE_CONF missing; cloud pool unavailable")
         print("[pool] RCLONE_CONF missing; skipping cloud listing and trying licensed repository sources.", flush=True)
+
+    lane_parser, lane_config = _load_lane_config()
+    target_lane = _choose_configured_lane(hist, lane_config)
+    hist["_active_lane"] = target_lane
+    hist["_active_game"] = ""
+    hist["_active_context"] = {}
+    game_hint = ""
+    if target_lane == "roblox":
+        trends = _roblox_live_trends(lane_parser)
+        game_hint, selected_trend = _select_roblox_game_for_pool(trends, pool)
+        if not selected_trend:
+            print("[lanes] Roblox lane paused: no currently hot configured experience has matching footage.", flush=True)
+            pool = []
+        else:
+            hist["_active_game"] = game_hint
+            hist["_active_context"] = {"roblox_trends": trends, "selected": selected_trend}
+            pool = [(remote, name) for remote, name in pool if _normalize_game_name(game_hint) in _normalize_game_name(name)]
+            print(f"[lanes] Roblox target selected: {game_hint} ({selected_trend['playing']:,} live players).", flush=True)
+    elif target_lane == "fortnite":
+        fortnite_context = _fetch_fortnite_live_context()
+        if not fortnite_context:
+            print("[lanes] Fortnite lane paused: current season/news could not be verified.", flush=True)
+            pool = []
+        else:
+            hist["_active_game"] = "Fortnite"
+            hist["_active_context"] = fortnite_context
+            pool = [(remote, name) for remote, name in pool if _lane_matches_source("fortnite", name)]
+    elif target_lane == "minecraft":
+        hist["_active_game"] = "Minecraft"
+        hist["_active_context"] = {"news": fetch_live_hype_context("minecraft", "Minecraft")}
+        pool = [(remote, name) for remote, name in pool if _lane_matches_source("minecraft", name)]
+    elif target_lane == "facts":
+        hist["_active_context"] = {"news": fetch_live_hype_context("facts", "gaming facts")}
+        pool = [(remote, name) for remote, name in pool if _lane_matches_source("facts", name)]
+    elif target_lane == "random_viral":
+        hist["_active_context"] = {"news": fetch_live_hype_context("random_viral", "viral games")}
+        pool = [(remote, name) for remote, name in pool if _lane_matches_source("random_viral", name)]
+    if not pool:
+        print(f"[lanes] No matching footage for {target_lane}; refusing to substitute an unrelated game.", flush=True)
 
     uploaded_entries = [
         entry for entry in (hist.get("uploaded_source_windows", []) + hist.get("used_source_windows", []))
@@ -1030,7 +1085,7 @@ def stream_unique_action_clips(hist, focus):
 
     if chosen is None:
         print("[pool] No normal unused cloud window; trying licensed repository sources.", flush=True)
-        external = _discover_external_source_window(hist)
+        external = _discover_external_source_window(hist, target_lane, game_hint)
         if external:
             fname, local_clip, source_hash, start_second, window_seconds, source_key = external
             used_sources.append(f"{source_key}@{start_second:.0f}s")
