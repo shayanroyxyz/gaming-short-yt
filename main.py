@@ -2113,7 +2113,7 @@ if __name__ == "__main__":
             caption_max_drift=caption_max_drift
         )
         lane_name = str(hist.get("_active_lane", ""))
-        trend_words = re.findall(r"[A-Za-z0-9]+", str(hist.get("_active_game", "")))[:3]
+        trend_words = re.findall(r"[A-Za-z0-9]+", str(actual_game))[:3]
         platform_tags = _agent_system.tag_agent(lane_name, trend_words)
         tags = platform_tags["youtube"]
         report = {
