@@ -1,6 +1,8 @@
 name: Fix 4 — integrated agent video render (NO UPLOAD)
 
 on:
+  push:
+    branches: [feat/agent-video-integration-fix4]
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
@@ -22,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: fix4-video-render-${{ github.event.pull_request.number || github.ref }}
+  group: fix4-video-render-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
