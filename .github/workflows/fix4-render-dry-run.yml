@@ -1,8 +1,6 @@
 name: Fix 4 — integrated agent video render (NO UPLOAD)
 
 on:
-  push:
-    branches: [feat/agent-video-integration-fix4]
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
@@ -106,7 +104,7 @@ jobs:
           print("VIDEO_RENDER_DRY_RUN_OK — no YouTube/Instagram credentials were supplied.")
           PY
       - name: Upload real MP4 and metadata artifact
-        if: always()
+        if: always() && hashFiles('final.mp4') != '' && hashFiles('agent_video_report.json') != ''
         uses: actions/upload-artifact@v4
         with:
           name: fix4-real-video-dry-run
@@ -114,7 +112,15 @@ jobs:
             final.mp4
             agent_video_report.json
             render_queue.json
-          if-no-files-found: warn
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload queue-only artifact when no video exists
+        if: always() && hashFiles('final.mp4') == '' && hashFiles('render_queue.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: fix4-queue-only-no-video
+          path: render_queue.json
+          if-no-files-found: error
           retention-days: 7
       - name: Summarize
         if: always()
