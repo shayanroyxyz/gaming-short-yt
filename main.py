@@ -1122,7 +1122,7 @@ def stream_unique_action_clips(hist, focus):
                 and not re.search(r"gta|grand theft auto", name, re.IGNORECASE)]
         # Choose the game from the eligible lane-scoped filenames before any download.
         eligible_games = sorted({_detect_game_from_source(name) for _remote, name in pool})
-        eligible_games = [game for game in eligible_games if game in ("Fortnite", "Minecraft", "Roblox")]
+        eligible_games = [game for game in eligible_games if game in ("Fortnite", "Minecraft", "Roblox") or game.startswith("Roblox:")]
         if eligible_games:
             selected_game = random.choice(eligible_games)
             hist["_active_game"] = selected_game
