@@ -188,10 +188,12 @@ export default {
     if (String(actor || "") !== owner || String(chat || "") !== ownerChat)
       return new Response("Ignored", { status: 200 });
     if (update.callback_query) {
-      // Telegram's spinner stops immediately; the actual GitHub action is background work.
-      await tg(env, "answerCallbackQuery", { callback_query_id: update.callback_query.id,
-        text: "Mil gaya, kaam shuru" }).catch(() => {});
-      await say(env, chat, "Mil gaya, kaam shuru.");
+      // Run both Telegram acknowledgements concurrently; dispatch stays in waitUntil.
+      await Promise.allSettled([
+        tg(env, "answerCallbackQuery", { callback_query_id: update.callback_query.id,
+          text: "Mil gaya, kaam shuru" }),
+        say(env, chat, "Mil gaya, kaam shuru.")
+      ]);
       ctx.waitUntil(processUpdate(env, update).catch(async e => {
         await say(env, chat, `Kaam start nahi hua: ${String(e.message || e).slice(0, 250)}`).catch(() => {});
       }));
