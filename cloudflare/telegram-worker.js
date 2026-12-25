@@ -1,89 +1,188 @@
 /**
- * Cloudflare Worker: Telegram webhook + inline menu.
- * Configure Worker secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET.
- * Configure vars: ALLOWED_CHAT_ID (optional numeric Telegram chat ID).
+ * JUST A STRANGER Telegram webhook control plane.
+ * Fast path: answerCallbackQuery + "Mil gaya, kaam shuru" before ctx.waitUntil().
+ * Required Worker secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, GITHUB_ACTIONS_TOKEN.
+ * Required vars: GITHUB_REPO, DEFAULT_BRANCH, ALLOWED_CHAT_ID, ALLOWED_USER_ID.
+ * Required KV binding: BOT_STATE.
  */
-const api = (token, method) => `https://api.telegram.org/bot${token}/${method}`;
+const TG = (env, method) => `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`;
+const OWNER_ID = "1666866384";
+const REPO_DEFAULT = "shayanroyxyz/gaming-short-yt";
 
-async function telegram(env, method, payload) {
-  const response = await fetch(api(env.TELEGRAM_BOT_TOKEN, method), {
+async function tg(env, method, payload) {
+  const r = await fetch(TG(env, method), {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify(payload)
   });
-  if (!response.ok) throw new Error(`Telegram API ${method}: HTTP ${response.status} ${(await response.text()).slice(0, 240)}`);
-  return response.json();
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok || data.ok === false) throw new Error(`Telegram ${method} failed: HTTP ${r.status}`);
+  return data.result;
 }
-
-function menu() {
+async function say(env, chatId, text, reply_markup) {
+  return tg(env, "sendMessage", { chat_id: chatId, text: String(text).slice(0, 3900),
+    ...(reply_markup ? { reply_markup } : {}) });
+}
+function mainMenu() {
   return { inline_keyboard: [
-    [{ text: "🎬 Render dry-run (NO UPLOAD)", callback_data: "run_dry" }],
-    [{ text: "▶️ Run status", callback_data: "status" }, { text: "📊 Reports", callback_data: "stats" }],
-    [{ text: "⏸ Cancel", callback_data: "cancel" }]
-  ]};
+    [{ text: "🚀 Make Short Now", callback_data: "make" }],
+    [{ text: "🎯 Lane: AUTO", callback_data: "lane_menu" }],
+    [{ text: "📥 Queue Status", callback_data: "queue" }, { text: "📊 Today Report", callback_data: "report" }],
+    [{ text: "☁️ Cloud & YT Status", callback_data: "status" }],
+    [{ text: "🧪 Dry Run", callback_data: "dry" }, { text: "🩺 Self-Repair Now", callback_data: "repair" }],
+    [{ text: "🗑️ Delete Last", callback_data: "delete" }]
+  ] };
 }
-
-async function github(env, method, path, body) {
-  if (!env.GITHUB_ACTIONS_TOKEN || !env.GITHUB_REPO) throw new Error("GitHub Worker secret/vars are not configured");
-  const response = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}${path}`, {
-    method, headers: { "accept": "application/vnd.github+json", "authorization": `Bearer ${env.GITHUB_ACTIONS_TOKEN}`,
-      "x-github-api-version": "2022-11-28", ...(body ? {"content-type":"application/json"} : {}) },
-    body: body ? JSON.stringify(body) : undefined
+function laneMenu() {
+  return { inline_keyboard: [
+    [{ text: "AUTO", callback_data: "lane:auto" }],
+    [{ text: "Roblox", callback_data: "lane:roblox" }, { text: "Fortnite", callback_data: "lane:fortnite" }],
+    [{ text: "Minecraft", callback_data: "lane:minecraft" }, { text: "Facts", callback_data: "lane:facts" }],
+    [{ text: "Random", callback_data: "lane:random_viral" }],
+    [{ text: "⬅️ Back", callback_data: "menu" }]
+  ] };
+}
+async function gh(env, method, path, body) {
+  const token = env.GITHUB_ACTIONS_TOKEN;
+  if (!token) throw new Error("GitHub Actions token is not configured on the Worker.");
+  const r = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO || REPO_DEFAULT}${path}`, {
+    method, headers: { accept: "application/vnd.github+json", authorization: `Bearer ${token}`,
+      "x-github-api-version": "2022-11-28", ...(body ? { "content-type": "application/json" } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {})
   });
-  if (!response.ok) throw new Error(`GitHub API HTTP ${response.status}: ${(await response.text()).slice(0, 220)}`);
-  return response.status === 204 ? {} : response.json();
+  if (!r.ok) throw new Error(`GitHub API ${method} ${path}: HTTP ${r.status}`);
+  return r.status === 204 ? {} : r.json();
 }
-
-async function runDryRender(env) {
-  const workflow = env.WORKFLOW_FILE || "fix4-render-dry-run.yml";
-  await github(env, "POST", `/actions/workflows/${workflow}/dispatches`, {
-    ref: env.DEFAULT_BRANCH || "main", inputs: { dry_run: "true" }
-  });
-  return "GitHub Actions dry-render dispatched. Upload/publishing is disabled.";
+async function dispatch(env, workflow, inputs = {}) {
+  const branch = env.DEFAULT_BRANCH || "main";
+  await gh(env, "POST", `/actions/workflows/${workflow}/dispatches`, { ref: branch, inputs });
+  return `GitHub accepted ${workflow} on ${branch}. Completion/failure notice will arrive separately.`;
 }
-
+async function readRepoFile(env, path) {
+  const item = await gh(env, "GET", `/contents/${encodeURIComponent(path).replace(/%2F/g, "/")}?ref=${encodeURIComponent(env.DEFAULT_BRANCH || "main")}`);
+  return atob((item.content || "").replace(/\n/g, ""));
+}
 async function latestRun(env) {
-  const data = await github(env, "GET", "/actions/runs?per_page=1");
+  const data = await gh(env, "GET", "/actions/runs?per_page=1");
   const run = data.workflow_runs?.[0];
-  if (!run) return "No GitHub Actions run found yet.";
-  return `Latest run: ${run.name} — ${run.status}/${run.conclusion || "running"}\n${run.html_url}`;
+  if (!run) return "No GitHub Actions run found.";
+  return `Latest: ${run.name}\nStatus: ${run.status} / ${run.conclusion || "running"}\n${run.html_url}`;
 }
-
+async function queueStatus(env) {
+  try {
+    const raw = await readRepoFile(env, "render_queue.json");
+    const q = JSON.parse(raw);
+    const items = Array.isArray(q) ? q : (q.items || []);
+    const ready = items.filter(x => x && (x.status === "ready" || x.ready === true)).length;
+    const next = items.find(x => x && x.publish_at && x.status !== "published");
+    return `Queue ideas: ${items.length}\nReady videos: ${ready}\nNext scheduled slot: ${next?.publish_at || "not scheduled"}\nNote: idea slots are not rendered MP4s.`;
+  } catch { return "Queue file is not available on the default branch yet. The queue is created during the next successful render run."; }
+}
+async function todayReport(env) {
+  const history = JSON.parse(await readRepoFile(env, "history.json").catch(() => "{}"));
+  const rows = Array.isArray(history.recent_creative_entries) ? history.recent_creative_entries : [];
+  const today = new Date().toISOString().slice(0, 10);
+  const todays = rows.filter(x => String(x.published_at || x.created_at || x.date || "").startsWith(today));
+  const lanes = {};
+  for (const x of todays) { const lane = x.lane || "unknown"; lanes[lane] = (lanes[lane] || 0) + 1; }
+  const ids = todays.map(x => x.video_id).filter(Boolean);
+  if (!env.YOUTUBE_API_KEY) return `Today's recorded uploads: ${todays.length}\nLanes: ${JSON.stringify(lanes)}\nViews: unavailable — add YOUTUBE_API_KEY as a Worker secret for live view counts.`;
+  if (!ids.length) return `Today's recorded uploads: ${todays.length}\nLanes: ${JSON.stringify(lanes)}\nViews: 0 recorded video IDs for today.`;
+  const stats = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${ids.join(",")}&key=${env.YOUTUBE_API_KEY}`).then(r => r.json());
+  const views = (stats.items || []).reduce((n, v) => n + Number(v.statistics?.viewCount || 0), 0);
+  return `Today's recorded uploads: ${todays.length}\nLanes: ${JSON.stringify(lanes)}\nCurrent views across today's videos: ${views.toLocaleString("en-US")}`;
+}
+async function handleAction(env, chatId, action, fromId) {
+  if (action === "menu") return say(env, chatId, "JUST A STRANGER — owner controls", mainMenu());
+  if (action === "lane_menu") return say(env, chatId, "Choose a lane:", laneMenu());
+  if (action.startsWith("lane:")) {
+    const lane = action.slice(5);
+    const allowed = ["auto", "roblox", "fortnite", "minecraft", "facts", "random_viral"];
+    if (!allowed.includes(lane)) throw new Error("Unknown lane.");
+    await env.BOT_STATE?.put("selected_lane", lane);
+    return say(env, chatId, `Lane saved: ${lane.toUpperCase()}`, mainMenu());
+  }
+  if (action === "make") {
+    const lane = await env.BOT_STATE?.get("selected_lane") || "auto";
+    const detail = await dispatch(env, "auto_upload.yml", { dry_run: "true", lane });
+    return say(env, chatId, detail);
+  }
+  if (action === "dry") {
+    const detail = await dispatch(env, "fix4-render-dry-run.yml", { dry_run: "true" });
+    return say(env, chatId, detail);
+  }
+  if (action === "repair") return say(env, chatId, await dispatch(env, "self_repair.yml"));
+  if (action === "status") return say(env, chatId, await latestRun(env), mainMenu());
+  if (action === "queue") return say(env, chatId, await queueStatus(env), mainMenu());
+  if (action === "report") return say(env, chatId, await todayReport(env), mainMenu());
+  if (action === "delete") return say(env, chatId, "Delete Last is destructive. Confirm only if you really want to delete the last recorded YouTube Short.", {
+    inline_keyboard: [[{ text: "⚠️ Yes, delete last", callback_data: "delete_confirm" }],
+      [{ text: "Cancel", callback_data: "menu" }]]
+  });
+  if (action === "delete_confirm") return say(env, chatId, await dispatch(env, "delete_last.yml"), mainMenu());
+  if (action.startsWith("approve:")) {
+    const runId = action.split(":")[1];
+    if (!/^\d+$/.test(runId)) throw new Error("Invalid approved run reference.");
+    return say(env, chatId, await dispatch(env, "approved_upload.yml", { run_id: runId }));
+  }
+  if (action.startsWith("reject:")) {
+    const runId = action.split(":")[1];
+    await env.BOT_STATE?.put(`reject_pending:${chatId}`, runId, { expirationTtl: 900 });
+    return say(env, chatId, "Reject karne ki wajah reply mein bhejo. Main feedback ko agle content plan ke liye save karunga.");
+  }
+  return say(env, chatId, "Unknown action. Use /menu.", mainMenu());
+}
+async function processUpdate(env, update) {
+  const msg = update.message;
+  if (msg?.text && msg.reply_to_message) {
+    const pending = await env.BOT_STATE?.get(`reject_pending:${msg.chat.id}`);
+    if (pending) {
+      await env.BOT_STATE?.put(`rejection_feedback:${pending}`, msg.text.slice(0, 500), { expirationTtl: 60 * 60 * 24 * 30 });
+      await env.BOT_STATE?.delete(`reject_pending:${msg.chat.id}`);
+      await say(env, msg.chat.id, "Feedback save ho gaya. Agle content plan mein is wajah ko avoid karunga.", mainMenu());
+      return;
+    }
+  }
+  if (update.callback_query) {
+    const c = update.callback_query;
+    await handleAction(env, c.message.chat.id, String(c.data || ""), String(c.from.id));
+    return;
+  }
+  if (msg?.text) {
+    const text = msg.text.trim();
+    if (text === "/start" || text === "/menu") return say(env, msg.chat.id, "JUST A STRANGER — owner controls", mainMenu());
+    if (text === "/status") return say(env, msg.chat.id, await latestRun(env), mainMenu());
+    if (text === "/addlink") return say(env, msg.chat.id, "Add Video Link is kept off the main menu. Send a link only when specifically requested.");
+    return say(env, msg.chat.id, "Use /menu to open the control panel.", mainMenu());
+  }
+}
 export default {
-  async fetch(request, env) {
-    if (request.method !== "POST") return new Response("JUST A STRANGER bot worker is alive", { status: 200 });
-    if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_WEBHOOK_SECRET) return new Response("Worker secrets missing", { status: 503 });
-    if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.TELEGRAM_WEBHOOK_SECRET) return new Response("Forbidden", { status: 403 });
+  async fetch(request, env, ctx) {
+    if (request.method !== "POST") return new Response("JUST A STRANGER Telegram webhook is ready.", { status: 200 });
+    if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_WEBHOOK_SECRET || !env.GITHUB_ACTIONS_TOKEN)
+      return new Response("Worker configuration incomplete.", { status: 503 });
+    if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.TELEGRAM_WEBHOOK_SECRET)
+      return new Response("Forbidden", { status: 403 });
     let update;
     try { update = await request.json(); } catch { return new Response("Bad JSON", { status: 400 }); }
-
-    const message = update.message;
-    const callback = update.callback_query;
-    const chatId = message?.chat?.id ?? callback?.message?.chat?.id;
-    if (!chatId || (env.ALLOWED_CHAT_ID && String(chatId) !== String(env.ALLOWED_CHAT_ID))) return new Response("Ignored", { status: 200 });
-
-    try {
-      if (callback) {
-        await telegram(env, "answerCallbackQuery", { callback_query_id: callback.id });
-        const data = String(callback.data || "");
-        const text = data === "status" ? await latestRun(env)
-          : data === "stats" ? "Reports: open the latest GitHub Actions run and its fix4-real-video-dry-run / analytics artifacts."
-          : data === "run_dry" ? await runDryRender(env)
-          : data === "cancel" ? "No pending action was started."
-          : "Unknown action.";
-        await telegram(env, "sendMessage", { chat_id: chatId, text, reply_markup: menu() });
-      } else {
-        const command = String(message.text || "").trim().split(/\s+/)[0].toLowerCase();
-        const text = command === "/menu" || command === "/start" ? "JUST A STRANGER controls:"
-          : command === "/status" ? await latestRun(env)
-          : command === "/stats" ? "Reports: open the latest GitHub Actions run and its fix4-real-video-dry-run / analytics artifacts."
-          : command === "/run" ? await runDryRender(env)
-          : command === "/cancel" ? "No pending action to cancel."
-          : "Use /menu, /run, /status, /stats, or /cancel.";
-        await telegram(env, "sendMessage", { chat_id: chatId, text, reply_markup: menu() });
-      }
-      return new Response("ok");
-    } catch (error) {
-      return new Response(`Telegram request failed: ${String(error).slice(0, 200)}`, { status: 502 });
+    const actor = update.callback_query?.from?.id ?? update.message?.from?.id;
+    const chat = update.callback_query?.message?.chat?.id ?? update.message?.chat?.id;
+    const owner = String(env.ALLOWED_USER_ID || OWNER_ID);
+    const ownerChat = String(env.ALLOWED_CHAT_ID || OWNER_ID);
+    if (String(actor || "") !== owner || String(chat || "") !== ownerChat)
+      return new Response("Ignored", { status: 200 });
+    if (update.callback_query) {
+      // Telegram's spinner stops immediately; the actual GitHub action is background work.
+      await tg(env, "answerCallbackQuery", { callback_query_id: update.callback_query.id,
+        text: "Mil gaya, kaam shuru" }).catch(() => {});
+      await say(env, chat, "Mil gaya, kaam shuru.");
+      ctx.waitUntil(processUpdate(env, update).catch(async e => {
+        await say(env, chat, `Kaam start nahi hua: ${String(e.message || e).slice(0, 250)}`).catch(() => {});
+      }));
+      return new Response("ok", { status: 200 });
     }
+    ctx.waitUntil(processUpdate(env, update).catch(async e => {
+      await say(env, chat, `Task failed: ${String(e.message || e).slice(0, 250)}`).catch(() => {});
+    }));
+    return new Response("ok", { status: 200 });
   }
 };
