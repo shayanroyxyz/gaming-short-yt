@@ -1083,7 +1083,8 @@ def stream_unique_action_clips(hist, focus):
     else:
         remote_errors.append("RCLONE_CONF missing; cloud pool unavailable")
         print("[pool] RCLONE_CONF missing; skipping cloud listing and trying licensed repository sources.", flush=True)
-    target_lane = _choose_configured_lane(hist, lane_config)
+    requested_focus = str(focus or "").strip().lower()
+    target_lane = requested_focus if requested_focus in lane_config else _choose_configured_lane(hist, lane_config)
     allowed_folders = lane_folder_map.get(target_lane, [])
     pool = [(remote, name) for remote, name in pool
             if any(name == folder or name.startswith(folder.rstrip("/") + "/")
@@ -1108,12 +1109,15 @@ def stream_unique_action_clips(hist, focus):
     elif target_lane == "fortnite":
         fortnite_context = _fetch_fortnite_live_context(hist.get('_agent_trends'))
         if not fortnite_context:
-            print("[lanes] Fortnite lane paused: current season/news could not be verified.", flush=True)
-            pool = []
-        else:
-            hist["_active_game"] = "Fortnite"
-            hist["_active_context"] = fortnite_context
-            pool = [(remote, name) for remote, name in pool if _lane_matches_source("fortnite", name)]
+            # Current season/news outages must not block neutral, visibly grounded
+            # Fortnite gameplay. The script prompt forbids season/update claims
+            # unless a live source verifies them.
+            fortnite_context = {"season": "unverified", "season_verified": False,
+                                "news": [], "source": "neutral gameplay fallback"}
+            print("[lanes] Fortnite live context unavailable; continuing with game-matched footage only.", flush=True)
+        hist["_active_game"] = "Fortnite"
+        hist["_active_context"] = fortnite_context
+        pool = [(remote, name) for remote, name in pool if _lane_matches_source("fortnite", name)]
     elif target_lane == "minecraft":
         hist["_active_game"] = "Minecraft"
         hist["_active_context"] = {"news": fetch_live_hype_context("minecraft", "Minecraft")}
@@ -1966,11 +1970,11 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         f"CHANNEL LANE: {active_lane} ({lane_channels}). TARGET GAME: {active_game}. CURRENT VERIFIED SEASON/TREND CONTEXT: {json.dumps(lane_context, ensure_ascii=False)}. Fresh US-English context: {hype_now}. Pronunciation guidance: {pronunciation_notes}. "
         "The clip MUST visibly match the named game/subgame, season/event and the one claim. If the exact game/subgame or action cannot be confirmed from frames, set visual_match=false; the pipeline will reject it. "
         f"AGENT-SELECTED VIDEO FORMAT: {hist.get('_agent_format_override', 'storytelling')}. FORMAT INSTRUCTIONS: {hist.get('_agent_format_prompt', '')} Follow this format only when the supplied frames/evidence support it; otherwise reject and retry rather than invent details. "
-        "Choose creative_angle exactly clip_focused. Commentary must stay grounded in visible scene evidence, not abstract trivia, unrelated developer facts, or story-fact detours. Never invent what the frames show or make unsupported insider claims. "
+        "Choose creative_angle exactly clip_focused. Commentary must stay grounded in visible scene evidence, not abstract trivia, unrelated developer facts, or story-fact detours. Never invent what the frames show or make unsupported insider claims. When visual analysis is unavailable, use source-tag-only narration and say what cannot be verified. "
         "LANGUAGE: US English only. No Hindi, Hinglish, Devanagari, translations, or non-English filler. Never use an old Fortnite chapter/season when the live season context names a newer one. Fortnite topics must be tied to the currently verified season and current official Epic news only. "
         f"Fresh DuckDuckGo gaming headlines (use only when directly relevant and clearly attributed; do not infer beyond the source): {headline_context}. "
         "If no credible fresh headline is available, do not invent current news; choose a clip-focused mystery grounded in the supplied frames. "
-        "Write like a real player talking over their own gameplay: short, punchy spoken sentences, natural reactions, contractions, and specific observations. "
+        "Write like a real player talking over their own gameplay: short, punchy spoken sentences, natural reactions, contractions, and specific observations. Target 45-55 words total and end with one debate/share question. Avoid all production diagnostics. Never label one game's footage as another game. "
         "No corporate narration or hype-copy filler. Avoid phrases like proves why next-gen hardware matters, delve, or testament. "
         "Never read out timecodes, durations, measurement values, analysis labels, or production notes. "
         "Avoid all production diagnostics, numeric analysis, and editor-facing notes in viewer copy. "
