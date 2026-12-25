@@ -337,16 +337,17 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertNotRegex(label, r"(?i)spike|burst|telemetry|motion data|stress test|frame")
 
     def test_renderer_uses_large_opening_question_and_removes_episode_badge(self):
+        # The episode pill was intentionally removed; assert the current larger hook and inventory crop instead.
         graph = self._run_renderer_fixture({
             0.0: self._metrics(18.0, True),
             4.0: self._metrics(16.0, True),
         })
         self.assertIn("textfile=/tmp/hook_banner.txt", graph)
-        self.assertIn("fontsize=72", graph)
-        self.assertIn("boxborderw=30", graph)
+        self.assertIn("fontsize=88", graph)
+        self.assertIn("boxborderw=38", graph)
         self.assertIn("y=420", graph)
         self.assertIn("between(t,0,2.5)", graph)
-        self.assertIn("crop=iw:ih*0.48:0:0", graph)
+        self.assertIn("crop=iw:ih*0.68:0:0", graph)
         self.assertIn("zoompan=z=", graph)
         self.assertNotIn("episode_pill", graph)
         self.assertNotIn("EPISODE", graph)
