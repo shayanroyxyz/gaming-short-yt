@@ -537,28 +537,10 @@ def _fetch_fortnite_live_context(agent_trends=None):
             return result
         print("[Fortnite] Agent API returned no live BR news; lane paused.", flush=True)
         return None
-    try:
-        season_response = requests.get(
-            "https://fortnite-api.com/v2/season",
-            params={"language": "en"},
-            headers={"User-Agent": "gaming-short-yt/1.0"},
-            timeout=15,
-        )
-        season_response.raise_for_status()
-        season_data = season_response.json().get("data", {})
-        if season_data.get("isCurrentSeason") is not True:
-            raise RuntimeError("season feed did not confirm a current season")
-        chapter, season = season_data.get("chapter"), season_data.get("season")
-        result["chapter"] = chapter
-        result["season_number"] = season
-        result["season"] = str(season_data.get("name") or "").strip()
-        if not result["season"] and chapter and season:
-            result["season"] = f"Fortnite Chapter {chapter} Season {season}"
-        if not result["season"]:
-            raise RuntimeError("season feed returned no current season name")
-    except Exception as exc:
-        print(f"[Fortnite] Current season verification failed: {type(exc).__name__}: {exc}", flush=True)
-        return None
+    # Do not call the retired /v2/season endpoint (it returns 404).
+    # Epic's official news feed below is the only live-context source; season remains unverified.
+    result["season"] = "unverified"
+    result["season_verified"] = False
     try:
         news_response = requests.get(
             "https://fortnitecontent-website-prod07.ol.epicgames.com/content/api/pages/fortnite-game",
@@ -2439,7 +2421,26 @@ if __name__ == "__main__":
             print("[pool] No safe source available; exiting without rendering or uploading.", flush=True)
             raise SystemExit(0)
         fname, local_clip, source_hash, start_second, source_duration, source_key = selection
-        title, top_hook, script, first_comment, ig_caption, tags, creative_angle = generate_viral_package(fname, hist, focus, local_clip, source_hint=source_key)
+        if os.environ.get("DRY_RUN_FORCE_FORMAT", "").strip().lower() == "99_vs_1":
+            game_for_template = str(hist.get("_active_game") or _detect_game_from_source(fname, source_key) or "Minecraft")
+            hist["_agent_format_override"] = "99_vs_1"
+            script = (
+                f"1 simple {game_for_template} challenge separates a careful run from a risky one. "
+                "The 99% versus 1% label is a challenge theme, not a measured player statistic. "
+                "Keep the same rule from the first moment to the final move, and judge only what "
+                "the gameplay actually shows. Would you try the 1% version?"
+            )
+            title = f"{game_for_template}: 99% vs 1% Challenge"
+            top_hook = "99% VS 1%"
+            first_comment = "Would you try the 1% version?"
+            ig_caption = f"{game_for_template}: 99% vs 1% challenge. The percentage is a format theme, not a measured statistic."
+            tags = ["Gaming", "Shorts", game_for_template, "99 vs 1", "Challenge"]
+            creative_angle = "clip_focused"
+            print("[script] Keyless 99_vs_1 dry-run template selected; no AI provider required.", flush=True)
+        else:
+            title, top_hook, script, first_comment, ig_caption, tags, creative_angle = generate_viral_package(
+                fname, hist, focus, local_clip, source_hint=source_key
+            )
         # Reserve an episode number; increment only after YouTube confirms publication.
         series_number = max(1, int(cfg.get("series_counter", 1) or 1))
         source_game = _detect_game_from_source(fname, source_key)
@@ -2471,7 +2472,12 @@ if __name__ == "__main__":
         report = {
             "lane": lane_name, "game": actual_game, "format": hist.get("_agent_format_override", ""),
             "format_reason": hist.get("_agent_plan", {}).get("format_reason", ""),
-            "title": title, "script": script, "source_file": fname,
+            "title": title, "description": (
+                f"{script}\\n\\nGameplay source: {hist.get('_active_source_credit', {}).get('creator', 'Source creator')} — "
+                f"{hist.get('_active_source_credit', {}).get('license', 'license to be verified')}. "
+                f"Original source: {hist.get('_active_source_credit', {}).get('source_url', source_key)}"
+            ),
+            "script": script, "source_file": fname,
             "source_key": source_key, "source_credit": hist.get("_active_source_credit", {}),
             "youtube_tags": platform_tags["youtube"],
             "instagram_tags": platform_tags["instagram"], "facebook_tags": platform_tags["facebook"],
