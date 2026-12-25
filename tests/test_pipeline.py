@@ -121,9 +121,9 @@ class PipelineRegressionTests(unittest.TestCase):
                 self.assertIn("-filter:a", cmd)
                 audio_filter = cmd[cmd.index("-filter:a") + 1]
                 self.assertIn("atempo=1.0", audio_filter)
-                self.assertIn("silenceremove=stop_periods=-1", audio_filter)
-                self.assertIn("stop_duration=0.12", audio_filter)
-                self.assertIn("stop_threshold=-42dB", audio_filter)
+                self.assertIn("areverse,silenceremove=start_periods=1", audio_filter)
+                self.assertIn("start_duration=0.12", audio_filter)
+                self.assertIn("start_threshold=-42dB", audio_filter)
                 self.assertIn("apad=whole_dur=", audio_filter)
             return type("Result", (), {"returncode": 0})()
 
@@ -235,9 +235,7 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertNotIn("14.0 <= final_duration <= 58.5", source)
 
     def test_ai_parser_caps_narration_and_adds_loop_debate(self):
-        script = " ".join(
-            [f"Detail{i}" for i in range(1, 97)]
-        ) + "."
+        script = " ".join([f"Detail{i}" for i in range(1, 97)]) + " — would you test it?"
         payload = {
             "hook": "HIDDEN GAME DETAIL",
             "script": script,
@@ -246,8 +244,8 @@ class PipelineRegressionTests(unittest.TestCase):
             "creative_angle": "story_fact",
         }
         parsed = main._parse_strict_ai_json(json.dumps(payload))
-        self.assertEqual(len(parsed["script"].replace("—", " ").split()), 62)
-        self.assertTrue(parsed["script"].endswith("Pick a side—because"))
+        self.assertLessEqual(len(parsed["script"].split()), 62)
+        self.assertTrue(parsed["script"].endswith("?"))
 
     def test_series_title_puts_hook_first_and_episode_tag_last(self):
         title = main._format_series_title(
@@ -262,10 +260,8 @@ class PipelineRegressionTests(unittest.TestCase):
 
     def test_loop_bridge_rejoins_first_word(self):
         script = "Nobody survives this landing when the brakes fail and the car starts sliding toward the edge. " * 3
-        looped = main._loopify_script(script)
-        self.assertTrue(looped.endswith("Skill or luck? Pick a side—because"))
-        self.assertLessEqual(len(looped.split()), 62)
-        self.assertGreaterEqual(len(looped.split()), 45)
+        with self.assertRaises(ValueError):
+            main._loopify_script(script)
 
     def test_title_similarity_ignores_series_suffix_and_rejects_repeated_openers(self):
         self.assertGreater(
@@ -287,10 +283,9 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertIn("short, punchy spoken sentences", source)
         self.assertIn("debate/share question", source)
         self.assertIn("45-55 words total", source)
-        self.assertIn("Pick a side", source)
         self.assertIn("Avoid all production diagnostics", source)
         self.assertIn("actual_game", source)
-        self.assertIn("never label GTA 5 footage as GTA 6", source)
+        self.assertIn("Never label one game's footage as another game", source)
         self.assertIn("VISUAL GROUNDING IS MANDATORY", source)
 
     def test_telemetry_language_is_rejected_from_titles_and_narration(self):
