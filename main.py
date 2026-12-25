@@ -285,6 +285,11 @@ def _metadata_template_package(fname, game, lane, content_format, context):
             title = f"{game}: 1 Live Trend Ranking"
         else:
             fmt = "storytelling"
+            script = (f"{trend_line} One detail gives this {game} topic a clear story: {topic}. Start with the named experience, "
+                      "then follow only what the selected footage actually confirms. The filename and trend source "
+                      "identify the topic, but they do not prove an unseen action or outcome. Keep the moment honest "
+                      "and let the real gameplay provide the payoff. What would you look for?")
+            title = f"{game}: 1 Detail Behind {topic}"
     elif fmt in ("myth_fact", "update_news"):
         script = (f"{trend_line} One verified topic is worth checking in {game}: {topic}. The available source identifies "
                   "the game or experience, but it does not prove an unseen event or hidden mechanic. Keep the claim "
@@ -310,7 +315,9 @@ def _metadata_template_package(fname, game, lane, content_format, context):
         "visual_evidence": f"metadata-only fallback; lane={lane}; game={game}; topic={topic}; template_rule_count=1; source={fname}",
         "metadata_fallback": True, "creative_angle": "story_fact", "hook": f"{game} {topic}"[:40],
         "script": script, "title": title[:69],
-        "comment": script.rsplit(" ", 1)[-1] if script.endswith("?") else "What would you try?",
+        "comment": ("Would you try this one-location challenge?" if fmt == "challenge" else
+                    "Which experience would you open first?" if fmt == "ranking" else
+                    "What detail should be checked next?"),
         "ig_caption": f"{game} — {topic}. Metadata-grounded commentary. #gaming #shorts",
         "tags": ["Gaming", "Shorts", game]
     }
