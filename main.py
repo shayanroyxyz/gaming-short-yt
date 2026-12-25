@@ -2566,7 +2566,7 @@ if __name__ == "__main__":
             script = (
                 f"1 {game_for_template} move challenge, two directions. The top shows the move "
                 "played backward: the 99% wrong way. The bottom shows the same moment forward: "
-                "the 1% right way. Watch the opening frame, then compare both versions before "
+                "the 1% right way. Watch the first moment, then compare both versions before "
                 "choosing. Every cut switches to another fast moment, so the comparison keeps "
                 "moving. Are you in the 1%? Yes or No?"
             )
