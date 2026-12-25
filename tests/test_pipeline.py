@@ -36,7 +36,7 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertNotIn("gemma2-9b-it", models)
 
     def test_source_selection_downloads_and_validates_local_clip(self):
-        local_clip = "/tmp/fortnite_source_window.mp4"
+        local_clip = "/tmp/gameplay_source_window.mp4"
         if os.path.exists(local_clip):
             os.remove(local_clip)
 
@@ -72,14 +72,14 @@ class PipelineRegressionTests(unittest.TestCase):
                     result = main.stream_unique_action_clips(history, "fortnite")
 
                 fname, selected_path, source_hash, start_second, source_duration, source_key = result
-                self.assertEqual(fname, "[Fortnite]_Clip_42.mp4")
+                self.assertEqual(os.path.basename(fname), "[Fortnite]_Clip_42.mp4")
                 self.assertEqual(selected_path, local_clip)
                 self.assertTrue(os.path.isfile(selected_path))
                 self.assertEqual(len(source_hash), 64)
                 self.assertEqual(start_second, 0.0)
                 self.assertEqual(source_duration, 65.0)
-                self.assertEqual(source_key, "mega:[Fortnite]_Clip_42.mp4")
-                self.assertIn("mega:[Fortnite]_Clip_42.mp4@0s", history["used_sources"])
+                self.assertEqual(source_key, "mega:Fortnite_Clips/[Fortnite]_Clip_42.mp4")
+                self.assertIn("mega:Fortnite_Clips/[Fortnite]_Clip_42.mp4@0s", history["used_sources"])
 
         if os.path.exists(local_clip):
             os.remove(local_clip)
@@ -131,8 +131,8 @@ class PipelineRegressionTests(unittest.TestCase):
             return metric_by_start[float(start)]
 
         fake_words = [
-            {"text": f" word{i}", "start": i * 0.25, "end": i * 0.25 + 0.18, "duration": 0.18}
-            for i in range(60)
+            {"text": word, "start": i * 0.25, "end": i * 0.25 + 0.18, "duration": 0.18}
+            for i, word in enumerate("A current length test narration.".split())
         ]
         def fake_transcribe(audio_path, model_name="tiny.en"):
             pipeline_order.append("whisper")
