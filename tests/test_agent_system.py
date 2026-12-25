@@ -8,6 +8,15 @@ class AgentSystemTests(unittest.TestCase):
     def test_lane_weights_sum_to_100(self):
         self.assertAlmostEqual(sum(lane_agent().values()), 100.0, places=1)
         self.assertEqual(set(lane_agent()), set(LANES))
+        self.assertEqual(lane_agent(), {"roblox": 40.0, "fortnite": 25.0,
+                                        "minecraft": 20.0, "facts": 10.0, "random_viral": 5.0})
+
+    def test_99_vs_1_format_is_first_weighted_and_evidence_gated(self):
+        self.assertEqual(FORMATS[0], "99_vs_1")
+        prompt = FORMAT_PROMPTS["99_vs_1"].lower()
+        self.assertIn("never invent a percentage", prompt)
+        self.assertIn("survey", prompt)
+        self.assertIn("are you in the 1%? yes or no", prompt)
 
     def test_us_english_script_gate(self):
         self.assertTrue(script_agent("3 players broke the record. Would you try it?")[0])
