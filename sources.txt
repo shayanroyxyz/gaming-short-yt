@@ -1,2 +1,2 @@
-# Verified CC BY gameplay source. yt-dlp must still confirm license metadata before downloading.
+# Verified Minecraft Beta gameplay source: 13.95 seconds, CC BY 3.0 (Xbox Mexico). yt-dlp must independently confirm the license before download; renderer reuses distinct cuts from this short source.
 https://www.youtube.com/watch?v=T1Ua2SVUhYw|Minecraft Beta gameplay - Xbox Mexico|CC BY 3.0|https://creativecommons.org/licenses/by/3.0/
