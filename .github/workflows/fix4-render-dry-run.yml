@@ -64,10 +64,11 @@ jobs:
           python -m pip install --upgrade --pre yt-dlp
       - name: Compile all integrated modules
         run: python -m py_compile main.py render_engine.py agent_system.py schedule_utils.py
-      - name: Run agent and schedule regression tests
+      - name: Run agent, schedule, lane and fallback regression tests
         run: |
           python -m unittest discover -s tests -p 'test_agent_system.py' -v
           python -m unittest discover -s tests -p 'test_fix4_schedule.py' -v
+          python -m unittest discover -s tests -p 'test_fix4_lane_fallback.py' -v
       - name: Enforce no-upload dry-run
         if: github.event_name == 'workflow_dispatch'
         run: |
@@ -112,6 +113,7 @@ jobs:
           path: |
             final.mp4
             agent_video_report.json
+            render_queue.json
           if-no-files-found: warn
           retention-days: 7
       - name: Summarize
