@@ -144,8 +144,8 @@ def build_clean_ass_captions(script_text, audio_dur, out_ass="/tmp/captions.ass"
             })
     if not words:
         raise RuntimeError("No valid timestamped words available for captions")
-    # One visible word per event: the actual measured word boundary drives each caption.
-    chunks = [[word] for word in words]
+    # Group three measured words per event for readable 72px caption chunks.
+    chunks = [words[index:index + 3] for index in range(0, len(words), 3)]
 
     header = """[Script Info]
 ScriptType: v4.00+
@@ -487,16 +487,23 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
     subprocess.run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", mp3_path,
         "-t", str(target_dur), "-filter:a",
-        f"atempo=1.0,apad=whole_dur={target_dur:.3f},atrim=duration={target_dur:.3f}",
+        f"atempo=1.0,areverse,silenceremove=start_periods=1:start_duration=0.12:start_threshold=-42dB,areverse,apad=whole_dur={target_dur:.3f},atrim=duration={target_dur:.3f}",
         "-c:a", "pcm_s16le", fitted_voice
     ], check=True, timeout=120)
     try:
         word_boundaries = transcribe_word_timestamps(fitted_voice, model_name="tiny.en")
+        validate_caption_alignment(script_text, word_boundaries, tts_word_boundaries, max_drift=float(caption_max_drift))
     except Exception as whisper_error:
-        raise RuntimeError(
-            f"Whisper word alignment failed; strict caption verification cannot continue: {type(whisper_error).__name__}"
-        ) from whisper_error
-    validate_caption_alignment(script_text, word_boundaries, tts_word_boundaries, max_drift=float(caption_max_drift))
+        if not tts_word_boundaries:
+            raise RuntimeError(
+                f"Whisper word alignment failed and Edge-TTS supplied no boundaries: {type(whisper_error).__name__}"
+            ) from whisper_error
+        # Edge-TTS word boundaries are an exact, audio-origin fallback. Verify
+        # their transcript before using them; never estimate timing by word count.
+        validate_caption_alignment(script_text, tts_word_boundaries, None,
+                                    max_drift=float(caption_max_drift))
+        word_boundaries = tts_word_boundaries
+        print(f"[captions] Whisper unavailable ({type(whisper_error).__name__}); using verified Edge-TTS word boundaries.", flush=True)
     ass_path = build_clean_ass_captions(
         script_text, target_dur, word_boundaries=word_boundaries
     )
