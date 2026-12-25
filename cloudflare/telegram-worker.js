@@ -22,10 +22,11 @@ async function say(env, chatId, text, reply_markup) {
   return tg(env, "sendMessage", { chat_id: chatId, text: String(text).slice(0, 3900),
     ...(reply_markup ? { reply_markup } : {}) });
 }
-function mainMenu() {
+async function mainMenu(env) {
+  const selected = await env.BOT_STATE?.get("selected_lane") || "auto";
   return { inline_keyboard: [
     [{ text: "🚀 Make Short Now", callback_data: "make" }],
-    [{ text: "🎯 Lane: AUTO", callback_data: "lane_menu" }],
+    [{ text: `🎯 Lane: ${selected.toUpperCase()}`, callback_data: "lane_menu" }],
     [{ text: "📥 Queue Status", callback_data: "queue" }, { text: "📊 Today Report", callback_data: "report" }],
     [{ text: "☁️ Cloud & YT Status", callback_data: "status" }],
     [{ text: "🧪 Dry Run", callback_data: "dry" }, { text: "🩺 Self-Repair Now", callback_data: "repair" }],
@@ -115,7 +116,7 @@ async function todayReport(env) {
   return `Today's recorded uploads: ${todays.length}\nLanes: ${JSON.stringify(lanes)}\nCurrent views across today's videos: ${views.toLocaleString("en-US")}`;
 }
 async function handleAction(env, chatId, action, fromId) {
-  if (action === "menu") return say(env, chatId, "JUST A STRANGER — owner controls", mainMenu());
+  if (action === "menu") return say(env, chatId, "JUST A STRANGER — owner controls", await mainMenu(env));
   if (action === "lane_menu") return say(env, chatId, "Choose a lane:", laneMenu());
   if (action.startsWith("lane:")) {
     const lane = action.slice(5);
