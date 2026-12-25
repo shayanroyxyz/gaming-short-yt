@@ -143,8 +143,17 @@ async function handleAction(env, chatId, action, fromId) {
   if (action === "delete_confirm") return say(env, chatId, await dispatch(env, "delete_last.yml"), mainMenu());
   if (action.startsWith("approve:")) {
     const runId = action.split(":")[1];
-    if (!/^\d+$/.test(runId)) throw new Error("Invalid approved run reference.");
-    return say(env, chatId, await dispatch(env, "approved_upload.yml", { run_id: runId }));
+    if (!/^\\d+$/.test(runId)) throw new Error("Invalid approved run reference.");
+    const key = `approval_started:${runId}`;
+    if (env.BOT_STATE && await env.BOT_STATE.get(key))
+      return say(env, chatId, "Is preview ke liye upload pehle hi start/approve ho chuka hai.");
+    await env.BOT_STATE?.put(key, "started", { expirationTtl: 60 * 60 * 24 * 30 });
+    try {
+      return say(env, chatId, await dispatch(env, "approved_upload.yml", { run_id: runId }));
+    } catch (error) {
+      await env.BOT_STATE?.delete(key);
+      throw error;
+    }
   }
   if (action.startsWith("reject:")) {
     const runId = action.split(":")[1];
