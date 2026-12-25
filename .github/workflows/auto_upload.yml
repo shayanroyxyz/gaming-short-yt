@@ -11,6 +11,12 @@ on:
     - cron: '17 5 * * *'  # 12:17 AM EST / 10:47 AM IST
   workflow_dispatch:
     inputs:
+      lane:
+        description: "Owner-selected content lane"
+        required: true
+        type: choice
+        options: [auto, roblox, fortnite, minecraft, facts, random_viral]
+        default: auto
       dry_run:
         description: "Render and validate only; do not upload (keep enabled for the first test)"
         required: true
@@ -79,6 +85,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          BOT_LANE: ${{ github.event_name == 'workflow_dispatch' && inputs.lane || 'auto' }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           PYTHONUNBUFFERED: '1'
@@ -107,7 +114,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           touch history.json config.json links.txt
-          git add history.json config.json links.txt bot_state.json
+          git add history.json config.json links.txt bot_state.json render_queue.json rejection_feedback.json
           if ! git diff --cached --quiet; then
             git commit -m "Log clip history & last video"
           fi
@@ -122,6 +129,61 @@ jobs:
           done
           echo "Failed to persist history/config after 3 attempts." >> "$GITHUB_STEP_SUMMARY"
           exit 1
+      - name: Attach approved-preview artifact (dry-run only)
+        if: success() && env.DRY_RUN == 'true' && hashFiles('final.mp4') != '' && hashFiles('agent_video_report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: approved-short-video
+          path: |
+            final.mp4
+            agent_video_report.json
+          retention-days: 7
+      - name: Send rendered preview with Approve / Reject buttons
+        if: success() && env.DRY_RUN == 'true' && hashFiles('final.mp4') != ''
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import json, os, requests
+          token=os.environ.get("TELEGRAM_BOT_TOKEN","")
+          chat=os.environ.get("TELEGRAM_CHAT_ID","")
+          if not token or not chat:
+              raise SystemExit("Telegram notification credentials are not configured.")
+          run_id=os.environ["RUN_ID"]
+          keyboard={"inline_keyboard":[
+              [{"text":"✅ Approve & Upload","callback_data":f"approve:{run_id}"},
+               {"text":"❌ Reject","callback_data":f"reject:{run_id}"}]
+          ]}
+          with open("final.mp4","rb") as video:
+              response=requests.post(
+                  f"https://api.telegram.org/bot{token}/sendVideo",
+                  data={"chat_id":chat,"caption":"Video preview ready. Upload tabhi hoga jab Approve dabaaoge.\n"+os.environ["RUN_URL"],
+                        "reply_markup":json.dumps(keyboard)},
+                  files={"video":("final.mp4",video,"video/mp4")},timeout=90)
+          response.raise_for_status()
+          result=response.json()
+          if not result.get("ok"):
+              raise SystemExit("Telegram rejected the video preview.")
+          print("Preview delivered with owner approval controls.")
+          PY
+      - name: Notify Telegram when dry-run or production task succeeds
+        if: success() && env.DRY_RUN != 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import os, requests
+          token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
+          if token and chat:
+              r=requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                  data={"chat_id":chat,"text":"✅ Upload workflow completed.\n"+os.environ["RUN_URL"]},timeout=15)
+              r.raise_for_status()
+          PY
       - name: Notify Telegram when workflow fails
         if: failure()
         env:
