@@ -2410,6 +2410,11 @@ if __name__ == "__main__":
         series_label = "Roblox" if actual_game.startswith("Roblox") else (actual_game if actual_game in ("Fortnite", "Minecraft", "GTA 5", "GTA 6", "BeamNG") else "Gaming")
         title = _format_series_title(title, series_label, series_number)
         _validate_public_copy(title, script)
+        if hist.get("_agent_format_override") == "99_vs_1":
+            required_close = "Are you in the 1%? Yes or No?"
+            if not script.strip().endswith(required_close):
+                raise RuntimeError("99_vs_1 format rejected: required evidence-led closing question is missing.")
+            top_hook = "99% VS 1%"
         top_hook = re.sub(r"\s+", " ", str(top_hook or "")).strip()[:80]
         if hist.get("recent_creative_entries"):
             hist["recent_creative_entries"][-1]["title"] = title
