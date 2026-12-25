@@ -172,7 +172,11 @@ async function processUpdate(env, update) {
   }
   if (msg?.text) {
     const text = msg.text.trim();
-    if (text === "/start" || text === "/menu") return say(env, msg.chat.id, "JUST A STRANGER — owner controls", mainMenu());
+    if (text === "/start" || text === "/menu") {
+      await tg(env, "sendMessage", { chat_id: msg.chat.id, text: "Webhook controls active.",
+        reply_markup: { remove_keyboard: true } });
+      return say(env, msg.chat.id, "JUST A STRANGER — owner controls", mainMenu());
+    }
     if (text === "/status") return say(env, msg.chat.id, await latestRun(env), mainMenu());
     if (text === "/addlink") return say(env, msg.chat.id, "Add Video Link is kept off the main menu. Send a link only when specifically requested.");
     return say(env, msg.chat.id, "Use /menu to open the control panel.", mainMenu());
@@ -191,8 +195,17 @@ export default {
     const chat = update.callback_query?.message?.chat?.id ?? update.message?.chat?.id;
     const owner = String(env.ALLOWED_USER_ID || OWNER_ID);
     const ownerChat = String(env.ALLOWED_CHAT_ID || OWNER_ID);
-    if (String(actor || "") !== owner || String(chat || "") !== ownerChat)
+    if (String(actor || "") !== owner || String(chat || "") !== ownerChat) {
+      if (update.callback_query) {
+        await tg(env, "answerCallbackQuery", { callback_query_id: update.callback_query.id,
+          text: "Not authorized" }).catch(() => {});
+      }
       return new Response("Ignored", { status: 200 });
+    }
+    const updateKey = `update:${update.update_id}`;
+    if (env.BOT_STATE && await env.BOT_STATE.get(updateKey))
+      return new Response("Duplicate ignored", { status: 200 });
+    if (env.BOT_STATE) await env.BOT_STATE.put(updateKey, "1", { expirationTtl: 604800 });
     if (update.callback_query) {
       // Run both Telegram acknowledgements concurrently; dispatch stays in waitUntil.
       const acknowledgement = Promise.allSettled([
