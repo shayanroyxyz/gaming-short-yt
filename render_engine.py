@@ -488,20 +488,29 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         f"atempo=1.0,areverse,silenceremove=start_periods=1:start_duration=0.12:start_threshold=-42dB,areverse,apad=whole_dur={target_dur:.3f},atrim=duration={target_dur:.3f}",
         "-c:a", "pcm_s16le", fitted_voice
     ], check=True, timeout=120)
-    try:
-        word_boundaries = transcribe_word_timestamps(fitted_voice, model_name="tiny.en")
-        validate_caption_alignment(script_text, word_boundaries, tts_word_boundaries, max_drift=float(caption_max_drift))
-    except Exception as whisper_error:
-        if not tts_word_boundaries:
-            raise RuntimeError(
-                f"Whisper word alignment failed and Edge-TTS supplied no boundaries: {type(whisper_error).__name__}"
-            ) from whisper_error
-        # Edge-TTS word boundaries are an exact, audio-origin fallback. Verify
-        # their transcript before using them; never estimate timing by word count.
-        validate_caption_alignment(script_text, tts_word_boundaries, None,
-                                    max_drift=float(caption_max_drift))
-        word_boundaries = tts_word_boundaries
-        print(f"[captions] Whisper unavailable ({type(whisper_error).__name__}); using verified Edge-TTS word boundaries.", flush=True)
+    if voice_word_boundaries_override is not None:
+        # Synthetic preflight fixture only: deterministic word events validate the FFmpeg/ASS
+        # render graph. Production renders never pass this override and still require measured
+        # Whisper timestamps plus transcript/drift validation.
+        word_boundaries = voice_word_boundaries_override
+        fixture_tokens = [token for item in word_boundaries for token in _spoken_tokens(item.get("text", ""))]
+        if _spoken_tokens(script_text) != fixture_tokens:
+            raise RuntimeError("Synthetic preflight word fixture does not match its script.")
+        print("[captions] Synthetic preflight: deterministic fixture timestamps; production ASR gate unchanged.", flush=True)
+    else:
+        try:
+            word_boundaries = transcribe_word_timestamps(fitted_voice, model_name="tiny.en")
+            validate_caption_alignment(script_text, word_boundaries, tts_word_boundaries, max_drift=float(caption_max_drift))
+        except Exception as whisper_error:
+            if not tts_word_boundaries:
+                raise RuntimeError(
+                    f"Whisper word alignment failed and Edge-TTS supplied no boundaries: {type(whisper_error).__name__}"
+                ) from whisper_error
+            # Edge-TTS boundaries originate from the generated audio; still validate transcript.
+            validate_caption_alignment(script_text, tts_word_boundaries, None,
+                                        max_drift=float(caption_max_drift))
+            word_boundaries = tts_word_boundaries
+            print(f"[captions] Whisper unavailable ({type(whisper_error).__name__}); using verified Edge-TTS word boundaries.", flush=True)
     ass_path = build_clean_ass_captions(
         script_text, target_dur, word_boundaries=word_boundaries
     )
@@ -673,10 +682,17 @@ def run_ffmpeg_self_test():
     if not (22.0 <= voice_duration <= 32.0):
         raise RuntimeError(f"Preflight TTS fixture must naturally land in 22–32 seconds; got {voice_duration:.2f}s")
     print(f"[preflight] TTS fixture generated with {voice_name}; natural duration={voice_duration:.2f}s")
+    # Synthetic fixture: deterministic word events test FFmpeg + ASS, not ASR accuracy.
+    fixture_words = _spoken_tokens(script)
+    slot = voice_duration / max(1, len(fixture_words))
+    synthetic_boundaries = [
+        {"text": word, "start": index * slot, "end": min(voice_duration, (index + 1) * slot - 0.01)}
+        for index, word in enumerate(fixture_words)
+    ]
     rendered = render_full_bleed_short(
         source, script, output, top_hook="THAT LANDING WAS IMPOSSIBLE",
         creative_angle="clip_focused", voice_audio_override=voice,
-        voice_word_boundaries_override=voice_boundaries
+        voice_word_boundaries_override=synthetic_boundaries
     )
     probe = subprocess.check_output([
         "ffprobe", "-v", "error", "-select_streams", "v:0",

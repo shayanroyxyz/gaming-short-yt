@@ -67,7 +67,7 @@ def fetch_json(url: str, *, params: dict | None = None) -> dict:
 # 1. Trend Agent — live APIs, no pinned seasons or stale event claims.
 def trend_agent() -> dict:
     out = {"checked_at": utc_now().isoformat(), "roblox": [], "fortnite": {}, "minecraft": {}, "errors": []}
-    candidates = ["Grow a Garden 2", "Grow a Garden", "99 Nights in the Forest", "Steal a Brainrot", "Adopt Me", "Brookhaven RP", "Fisch", "Dress To Impress"]
+    candidates = ["Grow a Garden", "Steal An Egg", "Fisch", "Brookhaven RP", "Adopt Me", "Dress To Impress"]
     for name in candidates:
         try:
             # Roblox retired games.roblox.com/v1/games/search. Use the current
@@ -94,6 +94,11 @@ def trend_agent() -> dict:
         except Exception as exc:
             out["errors"].append(f"Roblox {name}: {type(exc).__name__}: {exc}")
     out["roblox"].sort(key=lambda x: int(x.get("playing") or 0), reverse=True)
+    # Weekly catalogue contains only currently active, exact-name matches.
+    out["roblox_catalog"] = [
+        {**row, "last_verified": out["checked_at"]}
+        for row in out["roblox"] if row.get("hot") and row.get("place_id")
+    ]
     try:
         # Fortnite-API's current-season route was retired; its no-key current
         # news endpoint is the live event/update signal. Do not invent a season.
@@ -410,8 +415,18 @@ def run_daily(dry_run: bool = True) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true", help="Live public trend APIs; no upload or queue mutation")
+    parser.add_argument("--refresh-trends", action="store_true", help="Refresh the weekly Roblox trend catalogue only")
     args = parser.parse_args()
     try:
+        if args.refresh_trends:
+            trends = trend_agent()
+            catalog = {"checked_at": trends["checked_at"], "source": "Roblox public search API",
+                       "minimum_live_players": 25000, "games": trends.get("roblox_catalog", []),
+                       "errors": trends.get("errors", [])}
+            write_json(ROOT / "roblox_trends.json", catalog)
+            print(json.dumps({"weekly_catalog_games": len(catalog["games"]),
+                              "games": catalog["games"], "errors": catalog["errors"]}, ensure_ascii=False))
+            return 0 if catalog["games"] and not catalog["errors"] else 2
         report = run_daily(dry_run=args.dry_run)
         print("AGENT_DRY_RUN_OK" if args.dry_run else "AGENT_DAILY_OK")
         print(json.dumps({"roblox_candidates": len(report["trends"]["roblox"]),

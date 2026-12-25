@@ -18,6 +18,12 @@ class PipelineRegressionTests(unittest.TestCase):
                     for i, word in enumerate(script.split()) if word != "ten"]
         self.assertTrue(render_engine.validate_caption_alignment(script, measured, None))
 
+    def test_caption_alignment_accepts_one_asr_omission_in_60_word_fixture(self):
+        script = " ".join(f"word{i}" for i in range(60))
+        measured = [{"text": f"word{i}", "start": i * 0.2, "end": (i + 1) * 0.2}
+                    for i in range(60) if i != 31]
+        self.assertTrue(render_engine.validate_caption_alignment(script, measured, None))
+
     def test_caption_alignment_still_rejects_material_asr_mismatch(self):
         script = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty"
         measured = [{"text": "unrelated", "start": 0.0, "end": 0.2}]

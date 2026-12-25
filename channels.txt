@@ -6,7 +6,7 @@ fortnite = 15 | @Fortnite
 facts = 10 | @DidYouKnowGaming
 
 [ROBLOX]
-games = Grow a Garden 2 | Grow a Garden | 99 Nights in the Forest | Steal a Brainrot | Adopt Me | Brookhaven RP | Fisch | Dress To Impress
+games = Grow a Garden | Steal An Egg | Fisch | Brookhaven RP | Adopt Me | Dress To Impress
 minimum_live_players = 25000
 require_exact_experience_match = true
 trend_catalog_max_age_days = 8
