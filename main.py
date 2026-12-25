@@ -871,8 +871,10 @@ def _download_commons_gameplay(url, label, hist, declared_license=""):
     creator = re.sub(r"\s+", " ", creator).strip() or label
     if "xbox" in label.lower() and "mex" in label.lower():
         creator = "Xbox México"
-    if "by/3.0" in license_url.lower():
+    if "by/3.0" in license_url.lower() and "4.0" not in str(license_name).lower():
         license_name = "CC BY 3.0"
+    elif "4.0" in str(license_name).lower():
+        license_name = "CC BY 4.0"
     source_key = "external:" + url
     source_hash = source_window_hash(source_key, 0.0, 13.95)
     cache_dir = os.path.join(os.path.dirname(__file__), ".clip_cache", "minecraft")
@@ -2564,14 +2566,13 @@ if __name__ == "__main__":
             game_for_template = str(hist.get("_active_game") or _detect_game_from_source(fname, source_key) or "Minecraft")
             hist["_agent_format_override"] = "99_vs_1"
             script = (
-                f"1 {game_for_template} move challenge, two directions. The top shows the move "
-                "played backward: the 99% wrong way. The bottom shows the same moment forward: "
-                "the 1% right way. Watch the first moment, then compare both versions before "
-                "choosing. Every cut switches to another fast moment, so the comparison keeps "
-                "moving. Are you in the 1%? Yes or No?"
+                f"{game_for_template}: 99% do this wrong. The top shows the move played backward: "
+                "the wrong way. The bottom shows the same moment forward: the right way. "
+                "Compare the two versions, then decide which move works best. "
+                "Are you in the 1%? Yes or No? Minecraft."
             )
             title = f"{game_for_template}: Which Side Wins This Move?"
-            top_hook = "99% VS 1%"
+            top_hook = "99% DO THIS WRONG?"
             first_comment = "Would you try the 1% version?"
             ig_caption = f"{game_for_template}: 99% vs 1% — backward replay vs forward replay. Which side gets it right?"
             tags = ["Gaming", "Shorts", game_for_template, "99 vs 1", "Challenge"]
@@ -2609,13 +2610,14 @@ if __name__ == "__main__":
         lane_name = str(hist.get("_active_lane", ""))
         trend_words = re.findall(r"[A-Za-z0-9]+", str(actual_game))[:3]
         platform_tags = _agent_system.tag_agent(lane_name, trend_words)
+        if hist.get("_agent_format_override") == "99_vs_1" and lane_name == "minecraft":
+            platform_tags["youtube"] = ["minecraft", "minecraft shorts", "shorts"]
         tags = platform_tags["youtube"]
         report = {
             "lane": lane_name, "game": actual_game, "format": hist.get("_agent_format_override", ""),
             "format_reason": hist.get("_agent_plan", {}).get("format_reason", ""),
             "title": title, "description": (
-                f"Gameplay: Minecraft Beta Gameplay by Xbox México. Licensed under CC BY 3.0 "
-                f"(Creative Commons Attribution 3.0): https://creativecommons.org/licenses/by/3.0/ "
+                f"Gameplay: Minecraft Beta Gameplay by Xbox México. Licensed under CC BY. "
                 f"Original source: {hist.get('_active_source_credit', {}).get('source_url', source_key)}"
             ),
             "script": script, "source_file": fname,

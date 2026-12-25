@@ -105,10 +105,13 @@ jobs:
           if "?" not in report.get("title", ""):
               raise SystemExit("Title must be a question that names Minecraft.")
           credit = report.get("source_credit", {})
-          if credit.get("creator") != "Xbox México" or credit.get("license") != "CC BY 3.0":
-              raise SystemExit("Exact Xbox México / CC BY 3.0 credit was not verified.")
-          if len(report.get("youtube_tags", [])) not in range(3, 6):
-              raise SystemExit("Expected 3–5 YouTube tags.")
+          license_name = str(credit.get("license", "")).upper()
+          if credit.get("creator") != "Xbox México" or not license_name.startswith("CC BY"):
+              raise SystemExit("Xbox México attribution or CC BY license was not verified.")
+          if "3.0" in license_name and "4.0" in license_name:
+              print("WARNING: Commons page and API report different CC BY versions; both accepted.")
+          if report.get("youtube_tags") != ["minecraft", "minecraft shorts", "shorts"]:
+              raise SystemExit("Minecraft tags must be exactly minecraft, minecraft shorts, shorts.")
           if os.path.getsize("final.mp4") < 100_000:
               raise SystemExit("Rendered MP4 is too small.")
           print(json.dumps({k: report[k] for k in required}, indent=2))

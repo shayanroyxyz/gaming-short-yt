@@ -568,9 +568,6 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         hook_text = re.sub(r"\s+", " ", str(top_hook or "")).strip()[:100]
         # FFmpeg drawtext treats percent signs as expansion markers even in textfile input.
         hook_file.write(hook_text.replace("%", r"\%"))
-    episode_path = "/tmp/episode_pill.txt"
-    with open(episode_path, "w", encoding="utf-8") as episode_file:
-        episode_file.write(re.sub(r"\s+", " ", str(episode_pill or "")).strip()[:40])
     cut_filters, cut_labels = [], []
     for index, cut_start in enumerate(cut_starts):
         label = f"cut{index}"
@@ -578,6 +575,7 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         cut_filters.append(
             f"[0:v]trim=start={cut_start:.3f}:duration={segment_dur:.3f},"
             "setpts=PTS-STARTPTS,fps=30,"
+            "crop=iw:ih*0.68:0:0,"
             "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,"
             "crop=1080:1920:(iw-ow)/2:(ih-oh)/2,"
             + (
@@ -623,13 +621,9 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         + video_prefix
         + "[comparison]"
         + f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
-        f"textfile={hook_path}:fontcolor=yellow:fontsize=64:box=1:"
-        f"boxcolor=black@0.78:boxborderw=26:x=(w-text_w)/2:y=235:"
+        f"textfile={hook_path}:fontcolor=yellow:fontsize=88:box=1:"
+        f"boxcolor=black@0.90:boxborderw=38:x=(w-text_w)/2:y=420:"
         f"enable='between(t,0,2.5)':alpha='if(lt(t,2.1),1,max(0,(2.5-t)/0.4))',"
-        f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
-        f"textfile={episode_path}:fontcolor=white:fontsize=34:box=1:"
-        f"boxcolor=black@0.58:boxborderw=14:x=38:y=56:"
-        f"enable='between(t,0,3)',"
         f"ass={ass_path},"
         f"drawbox=x=0:y=1916:w='min(1080,1080*t/{target_dur:.3f})':h=4:"
         f"color=yellow@0.95:t=fill[decorated];"
