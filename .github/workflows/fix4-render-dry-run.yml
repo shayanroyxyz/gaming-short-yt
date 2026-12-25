@@ -3,15 +3,6 @@ name: Fix 4 — integrated agent video render (NO UPLOAD)
 on:
   push:
     branches: [feat/agent-video-integration-fix4]
-  pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-      - "main.py"
-      - "agent_system.py"
-      - "render_engine.py"
-      - "schedule_utils.py"
-      - "requirements.txt"
-      - ".github/workflows/fix4-render-dry-run.yml"
   workflow_dispatch:
     inputs:
       dry_run:
