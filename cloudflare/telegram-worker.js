@@ -133,7 +133,7 @@ async function handleAction(env, chatId, action, fromId) {
     return say(env, chatId, detail);
   }
   if (action === "repair") return say(env, chatId, await dispatch(env, "self_repair.yml"));
-  if (action === "status") return say(env, chatId, await latestRun(env), mainMenu());
+  if (action === "status") return say(env, chatId, await dispatch(env, "cloud_status.yml"), mainMenu());
   if (action === "queue") return say(env, chatId, await queueStatus(env), mainMenu());
   if (action === "report") return say(env, chatId, await todayReport(env), mainMenu());
   if (action === "delete") return say(env, chatId, "Delete Last is destructive. Confirm only if you really want to delete the last recorded YouTube Short.", {
