@@ -146,14 +146,8 @@ def channel_watch_agent(api_key: str = "") -> dict:
 
 # 3. Lane Agent — desired weights plus a bounded analytics adjustment.
 def lane_agent(history: dict | None = None) -> dict:
-    history = history or {}
-    scores = history.get("lane_scores", {})
-    weights = {}
-    for lane, base in LANES.items():
-        score = max(0.5, min(2.0, float(scores.get(lane, 1.0))))
-        weights[lane] = base * score
-    total = sum(weights.values()) or 100
-    return {k: round(v * 100 / total, 2) for k, v in weights.items()}
+    """Keep the channel's declared lane allocation exact and auditable."""
+    return {lane: float(weight) for lane, weight in LANES.items()}
 
 
 def choose_weighted_format(state: dict) -> tuple[str, str]:
