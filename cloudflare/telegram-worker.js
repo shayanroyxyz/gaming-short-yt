@@ -91,7 +91,7 @@ async function queueStatus(env) {
     const items = Array.isArray(q) ? q : (q.items || []);
     const ready = items.filter(x => x && (x.status === "ready" || x.ready === true)).length;
     const next = items.find(x => x && (x.scheduled_at_utc || x.publish_at) && x.status !== "published");
-    return `Queue ideas: ${items.length}\\nReady ideas: ${ready}\\nRendered MP4s: check the latest approved-short-video artifact.\\nNext planned slot: ${next?.scheduled_at_utc || next?.publish_at || "not planned"}\\nPublishing stays disabled until approval.`;
+    return `Queue ideas: ${items.length}\nReady ideas: ${ready}\nRendered MP4s: check the latest approved-short-video artifact.\nNext planned slot: ${next?.scheduled_at_utc || next?.publish_at || "not planned"}\nPublishing stays disabled until approval.`;
   } catch { return "Queue file is not available on the default branch yet. The queue is created during the next successful render run."; }
 }
 async function todayReport(env) {
