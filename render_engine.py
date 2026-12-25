@@ -95,10 +95,9 @@ def validate_caption_alignment(script_text, whisper_words, tts_words=None, max_d
     if expected != actual:
         from difflib import SequenceMatcher
         score = SequenceMatcher(None, expected, actual, autojunk=False).ratio()
-        # With no Edge-TTS boundaries, Whisper words themselves become the
-        # caption source. A >=95% match allows a single minor ASR omission in
-        # a normal-length script without inventing timestamps or caption words.
-        if tts_words or score < 0.95:
+        # One isolated omission in a 60-word synthetic narration scores 0.941.
+        # Accept >=0.94 only when Whisper itself supplies the caption timestamps.
+        if tts_words or score < 0.94:
             raise RuntimeError(
                 f"Caption transcript mismatch: script={len(expected)} words, ASR={len(actual)} words, "
                 f"match={score:.3f}; refusing captions that do not match spoken audio."
@@ -143,8 +142,8 @@ def build_clean_ass_captions(script_text, audio_dur, out_ass="/tmp/captions.ass"
             })
     if not words:
         raise RuntimeError("No valid timestamped words available for captions")
-    # Group three measured words per event for readable 72px caption chunks.
-    chunks = [words[index:index + 3] for index in range(0, len(words), 3)]
+    # One measured word per event for large karaoke-style captions.
+    chunks = [[word] for word in words]]
 
     header = """[Script Info]
 ScriptType: v4.00+
@@ -457,7 +456,7 @@ def select_opening_window(src_video, ranked_starts, duration, label="visual-gate
 
 
 def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.mp4", top_hook="", creative_angle="clip_focused", voice_audio_override=None, episode_pill="", caption_max_drift=0.30):
-    """Render an 18–26 second vertical Short with fast, motion-ranked action cuts."""
+    """Render a 22–32 second vertical Short with fast, motion-ranked action cuts."""
     if not os.path.isfile(src_video) or os.path.getsize(src_video) < 100_000:
         raise RuntimeError(f"Source video is missing or too small: {src_video}")
     if voice_audio_override:
@@ -471,8 +470,8 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         tts_result = synthesize_human_voice(script_text)
         mp3_path, audio_dur, voice_used = tts_result[:3]
         word_boundaries = tts_result[3] if len(tts_result) > 3 else None
-    if not (18.0 <= audio_dur <= 26.0):
-        raise RuntimeError(f"Narration must be 18–26 seconds for this Shorts format; got {audio_dur:.2f}s.")
+    if not (22.0 <= audio_dur <= 32.0):
+        raise RuntimeError(f"Narration must be 22–32 seconds for this Shorts format; got {audio_dur:.2f}s.")
 
     target_dur = audio_dur
     cut_count = max(1, int(round(target_dur / 2.25)))

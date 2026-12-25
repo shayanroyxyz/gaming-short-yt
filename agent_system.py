@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent
 STATE = ROOT / "agent_state.json"
 REPORT = ROOT / "agent_report.json"
 QUEUE = ROOT / "render_queue.json"
-LANES = {"roblox": 40, "fortnite": 25, "minecraft": 20, "facts": 10, "random_viral": 5}
+LANES = {"roblox": 45, "minecraft": 30, "fortnite": 15, "facts": 10}
 FORMATS = ["99_vs_1", "storytelling", "ranking", "update_news", "myth_fact", "challenge",
            "horror_reaction", "fail_funny", "before_after"]
 FORMAT_PROMPTS = {
@@ -67,7 +67,7 @@ def fetch_json(url: str, *, params: dict | None = None) -> dict:
 # 1. Trend Agent — live APIs, no pinned seasons or stale event claims.
 def trend_agent() -> dict:
     out = {"checked_at": utc_now().isoformat(), "roblox": [], "fortnite": {}, "minecraft": {}, "errors": []}
-    candidates = ["Steal a Brainrot", "Grow a Garden", "Brookhaven RP", "Steal An Egg"]
+    candidates = ["Grow a Garden 2", "Grow a Garden", "99 Nights in the Forest", "Steal a Brainrot", "Adopt Me", "Brookhaven RP", "Fisch", "Dress To Impress"]
     for name in candidates:
         try:
             # Roblox retired games.roblox.com/v1/games/search. Use the current
@@ -90,10 +90,7 @@ def trend_agent() -> dict:
                                       "place_id": game.get("rootPlaceId"),
                                       "universe_id": game.get("universeId"),
                                       "playing": players, "hot": players >= 25000})
-            # One strong live hit is enough for today's Roblox lane; stop
-            # immediately to avoid hammering Roblox and triggering HTTP 429.
-            if any(item.get("hot") for item in out["roblox"]):
-                break
+            # Continue through the bounded shortlist so stale subgames drop out.
         except Exception as exc:
             out["errors"].append(f"Roblox {name}: {type(exc).__name__}: {exc}")
     out["roblox"].sort(key=lambda x: int(x.get("playing") or 0), reverse=True)

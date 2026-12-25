@@ -2634,7 +2634,7 @@ if __name__ == "__main__":
              "-of", "default=noprint_wrappers=1:nokey=1", rendered_path],
             text=True, timeout=60
         ).strip())
-        if not (18.0 <= final_duration <= 26.0):
+        if not (22.0 <= final_duration <= 32.0):
             raise RuntimeError(
                 f"Rendered Short must be 18.0–26.0 seconds; got {final_duration:.2f}s. Refusing to publish."
             )

@@ -1,20 +1,17 @@
-# US-English gaming channel plan. Edit weights/handles here; no Python edit needed.
-# Weights are balanced against successful published uploads in history.json.
+# US-English gaming channel plan. Roblox subgames are re-ranked from live player counts.
 [LANES]
-roblox = 40 | @Roblox
-fortnite = 25 | @Fortnite
-minecraft = 20 | @Minecraft
+roblox = 45 | @Roblox
+minecraft = 30 | @Minecraft
+fortnite = 15 | @Fortnite
 facts = 10 | @DidYouKnowGaming
-random_viral = 5 | @android_gameplay, @ZepiroGameplay
 
 [ROBLOX]
-# The pipeline queries Roblox live search on every run and picks the most active candidate
-# that clears the player floor AND has matching footage. Cold candidates are skipped.
-games = Steal a Brainrot | Grow a Garden | Brookhaven RP | Steal An Egg
+games = Grow a Garden 2 | Grow a Garden | 99 Nights in the Forest | Steal a Brainrot | Adopt Me | Brookhaven RP | Fisch | Dress To Impress
 minimum_live_players = 25000
+require_exact_experience_match = true
+trend_catalog_max_age_days = 8
 
 [FORTNITE]
-# No season/chapter is hard-coded. Read current season + official Epic Battle Royale news every run.
 require_current_season = true
 require_official_news = true
 require_visible_current_event_match = true
@@ -26,17 +23,17 @@ english_only = true
 one_claim_per_video = true
 require_visual_match = true
 caption_max_drift_seconds = 0.30
+short_min_seconds = 22
+short_max_seconds = 32
+caption_words_per_event = 1
 
-# Optional RSS source IDs must be explicitly supplied as YouTube channel IDs (UC...).
-# Lane handles above are labels only; the pipeline does not copy/download those channels' videos.
 [RSS_CHANNEL_IDS]
 
 [PRONUNCIATION]
-notes = US English only. Roblox=ROE-blocks; Fortnite=FORT-night; Minecraft=MINE-craft; Steal a Brainrot=STEEL uh BRAIN-rot; Grow a Garden=GROH uh GAR-den; Brookhaven RP=BROOK-hay-vin R P; Steal An Egg=STEEL an EGG; Winterfest=WIN-ter-fest. Use exact game/character spellings; omit character names when pronunciation is uncertain.
+notes = US English only. Roblox=ROE-blocks; Fortnite=FORT-night; Minecraft=MINE-craft; Grow a Garden=GROH uh GAR-den; 99 Nights in the Forest=NINE-ty NIGHTS in the FOREST; Steal a Brainrot=STEEL uh BRAIN-rot; Brookhaven RP=BROOK-hay-vin R P; Fisch=FISH; Dress to Impress=DRESS to im-PRESS.
 
 [CLIP_FOLDERS]
 roblox = Roblox_Clips
-fortnite = Fortnite_Clips
 minecraft = Minecraft_Clips
-facts = Roblox_Clips, Fortnite_Clips, Minecraft_Clips
-random_viral = Roblox_Clips, Fortnite_Clips, Minecraft_Clips
+fortnite = Fortnite_Clips
+facts = Roblox_Clips, Minecraft_Clips, Fortnite_Clips
