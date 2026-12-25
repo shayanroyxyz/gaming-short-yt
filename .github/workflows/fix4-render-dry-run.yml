@@ -126,8 +126,8 @@ jobs:
           path: render_queue.json
           if-no-files-found: error
           retention-days: 7
-      - name: Send dry-run video preview to Telegram
-        if: success() && hashFiles('final.mp4') != ''
+      - name: Keep dry-run MP4 in GitHub artifact only (no Telegram video upload)
+        if: false
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
