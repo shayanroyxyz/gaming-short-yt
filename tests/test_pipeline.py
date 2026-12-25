@@ -343,6 +343,8 @@ class PipelineRegressionTests(unittest.TestCase):
             4.0: self._metrics(16.0, True),
         })
         self.assertIn("textfile=/tmp/hook_banner.txt", graph)
+        with open("/tmp/hook_banner.txt", encoding="utf-8") as hook_file:
+            self.assertEqual(hook_file.read(), "WATCH THIS STUNT")
         self.assertIn("fontsize=72", graph)
         self.assertIn("boxborderw=30", graph)
         self.assertIn("y=420", graph)
