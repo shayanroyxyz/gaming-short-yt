@@ -597,7 +597,8 @@ def _lane_matches_source(lane, source_name, game_hint=""):
     if lane == "facts":
         return any(term in label for term in ("roblox", "fortnite", "minecraft"))
     if lane == "random_viral":
-        return not any(term in label for term in ("roblox", "fortnite", "minecraft")) and label not in ("gaming", "gameplay", "video")
+        # Random means a random supported channel game, never an unconfigured GTA/other pool.
+        return any(term in label for term in ("roblox", "fortnite", "minecraft"))
     return False
 
 
@@ -1082,7 +1083,7 @@ def stream_unique_action_clips(hist, focus):
             if any(name == folder or name.startswith(folder.rstrip("/") + "/")
                    for folder in allowed_folders)]
     print(f"[lane/source] selected_lane={target_lane}; allowed_folders={allowed_folders}; "
-          f"candidate_files={len(pool)}", flush=True)
+          f"candidate_files={len(pool)}; configured_lanes={','.join(lane_folder_map)}", flush=True)
     hist["_active_lane"] = target_lane
     hist["_active_game"] = ""
     hist["_active_context"] = {}
@@ -1115,17 +1116,28 @@ def stream_unique_action_clips(hist, focus):
         hist["_active_context"] = {"news": fetch_live_hype_context("facts", "gaming facts")}
         pool = [(remote, name) for remote, name in pool if _lane_matches_source("facts", name)]
     elif target_lane == "random_viral":
-        hist["_active_context"] = {"news": fetch_live_hype_context("random_viral", "viral games")}
+        hist["_active_context"] = {"news": fetch_live_hype_context("random_viral", "Roblox Fortnite Minecraft")}
         pool = [(remote, name) for remote, name in pool
                 if _lane_matches_source("random_viral", name)
                 and not re.search(r"gta|grand theft auto", name, re.IGNORECASE)]
+        # Choose the game from the eligible lane-scoped filenames before any download.
+        eligible_games = sorted({_detect_game_from_source(name) for _remote, name in pool})
+        eligible_games = [game for game in eligible_games if game in ("Fortnite", "Minecraft", "Roblox")]
+        if eligible_games:
+            selected_game = random.choice(eligible_games)
+            hist["_active_game"] = selected_game
+            pool = [(remote, name) for remote, name in pool
+                    if _normalize_game_name(_detect_game_from_source(name)) == _normalize_game_name(selected_game)]
+            print(f"[lane/game] selected_lane=random_viral; selected_game={selected_game}; "
+                  f"eligible_games={eligible_games}", flush=True)
     if target_lane == "facts":
         pool = [(remote, name) for remote, name in pool
                 if (_detect_game_from_source(name) in ("Fortnite", "Minecraft")
                     or _detect_game_from_source(name).startswith("Roblox"))]
     if target_lane == "random_viral":
         pool = [(remote, name) for remote, name in pool
-                if not re.search(r"gta|grand theft auto", name, re.IGNORECASE)]
+                if _lane_matches_source("random_viral", name)
+                and not re.search(r"gta|grand theft auto", name, re.IGNORECASE)]
     if not pool:
         print(f"[lanes] No matching footage for {target_lane}; refusing to substitute an unrelated game.", flush=True)
 
