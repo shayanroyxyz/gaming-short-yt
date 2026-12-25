@@ -2516,7 +2516,7 @@ if __name__ == "__main__":
             print("[Agent Analytics] " + analytics_snapshot.get("reason", "metrics unavailable"), flush=True)
         agent_plan = _agent_system.select_pipeline_plan(agent_state)
         requested_lane = os.environ.get("BOT_LANE", "AUTO").strip().lower()
-        if requested_lane in ("roblox", "fortnite", "minecraft", "facts", "random_viral"):
+        if requested_lane in ("roblox", "fortnite", "minecraft", "facts"):
             agent_plan["lane"] = requested_lane
             print(f"[Telegram] Owner-selected lane override: {requested_lane}", flush=True)
         else:
@@ -2533,7 +2533,7 @@ if __name__ == "__main__":
         queue_items = []
         queue_lane_cycle = [
             ("roblox", "Roblox"), ("fortnite", "Fortnite"), ("minecraft", "Minecraft"),
-            ("facts", "Gaming Facts"), ("random_viral", "Random Gaming")
+            ("facts", "Gaming Facts")
         ]
         queue_formats = ("99_vs_1", "storytelling", "ranking", "challenge", "myth_fact")
         for queue_index in range(18):
