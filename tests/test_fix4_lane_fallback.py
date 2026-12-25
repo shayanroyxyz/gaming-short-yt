@@ -18,7 +18,7 @@ class Fix4LaneFallbackTests(unittest.TestCase):
         )
         self.assertEqual(package["actual_game"], "Fortnite")
         self.assertIn("Fortnite", package["title"])
-        self.assertIn("Loot Lake", package["script"])
+        self.assertIn("No-Build", package["script"])
         self.assertTrue(package["metadata_fallback"])
         main._loopify_script(package["script"])
         main._validate_game_consistency(package["title"], package["script"], "Fortnite")
