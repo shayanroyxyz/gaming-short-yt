@@ -31,8 +31,8 @@ jobs:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       AGENT_RANDOM_SEED: "6"
-      BOT_LANE: "roblox"
-      DRY_RUN_FORCE_FORMAT: "challenge"
+      BOT_LANE: "minecraft"
+      DRY_RUN_FORCE_FORMAT: "99_vs_1"
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
@@ -83,12 +83,8 @@ jobs:
           DRY_RUN: "true"
         run: |
           echo "Remote storage is optional; licensed sources download into runner-local .clip_cache."
-          if BOT_LANE=roblox python main.py; then
-            echo "ROBLOX_RENDER_OK"
-          else
-            echo "Roblox footage unavailable; using verified Minecraft source as the requested fallback."
-            BOT_LANE=minecraft python main.py
-          fi
+          grep -F "Minecraft_Beta_Gameplay.webm|Minecraft Beta gameplay - Xbox Mexico|CC BY 3.0" sources.txt
+          BOT_LANE=minecraft python main.py
           test -s final.mp4
           test -s agent_video_report.json
           ffprobe -v error -show_entries format=duration,size -of json final.mp4
@@ -104,11 +100,29 @@ jobs:
               raise SystemExit("Missing rendered-video evidence: " + ", ".join(missing))
           if report.get("dry_run") is not True or not report.get("caption_alignment_verified"):
               raise SystemExit("Render was not confirmed as caption-verified dry-run.")
+          if report.get("lane") != "minecraft" or report.get("format") != "99_vs_1":
+              raise SystemExit("Wrong lane or format rendered; expected Minecraft 99_vs_1.")
+          if "?" not in report.get("title", ""):
+              raise SystemExit("Title must be a question that names Minecraft.")
+          credit = report.get("source_credit", {})
+          if credit.get("creator") != "Xbox México" or credit.get("license") != "CC BY 3.0":
+              raise SystemExit("Exact Xbox México / CC BY 3.0 credit was not verified.")
+          if len(report.get("youtube_tags", [])) not in range(3, 6):
+              raise SystemExit("Expected 3–5 YouTube tags.")
           if os.path.getsize("final.mp4") < 100_000:
               raise SystemExit("Rendered MP4 is too small.")
           print(json.dumps({k: report[k] for k in required}, indent=2))
           print("VIDEO_RENDER_DRY_RUN_OK — no YouTube/Instagram credentials were supplied.")
           PY
+      - name: Extract three proof frames
+        if: success() && hashFiles('final.mp4') != ''
+        run: |
+          ffmpeg -hide_banner -loglevel error -y -ss 0.10 -i final.mp4 -frames:v 1 -q:v 2 evidence_first_frame.jpg
+          ffmpeg -hide_banner -loglevel error -y -ss 11.00 -i final.mp4 -frames:v 1 -q:v 2 evidence_middle_frame.jpg
+          ffmpeg -hide_banner -loglevel error -y -sseof -0.50 -i final.mp4 -frames:v 1 -q:v 2 evidence_last_frame.jpg
+          test -s evidence_first_frame.jpg
+          test -s evidence_middle_frame.jpg
+          test -s evidence_last_frame.jpg
       - name: Upload real MP4 and metadata artifact
         if: always() && hashFiles('final.mp4') != '' && hashFiles('agent_video_report.json') != ''
         uses: actions/upload-artifact@v4
@@ -118,6 +132,9 @@ jobs:
             final.mp4
             agent_video_report.json
             render_queue.json
+            evidence_first_frame.jpg
+            evidence_middle_frame.jpg
+            evidence_last_frame.jpg
           if-no-files-found: error
           retention-days: 7
       - name: Upload queue-only artifact when no video exists
