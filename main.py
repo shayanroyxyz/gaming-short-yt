@@ -269,39 +269,42 @@ def _metadata_template_package(fname, game, lane, content_format, context):
     if not count:
         count = next((x.get("playing") for x in trend_rows if isinstance(x, dict) and x.get("playing")), None)
     number = f"{int(count):,}" if str(count or "").isdigit() else "1"
+    has_live_count = bool(count and str(count).isdigit())
+    trend_line = (f"{number} live players were reported for {topic} in the checked trend snapshot."
+                  if has_live_count else f"1 named topic anchors this {game} fallback.")
     fmt = str(content_format or "storytelling").lower()
     if fmt == "ranking" and len(trend_rows) >= 3:
         ranked = sorted((x for x in trend_rows if isinstance(x, dict) and x.get("playing")),
                         key=lambda x: int(x.get("playing", 0)), reverse=True)[:3]
         if len(ranked) == 3:
             labels = [str(x.get("name") or x.get("configured_name") or game) for x in ranked]
-            script = (f"1 ranking detail matters in {game}: {labels[0]} leads this verified live-player snapshot, "
-                      f"followed by {labels[1]} and {labels[2]}. Those positions come from the available trend counts, "
-                      "not a claim about gameplay quality. The order can change as players move between experiences. "
-                      "Which one would you check first?")
+            script = (f"{number} live players were reported for {labels[0]} in the checked snapshot. "
+                      f"The next two listed experiences are {labels[1]} and {labels[2]}, ordered by their available "
+                      "player counts rather than gameplay quality. This is a trend ranking, not a claim that one game "
+                      "is better. Counts can change between checks. Which experience would you open first?")
             title = f"{game}: 1 Live Trend Ranking"
         else:
             fmt = "storytelling"
     elif fmt in ("myth_fact", "update_news"):
-        script = (f"1 verified topic is worth checking in {game}: {topic}. The available source identifies this "
-                  "game or experience, but it does not prove an unseen event or hidden mechanic. Keep the claim "
-                  "limited to that named topic, and compare it with the current in-game information before "
-                  "treating anything else as fact. What detail should be checked next?")
+        script = (f"{trend_line} One verified topic is worth checking in {game}: {topic}. The available source identifies "
+                  "the game or experience, but it does not prove an unseen event or hidden mechanic. Keep the claim "
+                  "limited to that named topic, and compare it with current in-game information before treating "
+                  "anything else as fact. What detail should be checked next?")
         title = f"{game}: 1 Topic To Check"
     elif fmt == "challenge":
-        script = (f"1 simple {game} challenge: choose {topic} as your only named loot location, then finish "
-                  "the run without changing the rule. This is a gameplay constraint, not a claim that the clip "
-                  "shows a win. Keep the footage and narration on that exact challenge, with no extra conditions. "
-                  "Would you take that challenge?")
+        script = (f"1 simple {game} challenge: choose {topic} as your only named in-game location, then finish "
+                  "the run without changing the rule. If this is Fortnite, use the No-Build rule; otherwise keep "
+                  "the challenge to that single location. This is a gameplay constraint, not a claim that the clip "
+                  "shows a win. Would you take that challenge?")
         title = f"{game}: 1 Location Loot Challenge"
     else:
-        script = (f"1 detail gives this {game} topic a clear story: {topic}. Start with the named experience, "
+        script = (f"{trend_line} One detail gives this {game} topic a clear story: {topic}. Start with the named experience, "
                   "then follow only what the selected footage actually confirms. The filename and trend source "
                   "identify the topic, but they do not prove an unseen action or outcome. Keep the moment honest "
                   "and let the real gameplay provide the payoff. What would you look for?")
         title = f"{game}: 1 Detail Behind {topic}"
         fmt = "storytelling"
-    script = re.sub(r"\\s+", " ", script).strip()
+    script = re.sub(r"\s+", " ", script).strip()
     return {
         "actual_game": game, "visual_match": True,
         "visual_evidence": f"metadata-only fallback; lane={lane}; game={game}; topic={topic}; template_rule_count=1; source={fname}",
@@ -2266,9 +2269,14 @@ if __name__ == "__main__":
         print(f"[Agent Plan] lane={agent_plan['lane']} format={agent_plan['format']} reason={agent_plan['format_reason']}", flush=True)
         queue_trends = hist.get("_agent_trends", {})
         queue_items = []
-        for lane_name, game_name in (("roblox", "Roblox"), ("fortnite", "Fortnite"), ("minecraft", "Minecraft"),
-                                     ("facts", "Gaming Facts"), ("random_viral", "Random Gaming")):
-            for fmt in ("storytelling", "ranking", "myth_fact", "challenge"):
+        for lane_name, game_name, formats in (
+            ("roblox", "Roblox", ("storytelling", "ranking", "challenge")),
+            ("fortnite", "Fortnite", ("storytelling", "ranking", "challenge")),
+            ("minecraft", "Minecraft", ("storytelling", "ranking", "challenge")),
+            ("facts", "Gaming Facts", ("storytelling", "ranking", "myth_fact")),
+            ("random_viral", "Random Gaming", ("storytelling", "ranking", "challenge")),
+        ):
+            for fmt in formats:
                 queue_items.append({"lane": lane_name, "game": game_name, "format": fmt,
                                     "topic_hint": "Use current verified trend at render time",
                                     "publish_enabled": False})
