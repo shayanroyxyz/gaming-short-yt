@@ -895,7 +895,7 @@ def _external_window_from_candidate(url, label, hist, declared_license=""):
         return None
 
     window_seconds = min(35.0, source_duration)
-    window_count = int((source_duration - window_seconds) // 65.0) + 1
+    window_count = int((source_duration - window_seconds) // 35.0) + 1
     candidate_starts = [float(index * 35.0) for index in range(window_count)]
     available_starts = [
         start for start in candidate_starts
@@ -913,8 +913,9 @@ def _external_window_from_candidate(url, label, hist, declared_license=""):
     cache_dir = os.path.join(os.path.dirname(__file__), ".clip_cache", game_slug)
     cache_path = os.path.join(cache_dir, source_hash + ".mp4")
     hist["_active_source_credit"] = {
-        "creator": "Xbox México", "license": "CC BY 3.0",
-        "license_url": "https://creativecommons.org/licenses/by/3.0/",
+        "creator": str(metadata.get("uploader") or metadata.get("channel") or "Source creator"),
+        "license": str(actual_license),
+        "license_url": "https://creativecommons.org/licenses/by/3.0/" if "cc-by" in str(actual_license).lower() or "creative commons attribution" in str(actual_license).lower() else "",
         "source_url": url, "title": title
     }
     if os.path.isfile(cache_path) and os.path.getsize(cache_path) >= 100_000:
@@ -1093,7 +1094,7 @@ def stream_unique_action_clips(hist, focus):
     ))
     if not configured_folders:
         raise RuntimeError("channels.txt has no [CLIP_FOLDERS] entries; refusing to scan an unrelated folder.")
-    if conf:
+    if conf and shutil.which("rclone"):
         config_dir = os.path.expanduser("~/.config/rclone")
         os.makedirs(config_dir, exist_ok=True)
         with open(os.path.join(config_dir, "rclone.conf"), "w", encoding="utf-8") as config_file:
