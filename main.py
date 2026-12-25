@@ -2575,6 +2575,7 @@ if __name__ == "__main__":
                 f"{game_for_template}: 99% do this wrong. The top shows the move played backward: "
                 "the wrong way. The bottom shows the same moment forward: the right way. "
                 "Compare the two versions, then decide which move works best. "
+                "Watch the direction and timing carefully; the replay makes the difference much easier to spot before you choose. "
                 "Are you in the 1%? Yes or No? Minecraft."
             )
             title = f"{game_for_template}: Which Side Wins This Move?"

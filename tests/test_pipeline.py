@@ -373,6 +373,8 @@ class PipelineRegressionTests(unittest.TestCase):
         script_end = source.index('            )', script_start)
         script_block = source[script_start:script_end]
         self.assertIn('"Are you in the 1%? Yes or No? Minecraft."', script_block)
+        self.assertGreaterEqual(len(script_block.split()), 55)
+        self.assertLessEqual(len(script_block.split()), 65)
         self.assertIn('f"{game_for_template}:', script_block)
 
 
