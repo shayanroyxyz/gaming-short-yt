@@ -83,7 +83,12 @@ jobs:
           DRY_RUN: "true"
         run: |
           echo "Remote storage is optional; licensed sources download into runner-local .clip_cache."
-          python main.py
+          if BOT_LANE=roblox python main.py; then
+            echo "ROBLOX_RENDER_OK"
+          else
+            echo "Roblox footage unavailable; using verified Minecraft source as the requested fallback."
+            BOT_LANE=minecraft python main.py
+          fi
           test -s final.mp4
           test -s agent_video_report.json
           ffprobe -v error -show_entries format=duration,size -of json final.mp4
