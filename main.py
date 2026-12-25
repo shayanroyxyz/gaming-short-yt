@@ -1735,6 +1735,12 @@ def _motion_intensity_context(metrics):
     return "steady gameplay with lighter movement"
 
 
+def _has_verbal_loop(script):
+    """Return true only when the final spoken word repeats the opening word."""
+    words = re.findall(r"[A-Za-z0-9']+", str(script or ""))
+    return len(words) >= 2 and words[0].casefold() == words[-1].casefold()
+
+
 def _loopify_script(script, allow_single_number=False):
     """Normalize narration without appending a generic AI loop phrase."""
     value = re.sub(r"\s+", " ", str(script or "")).strip()
@@ -2592,8 +2598,8 @@ if __name__ == "__main__":
         _validate_public_copy(title, script)
         if hist.get("_agent_format_override") == "99_vs_1":
             required_close = "Are you in the 1%? Yes or No?"
-            if not script.strip().endswith(required_close):
-                raise RuntimeError("99_vs_1 format rejected: required evidence-led closing question is missing.")
+            if required_close not in script or not _has_verbal_loop(script):
+                raise RuntimeError("99_vs_1 format rejected: closing question and first/last-word loop are both required.")
             top_hook = "99% DO THIS WRONG?"
         top_hook = re.sub(r"\s+", " ", str(top_hook or "")).strip()[:80]
         if hist.get("recent_creative_entries"):

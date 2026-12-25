@@ -354,6 +354,15 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertIn("h=4", graph)
         self.assertIn("1080*t/24.000", graph)
 
+    def test_verbal_loop_requires_same_first_and_last_spoken_word(self):
+        self.assertTrue(main._has_verbal_loop(
+            "Minecraft: 99% do this wrong. Are you in the 1%? Yes or No? Minecraft."
+        ))
+        self.assertFalse(main._has_verbal_loop(
+            "Minecraft: 99% do this wrong. Are you in the 1%? Yes or No?"
+        ))
+        self.assertFalse(main._has_verbal_loop("No repeated word here."))
+
     def test_minecraft_99_vs_1_keeps_question_hook_and_verbal_loop(self):
         source_path = os.path.join(os.path.dirname(main.__file__), "main.py")
         with open(source_path, encoding="utf-8") as source_file:
