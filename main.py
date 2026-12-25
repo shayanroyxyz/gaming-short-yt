@@ -1073,7 +1073,13 @@ def stream_unique_action_clips(hist, focus):
                         if not item.get("IsDir") and name.lower().endswith((".mp4", ".mkv", ".webm")):
                             pool.append((remote, f"{folder}/{name}"))
                 except Exception as exc:
-                    print(f"[pool] {remote}:{folder} unavailable: {type(exc).__name__}: {exc}", flush=True)
+                    detail = getattr(exc, "stderr", "") or str(exc)
+                    detail = re.sub(
+                        r"(?i)(password|token|secret|client_secret)\\s*[:=]\\s*[^,\\s]+",
+                        r"\\1=[REDACTED]", str(detail)
+                    )
+                    print(f"[pool] {remote}:{folder} unavailable: {type(exc).__name__}; "
+                          f"reason={detail[:180]}", flush=True)
     else:
         remote_errors.append("RCLONE_CONF missing; cloud pool unavailable")
         print("[pool] RCLONE_CONF missing; skipping cloud listing and trying licensed repository sources.", flush=True)
@@ -1139,6 +1145,8 @@ def stream_unique_action_clips(hist, focus):
                 if _lane_matches_source("random_viral", name)
                 and not re.search(r"gta|grand theft auto", name, re.IGNORECASE)]
     if not pool:
+        print(f"[lane/game] selected_lane={target_lane}; selected_game={hist.get('_active_game') or 'NONE'}; "
+              "clip_source=NONE; status=no_matching_clip", flush=True)
         print(f"[lanes] No matching footage for {target_lane}; refusing to substitute an unrelated game.", flush=True)
 
     uploaded_entries = [
