@@ -130,7 +130,7 @@ jobs:
           echo "Failed to persist history/config after 3 attempts." >> "$GITHUB_STEP_SUMMARY"
           exit 1
       - name: Attach approved-preview artifact (dry-run only)
-        if: success() && env.DRY_RUN == 'true' && hashFiles('final.mp4') != '' && hashFiles('agent_video_report.json') != ''
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.dry_run == true && hashFiles('final.mp4') != '' && hashFiles('agent_video_report.json') != ''
         uses: actions/upload-artifact@v4
         with:
           name: approved-short-video
@@ -139,7 +139,7 @@ jobs:
             agent_video_report.json
           retention-days: 7
       - name: Send rendered preview with Approve / Reject buttons
-        if: success() && env.DRY_RUN == 'true' && hashFiles('final.mp4') != ''
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.dry_run == true && hashFiles('final.mp4') != ''
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -170,7 +170,7 @@ jobs:
           print("Preview delivered with owner approval controls.")
           PY
       - name: Notify Telegram when dry-run or production task succeeds
-        if: success() && env.DRY_RUN != 'true'
+        if: success() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run != true))
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
