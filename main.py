@@ -802,8 +802,104 @@ def _yt_dlp_metadata(url):
         return None
 
 
+def _download_commons_gameplay(url, label, hist, declared_license=""):
+    """Download a Wikimedia Commons file only after API-confirmed license and creator metadata."""
+    parsed = urllib.parse.urlparse(url)
+    if parsed.netloc.lower() not in ("commons.wikimedia.org", "www.commons.wikimedia.org"):
+        return None
+    filename_match = re.search(r"/(?:Special:Redirect/file|wiki/File):?/?([^/?#]+)", parsed.path, re.IGNORECASE)
+    if not filename_match:
+        print(f"[Commons] Unsupported file URL: {url}", flush=True)
+        return None
+    filename = urllib.parse.unquote(filename_match.group(1)).replace("_", " ")
+    if not filename.lower().endswith((".webm", ".mp4", ".ogv", ".mkv")):
+        return None
+    api_response = requests.get(
+        "https://commons.wikimedia.org/w/api.php",
+        params={"action": "query", "format": "json", "prop": "imageinfo",
+                "iiprop": "url|extmetadata|size", "titles": "File:" + filename},
+        headers={"User-Agent": "JUST-A-STRANGER-VideoBot/1.0 (licensed gameplay reuse)"},
+        timeout=30,
+    )
+    api_response.raise_for_status()
+    pages = api_response.json().get("query", {}).get("pages", {})
+    page = next(iter(pages.values()), {})
+    info = (page.get("imageinfo") or [{}])[0]
+    if not info.get("url"):
+        print(f"[Commons] File metadata unavailable for {filename}.", flush=True)
+        return None
+    ext = info.get("extmetadata", {}) or {}
+    license_name = str((ext.get("LicenseShortName") or {}).get("value") or "").strip()
+    license_url = str((ext.get("LicenseUrl") or {}).get("value") or "").strip()
+    if not _source_license_allowed(license_name) or not _source_license_allowed(declared_license):
+        print(f"[Commons] REJECTED {label}: API license={license_name!r}; declared={declared_license!r}.", flush=True)
+        return None
+    if "by/3.0" not in license_url.lower() and "by/4.0" not in license_url.lower():
+        print(f"[Commons] REJECTED {label}: unsupported/unclear license URL {license_url!r}.", flush=True)
+        return None
+    creator_raw = str((ext.get("Artist") or {}).get("value") or label)
+    creator = re.sub(r"<[^>]+>", " ", creator_raw)
+    creator = re.sub(r"\\s+", " ", creator).strip() or label
+    source_key = "external:" + url
+    source_hash = source_window_hash(source_key, 0.0, 13.95)
+    cache_dir = os.path.join(os.path.dirname(__file__), ".clip_cache", "minecraft")
+    cache_path = os.path.join(cache_dir, source_hash + ".mp4")
+    hist["_active_source_credit"] = {
+        "creator": creator, "license": license_name, "license_url": license_url,
+        "source_url": url, "title": label,
+    }
+    if os.path.isfile(cache_path) and os.path.getsize(cache_path) >= 100_000:
+        print(f"[source-cache] Reusing Commons-licensed Minecraft clip: {cache_path}", flush=True)
+        return label, cache_path, source_hash, 0.0, 13.95, source_key
+    raw_path = "/tmp/commons_minecraft_source" + os.path.splitext(filename)[1].lower()
+    response = requests.get(
+        info["url"], headers={"User-Agent": "JUST-A-STRANGER-VideoBot/1.0"},
+        stream=True, timeout=(30, 120),
+    )
+    response.raise_for_status()
+    written = 0
+    with open(raw_path, "wb") as raw_file:
+        for chunk in response.iter_content(chunk_size=1024 * 1024):
+            if chunk:
+                raw_file.write(chunk)
+                written += len(chunk)
+    if written < 100_000:
+        raise RuntimeError(f"Commons download too small: {written} bytes.")
+    actual_duration = float(subprocess.check_output(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", raw_path],
+        text=True, timeout=60,
+    ).strip())
+    if actual_duration < 8.0:
+        raise RuntimeError(f"Commons gameplay source is shorter than 8 seconds: {actual_duration:.2f}s.")
+    window_seconds = min(35.0, actual_duration)
+    source_hash = source_window_hash(source_key, 0.0, window_seconds)
+    cache_path = os.path.join(cache_dir, source_hash + ".mp4")
+    output_path = "/tmp/commons_minecraft_window.mp4"
+    subprocess.run(
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", raw_path,
+         "-t", f"{window_seconds:.3f}", "-map", "0:v:0", "-map", "0:a?",
+         "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+         "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", output_path],
+        check=True, capture_output=True, text=True, timeout=180,
+    )
+    if not os.path.isfile(output_path) or os.path.getsize(output_path) < 100_000:
+        raise RuntimeError("FFmpeg did not produce the Commons gameplay window.")
+    os.makedirs(cache_dir, exist_ok=True)
+    shutil.copy2(output_path, cache_path)
+    print(
+        f"[Commons] Downloaded and cached {label}: {actual_duration:.2f}s source, "
+        f"{window_seconds:.2f}s local clip; creator={creator}; license={license_name}.",
+        flush=True,
+    )
+    return label, cache_path, source_hash, 0.0, window_seconds, source_key
+
+
 def _external_window_from_candidate(url, label, hist, declared_license=""):
     """Download one non-overlapping licensed window, never an entire long video."""
+    if urllib.parse.urlparse(url).netloc.lower() in ("commons.wikimedia.org", "www.commons.wikimedia.org"):
+        return _download_commons_gameplay(url, label, hist, declared_license)
     metadata = _yt_dlp_metadata(url)
     if not metadata:
         return None
@@ -1020,6 +1116,9 @@ def _discover_external_source_window(hist, lane="", game_hint=""):
             candidates.append((url, declared_license, label))
             if license_url:
                 print(f"[source] Declared license reference for {label}: {license_url}", flush=True)
+        elif urllib.parse.urlparse(url).netloc.lower() in ("commons.wikimedia.org", "www.commons.wikimedia.org"):
+            # Commons candidates are checked against imageinfo extmetadata before download.
+            candidates.append((url, declared_license, label))
         else:
             print(f"[source] Existing source skipped unless CC/PD rights can be verified: {url[:140]}", flush=True)
 
