@@ -1,6 +1,6 @@
 import unittest
 from agent_system import (
-    LANES, FORMATS, lane_agent, script_agent, caption_agent,
+    LANES, FORMATS, FORMAT_PROMPTS, lane_agent, script_agent, caption_agent,
     quality_gate, tag_agent, scheduler_agent, analytics_agent,
 )
 
@@ -17,6 +17,13 @@ class AgentSystemTests(unittest.TestCase):
         self.assertIn("never invent a percentage", prompt)
         self.assertIn("survey", prompt)
         self.assertIn("are you in the 1%? yes or no", prompt)
+        from agent_system import choose_weighted_format
+        self.assertNotEqual(choose_weighted_format({})[0], "99_vs_1")
+        evidence = {"verified_99_vs_1_claim": {
+            "source_url": "https://example.com/verified-survey",
+            "claim": "A cited survey documents the player knowledge split."
+        }}
+        self.assertEqual(choose_weighted_format(evidence)[0], "99_vs_1")
 
     def test_us_english_script_gate(self):
         self.assertTrue(script_agent("3 players broke the record. Would you try it?")[0])
