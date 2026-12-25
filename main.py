@@ -1075,8 +1075,8 @@ def stream_unique_action_clips(hist, focus):
                 except Exception as exc:
                     detail = getattr(exc, "stderr", "") or str(exc)
                     detail = re.sub(
-                        r"(?i)(password|token|secret|client_secret)\\s*[:=]\\s*[^,\\s]+",
-                        r"\\1=[REDACTED]", str(detail)
+                        r"(?i)(password|token|secret|client_secret)\s*[:=]\s*[^,\s]+",
+                        r"\1=[REDACTED]", str(detail)
                     )
                     print(f"[pool] {remote}:{folder} unavailable: {type(exc).__name__}; "
                           f"reason={detail[:180]}", flush=True)
