@@ -297,11 +297,19 @@ def _metadata_template_package(fname, game, lane, content_format, context):
                   "anything else as fact. What detail should be checked next?")
         title = f"{game}: 1 Topic To Check"
     elif fmt == "challenge":
-        script = (f"1 simple {game} challenge: choose {topic} as your only named in-game location, then finish "
-                  "the run without changing the rule. If this is Fortnite, use the No-Build rule; otherwise keep "
-                  "the challenge to that single location. This is a gameplay constraint, not a claim that the clip "
-                  "shows a win. Would you take that challenge?")
-        title = f"{game}: 1 Location Loot Challenge"
+        if "fortnite" in game.lower():
+            challenge_rule = "Use the No-Build rule and finish without building."
+            title = f"{game}: 1 No-Build Challenge"
+        elif "beamng" in game.lower() or "racing" in game.lower():
+            challenge_rule = "Use one vehicle for the entire run."
+            title = f"{game}: 1 Vehicle Challenge"
+        else:
+            challenge_rule = f"Use {topic} as your only named in-game location."
+            title = f"{game}: 1 Location Challenge"
+        script = (f"1 simple {game} challenge: {challenge_rule} Keep that one rule for the entire run, "
+                  "and do not add extra conditions halfway through. This is a gameplay constraint, not a claim "
+                  "that the selected clip shows a completed win. The exact game and rule stay in the title and "
+                  "narration, so viewers know what is being tested. Would you take that challenge?")
     else:
         script = (f"{trend_line} One detail gives this {game} topic a clear story: {topic}. Start with the named experience, "
                   "then follow only what the selected footage actually confirms. The filename and trend source "
