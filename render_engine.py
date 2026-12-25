@@ -595,9 +595,9 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         wrong_label_path = "/tmp/99_vs_1_wrong_label.txt"
         right_label_path = "/tmp/99_vs_1_right_label.txt"
         with open(wrong_label_path, "w", encoding="utf-8") as label_file:
-            label_file.write("99%: WRONG WAY")
+            label_file.write(r"99\%: WRONG WAY")
         with open(right_label_path, "w", encoding="utf-8") as label_file:
-            label_file.write("1%: RIGHT WAY")
+            label_file.write(r"1\%: RIGHT WAY")
         video_prefix = (
             "[game]unsharp=5:5:0.8:5:5:0.0,split=2[wrong_src][right_src];"
             "[wrong_src]reverse,scale=1080:960:force_original_aspect_ratio=increase,"

@@ -102,7 +102,7 @@ class PipelineRegressionTests(unittest.TestCase):
         if os.path.exists(local_clip):
             os.remove(local_clip)
 
-    def _run_renderer_fixture(self, metric_by_start, audio_duration=24.0, whisper_fail=False):
+    def _run_renderer_fixture(self, metric_by_start, audio_duration=24.0, whisper_fail=False, format_mode=""):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         source = os.path.join(tmp.name, "source.mp4")
@@ -172,7 +172,7 @@ class PipelineRegressionTests(unittest.TestCase):
              patch.object(render_engine.subprocess, "run", side_effect=fake_run):
             result = render_engine.render_full_bleed_short(
                 source, "A current length test narration.", output,
-                top_hook="WATCH THIS STUNT"
+                top_hook="WATCH THIS STUNT", format_mode=format_mode
             )
 
         self.assertEqual(result, output)
@@ -353,6 +353,18 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertIn("y=1916", graph)
         self.assertIn("h=4", graph)
         self.assertIn("1080*t/24.000", graph)
+
+    def test_99_vs_1_labels_escape_percent_for_ffmpeg_drawtext(self):
+        graph = self._run_renderer_fixture({
+            0.0: self._metrics(18.0, True),
+            4.0: self._metrics(16.0, True),
+        }, format_mode="99_vs_1")
+        self.assertIn("textfile=/tmp/99_vs_1_wrong_label.txt", graph)
+        self.assertIn("textfile=/tmp/99_vs_1_right_label.txt", graph)
+        with open("/tmp/99_vs_1_wrong_label.txt", encoding="utf-8") as label_file:
+            self.assertEqual(label_file.read(), r"99\\%: WRONG WAY")
+        with open("/tmp/99_vs_1_right_label.txt", encoding="utf-8") as label_file:
+            self.assertEqual(label_file.read(), r"1\\%: RIGHT WAY")
 
     def test_verbal_loop_requires_same_first_and_last_spoken_word(self):
         self.assertTrue(main._has_verbal_loop(
