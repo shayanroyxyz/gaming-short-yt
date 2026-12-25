@@ -1951,7 +1951,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
                               if isinstance(row, dict) and str(row.get("reason", "")).strip()][-8:]
     except (OSError, ValueError, TypeError):
         pass
-    rejection_context = "\\n".join(f"- {reason}" for reason in rejection_feedback) or "(none)"
+    rejection_context = "\n".join(f"- {reason}" for reason in rejection_feedback) or "(none)"
     prompt = (
         f"OWNER REJECTION FEEDBACK — avoid repeating these rejected patterns: {rejection_context}. "
         "You are a US English gaming creator reacting naturally over your own footage. Inspect every supplied keyframe and verify the actual game, exact subgame/mode, characters, and action before writing. "
