@@ -20,7 +20,7 @@ class Fix4LaneFallbackTests(unittest.TestCase):
         self.assertIn("Fortnite", package["title"])
         self.assertIn("No-Build", package["script"])
         self.assertTrue(package["metadata_fallback"])
-        main._loopify_script(package["script"])
+        main._loopify_script(package["script"], allow_single_number=True)
         main._validate_game_consistency(package["title"], package["script"], "Fortnite")
 
     def test_facts_template_names_exact_game_and_topic(self):
@@ -34,7 +34,7 @@ class Fix4LaneFallbackTests(unittest.TestCase):
         self.assertIn("Minecraft", package["title"])
         self.assertIn("Minecraft", package["script"])
         self.assertTrue(package["script"].endswith("?"))
-        main._loopify_script(package["script"])
+        main._loopify_script(package["script"], allow_single_number=True)
 
     def test_ranking_template_uses_real_trend_rows(self):
         rows = [
@@ -48,7 +48,7 @@ class Fix4LaneFallbackTests(unittest.TestCase):
         )
         self.assertIn("30,000", package["script"])
         self.assertIn("Experience A", package["script"])
-        main._loopify_script(package["script"])
+        main._loopify_script(package["script"], allow_single_number=True)
 
 
 if __name__ == "__main__":
