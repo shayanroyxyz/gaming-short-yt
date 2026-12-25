@@ -864,7 +864,7 @@ def _download_commons_gameplay(url, label, hist, declared_license=""):
         return None
     creator_raw = str((ext.get("Artist") or {}).get("value") or label)
     creator = re.sub(r"<[^>]+>", " ", creator_raw)
-    creator = re.sub(r"\\s+", " ", creator).strip() or label
+    creator = re.sub(r"\s+", " ", creator).strip() or label
     source_key = "external:" + url
     source_hash = source_window_hash(source_key, 0.0, 13.95)
     cache_dir = os.path.join(os.path.dirname(__file__), ".clip_cache", "minecraft")
