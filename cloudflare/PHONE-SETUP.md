@@ -1,8 +1,8 @@
 # JUST A STRANGER Telegram Worker — phone setup
 
-## Before deploying
+## Existing deployed Worker
 
-The Worker code and workflow changes are in PR #16. Cloudflare Workers are event-driven serverless endpoints, not an always-running VM: Telegram calls the webhook immediately for each button press, and Cloudflare starts the Worker for that request. No long-polling process is needed.
+The Worker is already deployed in the Primary Cloudflare account as `just-a-stranger-telegram`, with KV namespace `just-a-stranger-bot-state` bound as `BOT_STATE`. Do not create or redeploy another Worker for this setup. Cloudflare Workers are event-driven: Telegram calls the webhook for each update; no always-running long-polling process is needed.
 
 **Important safety gate:** the current default-branch `auto_upload.yml` is the legacy workflow and can publish without the new approval gate. Therefore `ENABLE_GITHUB_DISPATCH` must remain `false` or unset while PRs #13 → #14 → #15 → #16 remain unmerged. The Worker can be deployed and its webhook acknowledgement tested now; GitHub render/repair/delete dispatch and approval upload stay paused until the PR stack is merged in that exact order. Do not enable the switch early.
 
@@ -38,7 +38,7 @@ Add these as **Secrets** (never paste them into GitHub source files or Telegram 
 
 - `TELEGRAM_BOT_TOKEN` — your existing BotFather token.
 - `TELEGRAM_WEBHOOK_SECRET` — create a long random string (at least 32 characters).
-- `GITHUB_ACTIONS_TOKEN` — a GitHub fine-grained token restricted to `shayanroyxyz/gaming-short-yt`, with **Actions: Read and write** and **Contents: Read and write**.
+- `GITHUB_ACTIONS_TOKEN` — do not create/add this until the PR stack is merged and you explicitly enable dispatch. It is not required for webhook/menu/lane controls while dispatch is OFF.
 
 Add these as ordinary **Variables**:
 
@@ -52,7 +52,7 @@ Optional secret for live Today Report views:
 
 - `YOUTUBE_API_KEY` — YouTube Data API v3 key. Without it, the Worker still reports recorded uploads and lanes, but live views show unavailable.
 
-Save changes and deploy.
+Save the two Telegram secrets. Do not redeploy the already-live Worker just to add secrets; use the dashboard's save/apply action for the existing Worker.
 
 ## 4. Point Telegram at the Worker webhook
 
@@ -86,7 +86,7 @@ Before merging anything, you can test the webhook itself:
 2. Tap **Queue Status**.
 3. The Worker should immediately show **“Mil gaya, kaam shuru.”**, then send the queue result separately.
 4. This proves Telegram → Cloudflare webhook response only. Make Short Now will acknowledge but then report that GitHub dispatch is paused by the safety gate.
-5. After the ordered PR merges, set `ENABLE_GITHUB_DISPATCH=true` in Worker Variables and deploy again. Then Make Short Now / Dry Run can dispatch the approval-gated workflow.
+5. After the ordered PR merges, add `GITHUB_ACTIONS_TOKEN`, then set `ENABLE_GITHUB_DISPATCH=true` only after verifying the default branch has the approval-gated workflow. Do not turn it on earlier.
 6. If the acknowledgement does not arrive, check **Worker → Logs → Tail** and confirm Telegram's `setWebhook` response was successful.
 
 A fast acknowledgement proves the webhook is responding; it does not prove that a later GitHub render succeeded. Render success/failure is sent as a separate Telegram message.
