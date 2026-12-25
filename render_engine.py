@@ -143,7 +143,7 @@ def build_clean_ass_captions(script_text, audio_dur, out_ass="/tmp/captions.ass"
     if not words:
         raise RuntimeError("No valid timestamped words available for captions")
     # One measured word per event for large karaoke-style captions.
-    chunks = [[word] for word in words]]
+    chunks = [[word] for word in words]
 
     header = """[Script Info]
 ScriptType: v4.00+
