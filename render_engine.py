@@ -554,7 +554,9 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
 
     hook_path = "/tmp/hook_banner.txt"
     with open(hook_path, "w", encoding="utf-8") as hook_file:
-        hook_file.write(re.sub(r"\s+", " ", str(top_hook or "")).strip()[:100])
+        hook_text = re.sub(r"\s+", " ", str(top_hook or "")).strip()[:100]
+        # FFmpeg drawtext treats percent signs as expansion markers even in textfile input.
+        hook_file.write(hook_text.replace("%", r"\%"))
     episode_path = "/tmp/episode_pill.txt"
     with open(episode_path, "w", encoding="utf-8") as episode_file:
         episode_file.write(re.sub(r"\s+", " ", str(episode_pill or "")).strip()[:40])
