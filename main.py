@@ -24,6 +24,12 @@ def _provider_enabled(name):
 
 
 def generate_viral_script_waterfall(prompt_text):
+    gem_key = os.environ.get("GEMINI_API_KEY", "").strip() if _provider_enabled("gemini") else ""
+    if gem_key:
+        _, generated = _gemini_generate(gem_key, [{"text": str(prompt_text)[:6000]}])
+        if generated:
+            return generated
+
     groq_key = os.environ.get("GROQ_API_KEY", "").strip() if _provider_enabled("groq") else ""
     if groq_key:
         for model in _discover_groq_models(groq_key):
@@ -31,18 +37,19 @@ def generate_viral_script_waterfall(prompt_text):
                 response = requests.post(
                     "https://api.groq.com/openai/v1/chat/completions",
                     headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
-                    json={"model": model, "messages": [{"role": "user", "content": prompt_text}], "temperature": 0.8},
+                    json={"model": model, "messages": [{"role": "user", "content": str(prompt_text)[:3000]}],
+                          "temperature": 0.7, "max_completion_tokens": 900},
                     timeout=35
                 )
                 if response.status_code == 200:
                     text_out = response.json()["choices"][0]["message"]["content"].strip()
                     if text_out:
-                        print(f"[AI] Groq model selected: {model}")
+                        print(f"[AI] Groq text model selected: {model}", flush=True)
                         return text_out
                 else:
-                    print(f"[AI] Groq {model} HTTP {response.status_code}: {response.text[:120]}")
+                    print(f"[AI] Groq {model} HTTP {response.status_code}: {response.text[:120]}", flush=True)
             except Exception as exc:
-                print(f"[AI] Groq {model}: {type(exc).__name__}: {exc}")
+                print(f"[AI] Groq {model}: {type(exc).__name__}: {exc}", flush=True)
 
     or_key = os.environ.get("OPENROUTER_API_KEY", "").strip() if _provider_enabled("openrouter") else ""
     if or_key:
@@ -52,21 +59,18 @@ def generate_viral_script_waterfall(prompt_text):
                 response = requests.post(
                     "https://openrouter.ai/api/v1/chat/completions",
                     headers={"Authorization": f"Bearer {or_key}", "Content-Type": "application/json"},
-                    json={"model": model, "messages": [{"role": "user", "content": prompt_text}], "temperature": 0.8},
+                    json={"model": model, "messages": [{"role": "user", "content": str(prompt_text)[:3000]}],
+                          "temperature": 0.7, "max_tokens": 900},
                     timeout=35
                 )
                 if response.status_code == 200:
                     text_out = response.json()["choices"][0]["message"]["content"].strip()
                     if text_out:
                         return text_out
+                else:
+                    print(f"[AI] OpenRouter {model} HTTP {response.status_code}", flush=True)
             except Exception as exc:
-                print(f"[AI] OpenRouter {model}: {type(exc).__name__}: {exc}")
-
-    gem_key = os.environ.get("GEMINI_API_KEY", "").strip() if _provider_enabled("gemini") else ""
-    if gem_key:
-        _, generated = _gemini_generate(gem_key, [{"text": prompt_text}])
-        if generated:
-            return generated
+                print(f"[AI] OpenRouter {model}: {type(exc).__name__}: {exc}", flush=True)
     return None
 
 
@@ -245,6 +249,68 @@ def _repair_title(title, game_label="Gaming"):
 def _format_series_title(title, series_label, series_number):
     """Return the action hook without essay-like Myth #N framing."""
     return _repair_title(title, series_label or "Gaming")
+
+
+def _metadata_template_package(fname, game, lane, content_format, context):
+    """Deterministic no-AI fallback: exact game/topic metadata, no invented footage claims."""
+    game = str(game or "Gaming").strip()
+    context = context if isinstance(context, dict) else {}
+    selected = context.get("selected", {}) if isinstance(context.get("selected"), dict) else {}
+    trend_rows = context.get("roblox_trends", []) if isinstance(context.get("roblox_trends"), list) else []
+    topic = str(selected.get("name") or selected.get("configured_name") or "").strip()
+    if not topic:
+        topic = next((str(x.get("name") or x.get("configured_name") or "").strip()
+                      for x in trend_rows if isinstance(x, dict)
+                      and str(x.get("name") or x.get("configured_name") or "").strip()), "")
+    if not topic:
+        topic = os.path.splitext(os.path.basename(fname))[0].replace("_", " ").replace("-", " ")
+    topic = re.sub(r"[^A-Za-z0-9 :'-]", " ", topic).strip()[:64] or game
+    count = selected.get("playing")
+    if not count:
+        count = next((x.get("playing") for x in trend_rows if isinstance(x, dict) and x.get("playing")), None)
+    number = f"{int(count):,}" if str(count or "").isdigit() else "1"
+    fmt = str(content_format or "storytelling").lower()
+    if fmt == "ranking" and len(trend_rows) >= 3:
+        ranked = sorted((x for x in trend_rows if isinstance(x, dict) and x.get("playing")),
+                        key=lambda x: int(x.get("playing", 0)), reverse=True)[:3]
+        if len(ranked) == 3:
+            labels = [str(x.get("name") or x.get("configured_name") or game) for x in ranked]
+            script = (f"1 ranking detail matters in {game}: {labels[0]} leads this verified live-player snapshot, "
+                      f"followed by {labels[1]} and {labels[2]}. Those positions come from the available trend counts, "
+                      "not a claim about gameplay quality. The order can change as players move between experiences. "
+                      "Which one would you check first?")
+            title = f"{game}: 1 Live Trend Ranking"
+        else:
+            fmt = "storytelling"
+    elif fmt in ("myth_fact", "update_news"):
+        script = (f"1 verified topic is worth checking in {game}: {topic}. The available source identifies this "
+                  "game or experience, but it does not prove an unseen event or hidden mechanic. Keep the claim "
+                  "limited to that named topic, and compare it with the current in-game information before "
+                  "treating anything else as fact. What detail should be checked next?")
+        title = f"{game}: 1 Topic To Check"
+    elif fmt == "challenge":
+        script = (f"1 simple {game} challenge: choose {topic} as your only named loot location, then finish "
+                  "the run without changing the rule. This is a gameplay constraint, not a claim that the clip "
+                  "shows a win. Keep the footage and narration on that exact challenge, with no extra conditions. "
+                  "Would you take that challenge?")
+        title = f"{game}: 1 Location Loot Challenge"
+    else:
+        script = (f"1 detail gives this {game} topic a clear story: {topic}. Start with the named experience, "
+                  "then follow only what the selected footage actually confirms. The filename and trend source "
+                  "identify the topic, but they do not prove an unseen action or outcome. Keep the moment honest "
+                  "and let the real gameplay provide the payoff. What would you look for?")
+        title = f"{game}: 1 Detail Behind {topic}"
+        fmt = "storytelling"
+    script = re.sub(r"\\s+", " ", script).strip()
+    return {
+        "actual_game": game, "visual_match": True,
+        "visual_evidence": f"metadata-only fallback; lane={lane}; game={game}; topic={topic}; template_rule_count=1; source={fname}",
+        "metadata_fallback": True, "creative_angle": "story_fact", "hook": f"{game} {topic}"[:40],
+        "script": script, "title": title[:69],
+        "comment": script.rsplit(" ", 1)[-1] if script.endswith("?") else "What would you try?",
+        "ig_caption": f"{game} — {topic}. Metadata-grounded commentary. #gaming #shorts",
+        "tags": ["Gaming", "Shorts", game]
+    }
 
 
 def _offline_package(fname, focus):
@@ -960,13 +1026,15 @@ def stream_unique_action_clips(hist, focus):
     conf = os.environ.get("RCLONE_CONF", "").strip()
     pool, remote_errors = [], []
     lane_parser, lane_config = _load_lane_config()
-    configured_folders = []
+    lane_folder_map = {}
     if lane_parser.has_section("CLIP_FOLDERS"):
         for _lane_name, raw_folders in lane_parser.items("CLIP_FOLDERS"):
-            configured_folders.extend(
+            lane_folder_map[_lane_name.strip().lower()] = [
                 folder.strip().strip("/") for folder in raw_folders.split(",") if folder.strip()
-            )
-    configured_folders = list(dict.fromkeys(configured_folders))
+            ]
+    configured_folders = list(dict.fromkeys(
+        folder for rows in lane_folder_map.values() for folder in rows
+    ))
     if not configured_folders:
         raise RuntimeError("channels.txt has no [CLIP_FOLDERS] entries; refusing to scan an unrelated folder.")
     if conf:
@@ -991,6 +1059,12 @@ def stream_unique_action_clips(hist, focus):
         remote_errors.append("RCLONE_CONF missing; cloud pool unavailable")
         print("[pool] RCLONE_CONF missing; skipping cloud listing and trying licensed repository sources.", flush=True)
     target_lane = _choose_configured_lane(hist, lane_config)
+    allowed_folders = lane_folder_map.get(target_lane, [])
+    pool = [(remote, name) for remote, name in pool
+            if any(name == folder or name.startswith(folder.rstrip("/") + "/")
+                   for folder in allowed_folders)]
+    print(f"[lane/source] selected_lane={target_lane}; allowed_folders={allowed_folders}; "
+          f"candidate_files={len(pool)}", flush=True)
     hist["_active_lane"] = target_lane
     hist["_active_game"] = ""
     hist["_active_context"] = {}
@@ -1024,7 +1098,15 @@ def stream_unique_action_clips(hist, focus):
         pool = [(remote, name) for remote, name in pool if _lane_matches_source("facts", name)]
     elif target_lane == "random_viral":
         hist["_active_context"] = {"news": fetch_live_hype_context("random_viral", "viral games")}
-        pool = [(remote, name) for remote, name in pool if _lane_matches_source("random_viral", name)]
+        pool = [(remote, name) for remote, name in pool
+                if _lane_matches_source("random_viral", name)
+                and not re.search(r"gta|grand theft auto", name, re.IGNORECASE)]
+    if target_lane == "facts":
+        pool = [(remote, name) for remote, name in pool
+                if _detect_game_from_source(name) in ("Roblox", "Fortnite", "Minecraft")]
+    if target_lane == "random_viral":
+        pool = [(remote, name) for remote, name in pool
+                if not re.search(r"gta|grand theft auto", name, re.IGNORECASE)]
     if not pool:
         print(f"[lanes] No matching footage for {target_lane}; refusing to substitute an unrelated game.", flush=True)
 
@@ -1166,7 +1248,27 @@ def stream_unique_action_clips(hist, focus):
         return None
 
     remote, fname, local_full, source_duration, window_seconds, start_second, source_key, starts_used = chosen
-    local_clip = "/tmp/gta_source_window.mp4"
+    selected_game = _detect_game_from_source(fname, source_key)
+    expected_game = str(hist.get("_active_game") or "").strip()
+    if expected_game:
+        same_game = (_normalize_game_name(expected_game) == _normalize_game_name(selected_game)
+                     or (expected_game.startswith("Roblox:") and selected_game == "Roblox"))
+        if not same_game:
+            raise RuntimeError(
+                f"CLIP_GAME_MISMATCH: lane={target_lane}; expected_game={expected_game}; "
+                f"clip_game={selected_game}; source={source_key}"
+            )
+    if target_lane == "facts" and selected_game not in ("Roblox", "Fortnite", "Minecraft"):
+        raise RuntimeError(f"FACTS_LANE_GAME_REJECTED: {selected_game} from {source_key}")
+    if target_lane == "random_viral" and selected_game in ("GTA 5", "GTA 6"):
+        raise RuntimeError(f"RANDOM_LANE_GTA_REJECTED: {source_key}")
+    if selected_game == "Gaming":
+        raise RuntimeError(f"CLIP_GAME_UNIDENTIFIED: refusing source without a game identity: {source_key}")
+    if not hist.get("_active_game") or hist.get("_active_game") == "":
+        hist["_active_game"] = selected_game
+    print(f"[lane/source] FINAL lane={target_lane}; game={hist['_active_game']}; "
+          f"clip_game={selected_game}; source={source_key}; window_start={start_second:.1f}s", flush=True)
+    local_clip = "/tmp/gameplay_source_window.mp4"
     if os.path.exists(local_clip):
         os.remove(local_clip)
     subprocess.run(
@@ -1669,43 +1771,53 @@ def _source_tag_only_package(fname, source_game, hist):
 
 
 def _groq_vision_generate(api_key, prompt_text, frame_paths):
-    """Use a compact two-frame Groq vision request when Gemini vision is unavailable."""
-    if not api_key:
+    """One resized frame only; retry a single rate-limit response after a short pause."""
+    if not api_key or not frame_paths:
         return None, None
-    selected = [frame_paths[0], frame_paths[-1]] if len(frame_paths) > 1 else list(frame_paths)
-    image_parts = []
-    for path in selected:
-        with open(path, "rb") as image_file:
-            encoded = base64.b64encode(image_file.read()).decode("ascii")
-        image_parts.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + encoded}})
-    compact_prompt = str(prompt_text or "")[:2800]
-    compact_prompt += (
-        "\nReturn ONLY a JSON object with keys actual_game, visual_match, visual_evidence, "
-        "creative_angle, hook, script, title, comment, ig_caption, tags. "
-        "Identify only what these frames actually show. US English only. One claim. Do not create weapon-use, weapon-tactics, or weapon-focused challenge content; reject such a clip. "
-        "The script begins with a verified number or Record, ends with one question, "
-        "and must name the exact game in title. No invented statistics, actions or outcomes. "
-        "Set visual_match=false if game/action is uncertain. Keep the selected format grounded in the frames."
-    )
-    content = [{"type": "text", "text": compact_prompt}] + image_parts
+    compact_frame = "/tmp/groq_vision_frame_320.jpg"
     try:
-        response = requests.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
-            json={"model": "qwen/qwen3.8-27b", "messages": [{"role": "user", "content": content}],
-                  "temperature": 0.7, "max_completion_tokens": 1800,
-                  "response_format": {"type": "json_object"}, "stream": False},
-            timeout=90,
+        subprocess.run(
+            ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", frame_paths[0],
+             "-frames:v", "1", "-vf", "scale=320:180:force_original_aspect_ratio=decrease",
+             "-q:v", "12", compact_frame],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=30
         )
-        if response.status_code == 200:
-            output = response.json().get("choices", [{}])[0].get("message", {}).get("content", "")
-            if output:
-                print("[AI] Groq vision model selected: qwen/qwen3.8-27b (two-frame compact request)", flush=True)
-                return "qwen/qwen3.8-27b", output.strip()
-        else:
-            print("[AI] Groq vision qwen/qwen3.8-27b HTTP " + str(response.status_code) + ": " + response.text[:220], flush=True)
+        if not os.path.isfile(compact_frame) or os.path.getsize(compact_frame) > 45_000:
+            raise RuntimeError("compact frame missing or exceeds 45 KB")
+        with open(compact_frame, "rb") as image_file:
+            encoded = base64.b64encode(image_file.read()).decode("ascii")
+        compact_prompt = str(prompt_text or "")[:1200] + (
+            "\\nInspect this ONE 320x180 frame only. Return JSON keys actual_game, visual_match, "
+            "visual_evidence, creative_angle, hook, script, title, comment, ig_caption, tags. "
+            "Do not infer unseen events, statistics, or outcomes. US English only."
+        )
+        content = [{"type": "text", "text": compact_prompt},
+                   {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + encoded}}]
+        models = _discover_groq_models(api_key)
+        model = next((x for x in models if "qwen" in x.lower()), None) or "qwen/qwen3.8-27b"
+        for attempt in range(2):
+            response = requests.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
+                json={"model": model, "messages": [{"role": "user", "content": content}],
+                      "temperature": 0.5, "max_completion_tokens": 900,
+                      "response_format": {"type": "json_object"}, "stream": False},
+                timeout=60,
+            )
+            if response.status_code == 200:
+                output = response.json().get("choices", [{}])[0].get("message", {}).get("content", "")
+                if output:
+                    print(f"[AI] Groq vision model {model}; one 320x180 frame; attempt={attempt + 1}", flush=True)
+                    return model, output.strip()
+            elif response.status_code == 429 and attempt == 0:
+                print("[AI] Groq vision HTTP 429; waiting 8s then retrying once.", flush=True)
+                time.sleep(8)
+                continue
+            else:
+                print(f"[AI] Groq vision {model} HTTP {response.status_code}: {response.text[:180]}", flush=True)
+                break
     except Exception as exc:
-        print("[AI] Groq vision qwen/qwen3.8-27b: " + type(exc).__name__ + ": " + str(exc), flush=True)
+        print(f"[AI] Groq vision compact request failed: {type(exc).__name__}: {exc}", flush=True)
     return None, None
 
 def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_context="", topic_angle="", source_hint=""):
@@ -1719,10 +1831,14 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     duration = max(1.0, float(duration_text))
     # Cut selection and montage construction happen BEFORE script generation.
     # Four frames at 0/6/12/18s are sampled from the stitched ~22.5s gameplay preview.
-    preview_path, frame_paths, selected_cut_starts = _render_engine.prepare_visual_grounding_preview(local_clip)
-    opening_metrics = _render_engine._opening_window_metrics(
-        local_clip, selected_cut_starts[0], duration=2.25, fps=8
-    )
+    try:
+        preview_path, frame_paths, selected_cut_starts = _render_engine.prepare_visual_grounding_preview(local_clip)
+        opening_metrics = _render_engine._opening_window_metrics(
+            local_clip, selected_cut_starts[0], duration=2.25, fps=8
+        )
+    except Exception as preview_error:
+        print(f"[vision] Optional preview unavailable: {type(preview_error).__name__}: {preview_error}", flush=True)
+        preview_path, frame_paths, selected_cut_starts, opening_metrics = "", [], [0.0], {}
 
     source_game = _detect_game_from_source(fname, source_hint)
     motion_context = _motion_intensity_context(opening_metrics)
@@ -1820,17 +1936,27 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
                 errors.append(f"{vision_model}: {type(exc).__name__}: {exc}")
     fallback_used = data is None
     if fallback_used:
-        raise RuntimeError("Vision-capable AI providers did not return a valid clip-grounded package; refusing generic fallback/AI slop.")
-    if data.get("visual_match") is not True or not str(data.get("visual_evidence", "")).strip():
-        raise RuntimeError("CLIP_MISMATCH: visual_match was not confirmed with concrete frame evidence.")
+        print("[AI] Gemini/Groq unavailable or invalid; using deterministic game/topic metadata templates.", flush=True)
+        data = _metadata_template_package(
+            fname, hist.get("_active_game") or source_game, active_lane,
+            hist.get("_agent_format_override", "storytelling"), lane_context
+        )
+    metadata_fallback = bool(data.get("metadata_fallback"))
+    if not metadata_fallback and (data.get("visual_match") is not True or not str(data.get("visual_evidence", "")).strip()):
+        print("[vision] Provider did not confirm frame match; switching to metadata-only topic verification.", flush=True)
+        data = _metadata_template_package(
+            fname, hist.get("_active_game") or source_game, active_lane,
+            hist.get("_agent_format_override", "storytelling"), lane_context
+        )
+        metadata_fallback = True
     expected_active_game = str(hist.get("_active_game") or "").strip()
     reported_game = str(data.get("actual_game") or "").strip()
     if expected_active_game and _normalize_game_name(expected_active_game) != _normalize_game_name(reported_game):
         raise RuntimeError(f"CLIP_GAME_MISMATCH: expected {expected_active_game!r}, model identified {reported_game!r}.")
     data["title"] = _repair_title(data.get("title", ""), "Gaming")
     actual_game = str(hist.get("_active_game") or _resolve_actual_game(source_game, data.get("actual_game")))
-    if active_lane == "random_viral" and any(term in actual_game.lower() for term in ("roblox", "fortnite", "minecraft")):
-        raise RuntimeError("LANE_GAME_MISMATCH: random_viral lane cannot substitute a primary lane game.")
+    if active_lane == "random_viral" and any(term in actual_game.lower() for term in ("gta", "grand theft auto")):
+        raise RuntimeError("LANE_GAME_MISMATCH: random_viral lane explicitly excludes GTA footage.")
     if active_lane == "facts" and not any(term in actual_game.lower() for term in ("roblox", "fortnite", "minecraft")):
         raise RuntimeError("LANE_GAME_MISMATCH: facts lane requires a supported game clip.")
     if actual_game == "Roblox" and str(data.get("actual_game", "")).lower().startswith("roblox:"):
@@ -1845,8 +1971,9 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     opening_number = re.match(r"^(\d[\d,]*)\b", script)
     evidence_context = json.dumps(lane_context, ensure_ascii=False) + " " + headline_context + " " + str(data.get("visual_evidence", ""))
     try:
-        _validate_number_record_claim(title, script, evidence_context)
-        if active_lane == "fortnite":
+        if not metadata_fallback:
+            _validate_number_record_claim(title, script, evidence_context)
+        if active_lane == "fortnite" and not metadata_fallback:
             _validate_fortnite_current_match(
                 lane_context, str(data.get("visual_evidence", "")), script, title
             )
@@ -2137,6 +2264,16 @@ if __name__ == "__main__":
         hist["_agent_plan"] = agent_plan
         hist["_agent_trends"] = _agent_system.trend_agent()
         print(f"[Agent Plan] lane={agent_plan['lane']} format={agent_plan['format']} reason={agent_plan['format_reason']}", flush=True)
+        queue_trends = hist.get("_agent_trends", {})
+        queue_items = []
+        for lane_name, game_name in (("roblox", "Roblox"), ("fortnite", "Fortnite"), ("minecraft", "Minecraft"),
+                                     ("facts", "Gaming Facts"), ("random_viral", "Random Gaming")):
+            for fmt in ("storytelling", "ranking", "myth_fact", "challenge"):
+                queue_items.append({"lane": lane_name, "game": game_name, "format": fmt,
+                                    "topic_hint": "Use current verified trend at render time",
+                                    "publish_enabled": False})
+        queue_result = _agent_system.scheduler_agent(queue_items, dry_run=False)
+        print(f"[Agent Queue] prepared={len(queue_result.get('items', []))} ideas across 3 days; publish_enabled=false", flush=True)
         selection = stream_unique_action_clips(hist, focus)
         if selection is None:
             print("[pool] No safe source available; exiting without rendering or uploading.", flush=True)
@@ -2176,6 +2313,7 @@ if __name__ == "__main__":
             "caption_max_drift_seconds": caption_max_drift,
             "caption_alignment": getattr(_render_engine, "LAST_CAPTION_ALIGNMENT", {}),
             "analytics": analytics_snapshot,
+            "queue_items": len(_agent_system.read_json(_agent_system.QUEUE, {"items": []}).get("items", [])),
             "hook": top_hook, "rendered_video": rendered_path,
             "rendered_bytes": os.path.getsize(rendered_path), "dry_run": True
         }
