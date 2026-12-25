@@ -89,7 +89,7 @@ jobs:
               "source_file":report["source_file"],"format":report.get("format","")})
           hist["recent_creative_entries"]=rows[-50:]
           hp.write_text(json.dumps(hist,indent=2)+"\n")
-          Path("approved_upload_result.txt").write_text("https://youtu.be/"+video_id+"\\n",encoding="utf-8")
+          Path("approved_upload_result.txt").write_text("https://youtu.be/"+video_id+"\n",encoding="utf-8")
           print("APPROVED_UPLOAD_OK https://youtu.be/"+video_id)
           PY
       - name: Persist published video record
