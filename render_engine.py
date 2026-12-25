@@ -621,8 +621,8 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         + video_prefix
         + "[comparison]"
         + f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
-        f"textfile={hook_path}:fontcolor=yellow:fontsize=72:box=1:"
-        f"boxcolor=black@0.90:boxborderw=30:x=(w-text_w)/2:y=420:"
+        f"textfile={hook_path}:fontcolor=yellow:fontsize=88:box=1:"
+        f"boxcolor=black@0.90:boxborderw=38:x=(w-text_w)/2:y=420:"
         f"enable='between(t,0,2.5)':alpha='if(lt(t,2.1),1,max(0,(2.5-t)/0.4))',"
         f"ass={ass_path},"
         f"drawbox=x=0:y=1916:w='min(1080,1080*t/{target_dur:.3f})':h=4:"
