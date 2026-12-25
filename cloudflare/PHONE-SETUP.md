@@ -2,7 +2,9 @@
 
 ## Before deploying
 
-The Worker code and workflow changes are in PR #16. GitHub Actions can dispatch a workflow only when that workflow exists on the repository's default branch. Keep PR #16 unmerged as requested; the Worker can be deployed and its webhook can be tested for the immediate acknowledgement, but the new lane, approval and upload workflows become operational only after the PR stack is merged in order: #13 → #14 → #15 → #16.
+The Worker code and workflow changes are in PR #16. Cloudflare Workers are event-driven serverless endpoints, not an always-running VM: Telegram calls the webhook immediately for each button press, and Cloudflare starts the Worker for that request. No long-polling process is needed.
+
+**Important safety gate:** the current default-branch `auto_upload.yml` is the legacy workflow and can publish without the new approval gate. Therefore `ENABLE_GITHUB_DISPATCH` must remain `false` or unset while PRs #13 → #14 → #15 → #16 remain unmerged. The Worker can be deployed and its webhook acknowledgement tested now; GitHub render/repair/delete dispatch and approval upload stay paused until the PR stack is merged in that exact order. Do not enable the switch early.
 
 The previously tested private Telegram account/chat ID is **1666866384**. The Worker checks both `from.id` and `chat.id`; another account/chat is ignored. This value is a non-secret Worker variable, not a bot token.
 
@@ -42,8 +44,9 @@ Add these as ordinary **Variables**:
 
 - `GITHUB_REPO` = `shayanroyxyz/gaming-short-yt`
 - `DEFAULT_BRANCH` = `main`
-- `ALLOWED_USER_ID` = `1666866384`
-- `ALLOWED_CHAT_ID` = `1666866384`
+- `ALLOWED_USER_ID` = the existing owner Telegram user ID already recorded in this setup
+- `ALLOWED_CHAT_ID` = the same existing private-chat ID
+- `ENABLE_GITHUB_DISPATCH` = `false` (keep false until PRs #13 → #14 → #15 → #16 are merged in order)
 
 Optional secret for live Today Report views:
 
@@ -64,25 +67,27 @@ The old GitHub long-polling listener must remain disabled while the webhook is a
 
 ## 5. Menu behaviour
 
-- **Make Short Now** — requests a render-only run. When a valid MP4 is produced, the bot sends it with **Approve & Upload** and **Reject**. No upload happens before approval.
+- **Make Short Now** — immediately acknowledges the tap. GitHub dispatch is deliberately blocked until the approval-gated workflow is present on the default branch. After the ordered PR merges and the switch is enabled, it requests a render-only run; a valid MP4 is sent with **Approve & Upload** and **Reject**.
 - **Lane: AUTO** — opens AUTO, Roblox, Fortnite, Minecraft, Facts and Random choices. The selected lane is saved in KV.
 - **Queue Status** — shows idea count and next planned slot. Queue ideas are not rendered MP4s.
 - **Today Report** — reports today's (India time) recorded uploads and lanes. Live view totals require `YOUTUBE_API_KEY`.
 - **Cloud & YT Status** — reports the latest GitHub workflow status and link.
-- **Dry Run** — renders and sends a preview without upload.
+- **Dry Run** — uses the same render-only, approval-gated pipeline after the safety gate is enabled.
 - **Self-Repair Now** — dispatches the self-repair workflow.
-- **Delete Last** — asks for a second confirmation before dispatching deletion.
+- **Delete Last** — asks “Pakka delete karna hai?” and requires a second explicit confirmation before dispatching deletion. Dispatch is blocked while the safety gate is off.
 - **Reject** — asks for a reply reason and saves it to `rejection_feedback.json`; future script prompts read the latest feedback.
 - **Add Video Link** is intentionally not shown in the main menu.
 
 ## 6. Five-second acknowledgement test
 
-After the PR stack is merged in order and the Worker/webhook are configured:
+Before merging anything, you can test the webhook itself:
 
 1. Send `/menu`.
 2. Tap **Queue Status**.
 3. The Worker should immediately show **“Mil gaya, kaam shuru.”**, then send the queue result separately.
-4. If it does not, check **Worker → Logs → Tail** and confirm Telegram's `setWebhook` response was successful.
+4. This proves Telegram → Cloudflare webhook response only. Make Short Now will acknowledge but then report that GitHub dispatch is paused by the safety gate.
+5. After the ordered PR merges, set `ENABLE_GITHUB_DISPATCH=true` in Worker Variables and deploy again. Then Make Short Now / Dry Run can dispatch the approval-gated workflow.
+6. If the acknowledgement does not arrive, check **Worker → Logs → Tail** and confirm Telegram's `setWebhook` response was successful.
 
 A fast acknowledgement proves the webhook is responding; it does not prove that a later GitHub render succeeded. Render success/failure is sent as a separate Telegram message.
 
