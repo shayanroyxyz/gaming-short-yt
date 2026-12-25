@@ -123,7 +123,7 @@ async function handleAction(env, chatId, action, fromId) {
     const allowed = ["auto", "roblox", "fortnite", "minecraft", "facts", "random_viral"];
     if (!allowed.includes(lane)) throw new Error("Unknown lane.");
     await env.BOT_STATE?.put("selected_lane", lane);
-    return say(env, chatId, `Lane saved: ${lane.toUpperCase()}`, mainMenu());
+    return say(env, chatId, `Lane saved: ${lane.toUpperCase()}`, await mainMenu(env));
   }
   if (action === "make") {
     const lane = await env.BOT_STATE?.get("selected_lane") || "auto";
@@ -135,14 +135,14 @@ async function handleAction(env, chatId, action, fromId) {
     return say(env, chatId, detail);
   }
   if (action === "repair") return say(env, chatId, await dispatch(env, "self_repair.yml"));
-  if (action === "status") return say(env, chatId, await dispatch(env, "cloud_status.yml"), mainMenu());
-  if (action === "queue") return say(env, chatId, await queueStatus(env), mainMenu());
-  if (action === "report") return say(env, chatId, await todayReport(env), mainMenu());
+  if (action === "status") return say(env, chatId, await dispatch(env, "cloud_status.yml"), await mainMenu(env));
+  if (action === "queue") return say(env, chatId, await queueStatus(env), await mainMenu(env));
+  if (action === "report") return say(env, chatId, await todayReport(env), await mainMenu(env));
   if (action === "delete") return say(env, chatId, "Delete Last is destructive. Confirm only if you really want to delete the last recorded YouTube Short.", {
     inline_keyboard: [[{ text: "⚠️ Yes, delete last", callback_data: "delete_confirm" }],
       [{ text: "Cancel", callback_data: "menu" }]]
   });
-  if (action === "delete_confirm") return say(env, chatId, await dispatch(env, "delete_last.yml"), mainMenu());
+  if (action === "delete_confirm") return say(env, chatId, await dispatch(env, "delete_last.yml"), await mainMenu(env));
   if (action.startsWith("approve:")) {
     const runId = action.split(":")[1];
     if (!/^\d+$/.test(runId)) throw new Error("Invalid approved run reference.");
@@ -163,7 +163,7 @@ async function handleAction(env, chatId, action, fromId) {
     return say(env, chatId, "Reject karne ki wajah isi message ka reply karke bhejo. Feedback agle scripts mein use hoga.",
       { force_reply: true, input_field_placeholder: "Why was this video rejected?" });
   }
-  return say(env, chatId, "Unknown action. Use /menu.", mainMenu());
+  return say(env, chatId, "Unknown action. Use /menu.", await mainMenu(env));
 }
 async function processUpdate(env, update) {
   const msg = update.message;
@@ -172,7 +172,7 @@ async function processUpdate(env, update) {
     if (pending) {
       await saveRejectionFeedback(env, pending, msg.text);
       await env.BOT_STATE?.delete(`reject_pending:${msg.chat.id}`);
-      await say(env, msg.chat.id, "Feedback repository mein save ho gaya. Agle script prompts mein is rejection ko avoid kiya jayega.", mainMenu());
+      await say(env, msg.chat.id, "Feedback repository mein save ho gaya. Agle script prompts mein is rejection ko avoid kiya jayega.", await mainMenu(env));
       return;
     }
   }
@@ -186,11 +186,11 @@ async function processUpdate(env, update) {
     if (text === "/start" || text === "/menu") {
       await tg(env, "sendMessage", { chat_id: msg.chat.id, text: "Webhook controls active.",
         reply_markup: { remove_keyboard: true } });
-      return say(env, msg.chat.id, "JUST A STRANGER — owner controls", mainMenu());
+      return say(env, msg.chat.id, "JUST A STRANGER — owner controls", await mainMenu(env));
     }
-    if (text === "/status") return say(env, msg.chat.id, await latestRun(env), mainMenu());
+    if (text === "/status") return say(env, msg.chat.id, await latestRun(env), await mainMenu(env));
     if (text === "/addlink") return say(env, msg.chat.id, "Add Video Link is kept off the main menu. Send a link only when specifically requested.");
-    return say(env, msg.chat.id, "Use /menu to open the control panel.", mainMenu());
+    return say(env, msg.chat.id, "Use /menu to open the control panel.", await mainMenu(env));
   }
 }
 export default {
