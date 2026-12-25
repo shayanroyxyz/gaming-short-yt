@@ -6,7 +6,6 @@
  * Required KV binding: BOT_STATE.
  */
 const TG = (env, method) => `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`;
-const OWNER_ID = "1666866384";
 const REPO_DEFAULT = "shayanroyxyz/gaming-short-yt";
 
 async function tg(env, method, payload) {
@@ -87,15 +86,25 @@ async function latestRun(env) {
   return `Latest: ${run.name}\nStatus: ${run.status} / ${run.conclusion || "running"}\n${run.html_url}`;
 }
 async function queueStatus(env) {
+  let items = [], next = null;
   try {
-    const raw = await readRepoFile(env, "render_queue.json");
-    const q = JSON.parse(raw);
-    const items = Array.isArray(q) ? q : (q.items || []);
-    const ready = items.filter(x => x && (x.status === "ready" || x.ready === true)).length;
-    const next = items.find(x => x && (x.scheduled_at_utc || x.publish_at) && x.status !== "published");
-    return `Queue ideas: ${items.length}\nReady ideas: ${ready}\nRendered MP4s: check the latest approved-short-video artifact.\nNext planned slot: ${next?.scheduled_at_utc || next?.publish_at || "not planned"}\nPublishing stays disabled until approval.`;
-  } catch { return "Queue file is not available on the default branch yet. The queue is created during the next successful render run."; }
+    const q = JSON.parse(await readRepoFile(env, "render_queue.json"));
+    items = Array.isArray(q) ? q : (q.items || []);
+    next = items.find(x => x && (x.scheduled_at_utc || x.publish_at) && x.status !== "published");
+  } catch {}
+  let readyMp4 = 0, latest = "not checked";
+  try {
+    const runs = await gh(env, "GET", "/actions/workflows/auto_upload.yml/runs?per_page=10");
+    const run = (runs.workflow_runs || []).find(x => x.conclusion === "success");
+    if (run) {
+      latest = run.html_url;
+      const artifacts = await gh(env, "GET", `/actions/runs/${run.id}/artifacts`);
+      readyMp4 = (artifacts.artifacts || []).filter(x => x.name === "approved-short-video" && !x.expired).length;
+    } else latest = "no successful render run";
+  } catch { latest = "GitHub artifact status unavailable"; }
+  return `Queue ideas: ${items.length}\\nReady MP4 artifact(s): ${readyMp4}\\nNext planned slot: ${next?.scheduled_at_utc || next?.publish_at || "not planned"}\\nLatest successful render: ${latest}\\nUpload remains blocked until you tap Approve.`;
 }
+
 async function todayReport(env) {
   const history = JSON.parse(await readRepoFile(env, "history.json").catch(() => "{}"));
   const rows = Array.isArray(history.recent_creative_entries) ? history.recent_creative_entries : [];
@@ -125,22 +134,22 @@ async function handleAction(env, chatId, action, fromId) {
     await env.BOT_STATE?.put("selected_lane", lane);
     return say(env, chatId, `Lane saved: ${lane.toUpperCase()}`, await mainMenu(env));
   }
-  if (action === "make") {
-    const lane = await env.BOT_STATE?.get("selected_lane") || "auto";
+  if (action === "make" || action === "dry") {
+    const lane = await env.BOT_STATE.get("selected_lane") || "auto";
+    // The existing main-branch workflow always runs with DRY_RUN=true and sends
+    // an approval-gated preview. No direct upload can occur here.
     const detail = await dispatch(env, "auto_upload.yml", { dry_run: "true", lane });
-    return say(env, chatId, detail);
-  }
-  if (action === "dry") {
-    const detail = await dispatch(env, "fix4-render-dry-run.yml", { dry_run: "true" });
-    return say(env, chatId, detail);
+    const label = action === "dry" ? "Dry Run" : "Render";
+    return say(env, chatId, `${label} accepted for ${lane.toUpperCase()}. Upload needs your approval.\\n${detail}`);
   }
   if (action === "repair") return say(env, chatId, await dispatch(env, "self_repair.yml"));
   if (action === "status") return say(env, chatId, await dispatch(env, "cloud_status.yml"), await mainMenu(env));
   if (action === "queue") return say(env, chatId, await queueStatus(env), await mainMenu(env));
   if (action === "report") return say(env, chatId, await todayReport(env), await mainMenu(env));
-  if (action === "delete") return say(env, chatId, "Delete Last is destructive. Confirm only if you really want to delete the last recorded YouTube Short.", {
-    inline_keyboard: [[{ text: "⚠️ Yes, delete last", callback_data: "delete_confirm" }],
-      [{ text: "Cancel", callback_data: "menu" }]]
+  if (action === "delete") return say(env, chatId,
+    "Pakka delete karna hai? Isse YouTube par last recorded Short permanently delete ho sakta hai.", {
+    inline_keyboard: [[{ text: "⚠️ Haan, Delete Last", callback_data: "delete_confirm" }],
+      [{ text: "Nahi, Cancel", callback_data: "menu" }]]
   });
   if (action === "delete_confirm") return say(env, chatId, await dispatch(env, "delete_last.yml"), await mainMenu(env));
   if (action.startsWith("approve:")) {
@@ -195,8 +204,9 @@ async function processUpdate(env, update) {
 }
 export default {
   async fetch(request, env, ctx) {
-    if (request.method !== "POST") return new Response("JUST A STRANGER Telegram webhook is ready.", { status: 200 });
-    if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_WEBHOOK_SECRET || !env.GITHUB_ACTIONS_TOKEN)
+    if (request.method === "GET") return Response.json({ ok: true, service: "JUST A STRANGER Telegram webhook", configured: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_WEBHOOK_SECRET && env.GITHUB_ACTIONS_TOKEN && env.BOT_STATE) });
+    if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
+    if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_WEBHOOK_SECRET || !env.GITHUB_ACTIONS_TOKEN || !env.BOT_STATE)
       return new Response("Worker configuration incomplete.", { status: 503 });
     if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.TELEGRAM_WEBHOOK_SECRET)
       return new Response("Forbidden", { status: 403 });
@@ -204,8 +214,9 @@ export default {
     try { update = await request.json(); } catch { return new Response("Bad JSON", { status: 400 }); }
     const actor = update.callback_query?.from?.id ?? update.message?.from?.id;
     const chat = update.callback_query?.message?.chat?.id ?? update.message?.chat?.id;
-    const owner = String(env.ALLOWED_USER_ID || OWNER_ID);
-    const ownerChat = String(env.ALLOWED_CHAT_ID || OWNER_ID);
+    const owner = String(env.ALLOWED_USER_ID || "");
+    const ownerChat = String(env.ALLOWED_CHAT_ID || "");
+    if (!owner || !ownerChat) return new Response("Owner allowlist is not configured.", { status: 503 });
     if (String(actor || "") !== owner || String(chat || "") !== ownerChat) {
       if (update.callback_query) {
         await tg(env, "answerCallbackQuery", { callback_query_id: update.callback_query.id,
