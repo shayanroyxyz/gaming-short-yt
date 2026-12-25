@@ -1296,7 +1296,9 @@ def stream_unique_action_clips(hist, focus):
                 f"CLIP_GAME_MISMATCH: lane={target_lane}; expected_game={expected_game}; "
                 f"clip_game={selected_game}; source={source_key}"
             )
-    if target_lane == "facts" and selected_game not in ("Roblox", "Fortnite", "Minecraft"):
+    if target_lane == "facts" and not (
+        selected_game in ("Fortnite", "Minecraft") or selected_game.startswith("Roblox")
+    ):
         raise RuntimeError(f"FACTS_LANE_GAME_REJECTED: {selected_game} from {source_key}")
     if target_lane == "random_viral" and selected_game in ("GTA 5", "GTA 6"):
         raise RuntimeError(f"RANDOM_LANE_GTA_REJECTED: {source_key}")
