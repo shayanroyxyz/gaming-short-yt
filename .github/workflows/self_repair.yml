@@ -59,3 +59,34 @@ jobs:
           else
             echo "No persisted state repairs were needed."
           fi
+      - name: Notify Telegram on successful completion
+        if: success()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import os,requests
+          token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
+          if token and chat:
+              requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                data={"chat_id":chat,"text":"✅ Self-Repair completed.\\n"+os.environ["RUN_URL"]},
+                timeout=15).raise_for_status()
+          PY
+      - name: Notify Telegram on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import os,requests
+          token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
+          if token and chat:
+              requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                data={"chat_id":chat,"text":"❌ Self-Repair failed.\\n"+os.environ["RUN_URL"]},
+                timeout=15).raise_for_status()
+          PY
+
