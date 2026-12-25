@@ -1,1 +1,2 @@
-# No third-party GTA footage sources are configured. Add only user-owned or explicitly CC/PD licensed URLs after rights verification.
+# Verified CC BY gameplay source. yt-dlp must still confirm license metadata before downloading.
+https://www.youtube.com/watch?v=T1Ua2SVUhYw|Minecraft Beta gameplay - Xbox Mexico|CC BY 3.0|https://creativecommons.org/licenses/by/3.0/
