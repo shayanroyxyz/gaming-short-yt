@@ -575,7 +575,7 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         cut_filters.append(
             f"[0:v]trim=start={cut_start:.3f}:duration={segment_dur:.3f},"
             "setpts=PTS-STARTPTS,fps=30,"
-            "crop=iw:ih*0.48:0:ih*0.52,"
+            "crop=iw:ih*0.48:0:ih*0.26,"
             "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,"
             "crop=1080:1920:(iw-ow)/2:(ih-oh)/2,"
             + (
