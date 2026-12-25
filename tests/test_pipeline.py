@@ -504,5 +504,17 @@ class PipelineRegressionTests(unittest.TestCase):
             self.assertNotIn(r"\N", content)
 
 
+    def test_render_workflow_rejects_crafting_ui_in_first_proof_frame(self):
+        workflow_path = os.path.join(
+            os.path.dirname(main.__file__), ".github", "workflows", "fix4-render-dry-run.yml"
+        )
+        with open(workflow_path, encoding="utf-8") as workflow_file:
+            workflow = workflow_file.read()
+        self.assertIn("tesseract-ocr", workflow)
+        self.assertIn("tesseract evidence_first_frame.jpg stdout", workflow)
+        self.assertIn("grep -Eiq 'crafting|inventory'", workflow)
+        self.assertIn("Opening-frame quality gate failed", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
