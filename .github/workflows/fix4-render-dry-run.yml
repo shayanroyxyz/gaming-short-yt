@@ -134,13 +134,15 @@ jobs:
           test -s evidence_first_frame.jpg
           test -s evidence_middle_frame.jpg
           test -s evidence_last_frame.jpg
-          # Guard against the known crafting-menu opening returning in the rendered video.
-          ocr_text="$(tesseract evidence_first_frame.jpg stdout 2>/dev/null || true)"
-          printf '%s\n' "$ocr_text"
-          if printf '%s' "$ocr_text" | grep -Eiq 'crafting|inventory'; then
-            echo "Opening-frame quality gate failed: crafting/inventory UI is visible."
-            exit 1
-          fi
+          # Guard all proof frames against the known crafting/menu UI returning.
+          for frame in evidence_first_frame.jpg evidence_middle_frame.jpg evidence_last_frame.jpg; do
+            ocr_text="$(tesseract "$frame" stdout 2>/dev/null || true)"
+            printf '%s\n' "$frame: $ocr_text"
+            if printf '%s' "$ocr_text" | grep -Eiq 'crafting|inventory|more world options'; then
+              echo "Frame quality gate failed: crafting/inventory/menu UI is visible in $frame."
+              exit 1
+            fi
+          done
       - name: Upload real MP4 and metadata artifact
         if: always() && hashFiles('final.mp4') != '' && hashFiles('agent_video_report.json') != ''
         uses: actions/upload-artifact@v4
