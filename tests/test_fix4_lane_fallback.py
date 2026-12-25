@@ -4,9 +4,26 @@ import main
 
 
 class Fix4LaneFallbackTests(unittest.TestCase):
-    def test_random_lane_rejects_gta_source(self):
-        self.assertEqual(main._detect_game_from_source("Viral_Clips/fortnite_match.mp4"), "Fortnite")
+    def test_random_lane_accepts_only_configured_games(self):
+        self.assertTrue(main._lane_matches_source("random_viral", "Roblox_Clips/roblox_match.mp4"))
+        self.assertTrue(main._lane_matches_source("random_viral", "Fortnite_Clips/fortnite_match.mp4"))
+        self.assertTrue(main._lane_matches_source("random_viral", "Minecraft_Clips/minecraft_match.mp4"))
+        self.assertFalse(main._lane_matches_source("random_viral", "GTA_Clips/[GTA6]_Clip_316.mp4"))
+        self.assertFalse(main._lane_matches_source("random_viral", "Viral_Clips/unknown_game.mp4"))
         self.assertIn("GTA 6", main._detect_game_from_source("GTA_Clips/[GTA6]_Clip_316.mp4"))
+
+    def test_every_metadata_fallback_names_same_game_in_title_and_script(self):
+        for lane, game, fname in (
+            ("fortnite", "Fortnite", "Fortnite_Clips/fortnite_poi.mp4"),
+            ("minecraft", "Minecraft", "Minecraft_Clips/minecraft_build.mp4"),
+            ("facts", "Roblox", "Roblox_Clips/roblox_world.mp4"),
+            ("random_viral", "Minecraft", "Minecraft_Clips/minecraft_world.mp4"),
+        ):
+            package = main._metadata_template_package(fname, game, lane, "storytelling", {})
+            self.assertIn(game, package["title"])
+            self.assertIn(game, package["script"])
+            main._validate_game_consistency(package["title"], package["script"], game)
+            main._loopify_script(package["script"], allow_single_number=True)
 
     def test_challenge_template_is_game_specific_and_structurally_valid(self):
         package = main._metadata_template_package(
