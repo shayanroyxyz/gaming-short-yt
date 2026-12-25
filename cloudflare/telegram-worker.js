@@ -67,7 +67,8 @@ async function saveRejectionFeedback(env, runId, reason) {
   try {
     const existing = await gh(env, "GET", path + "?ref=" + encodeURIComponent(env.DEFAULT_BRANCH || "main"));
     sha = existing.sha;
-    rows = JSON.parse(atob((existing.content || "").replace(/\\n/g, "")));
+    rows = JSON.parse(new TextDecoder().decode(Uint8Array.from(
+      atob((existing.content || "").replace(/\n/g, "")), c => c.charCodeAt(0))));
     if (!Array.isArray(rows)) rows = [];
   } catch { rows = []; }
   rows.push({ run_id: String(runId), reason: String(reason).slice(0, 500),
