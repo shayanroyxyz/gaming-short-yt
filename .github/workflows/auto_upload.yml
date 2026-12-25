@@ -182,21 +182,6 @@ jobs:
               raise SystemExit("Telegram rejected the video preview.")
           print("Preview delivered with owner approval controls.")
           PY
-      - name: Notify Telegram when dry-run or production task succeeds
-        if: success() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run != true))
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          python - <<'PY'
-          import os, requests
-          token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
-          if token and chat:
-              r=requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                  data={"chat_id":chat,"text":"✅ Upload workflow completed.\n"+os.environ["RUN_URL"]},timeout=15)
-              r.raise_for_status()
-          PY
       - name: Notify Telegram when workflow fails
         if: failure()
         env:
