@@ -425,7 +425,7 @@ def _visual_window_score(metrics):
     )
 
 
-def select_opening_window(src_video, ranked_starts, duration, label="visual-gate"):
+def select_opening_window(src_video, ranked_starts, duration, label="visual-gate", require_strict=False):
     """Prefer the best strict hook; otherwise always return the best measurable window."""
     best_any = None
     best_strict = None
@@ -441,6 +441,8 @@ def select_opening_window(src_video, ranked_starts, duration, label="visual-gate
             best_any = entry
         if metrics.get("accepted") and (best_strict is None or score > best_strict[0]):
             best_strict = entry
+    if require_strict and best_strict is None:
+        raise RuntimeError(f"[{label}] STRICT QUALITY GATE FAILED: no opening met brightness, contrast, saturation, and motion thresholds.")
     chosen = best_strict or best_any
     if chosen:
         _, start, metrics = chosen
@@ -455,7 +457,7 @@ def select_opening_window(src_video, ranked_starts, duration, label="visual-gate
 
 
 
-def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.mp4", top_hook="", creative_angle="clip_focused", voice_audio_override=None, voice_word_boundaries_override=None, episode_pill="", caption_max_drift=0.30):
+def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.mp4", top_hook="", creative_angle="clip_focused", voice_audio_override=None, voice_word_boundaries_override=None, episode_pill="", caption_max_drift=0.30, format_mode=""):
     """Render a 22–32 second vertical Short with fast, motion-ranked action cuts."""
     if not os.path.isfile(src_video) or os.path.getsize(src_video) < 100_000:
         raise RuntimeError(f"Source video is missing or too small: {src_video}")
@@ -532,8 +534,9 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
     if source_dur < segment_dur:
         raise RuntimeError("Gameplay source is shorter than one required cut.")
     ranked_starts = _score_motion_windows(src_video, source_dur, segment_dur, step=0.25)
+    comparison_mode = str(format_mode or "").strip().lower() == "99_vs_1"
     opening_start, opening_metrics = select_opening_window(
-        src_video, ranked_starts, segment_dur, label="visual-gate"
+        src_video, ranked_starts, segment_dur, label="visual-gate", require_strict=comparison_mode
     )
     cut_starts = [opening_start] + [x for x in ranked_starts if abs(x - opening_start) > 0.01]
     if len(cut_starts) < cut_count:
@@ -590,11 +593,36 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
     concat_inputs = "".join(cut_labels)
     loop_seconds = 0.35
     xfade_offset = max(0.0, target_dur - loop_seconds)
+    if comparison_mode:
+        wrong_label_path = "/tmp/99_vs_1_wrong_label.txt"
+        right_label_path = "/tmp/99_vs_1_right_label.txt"
+        with open(wrong_label_path, "w", encoding="utf-8") as label_file:
+            label_file.write("99%: WRONG WAY")
+        with open(right_label_path, "w", encoding="utf-8") as label_file:
+            label_file.write("1%: RIGHT WAY")
+        video_prefix = (
+            "[game]unsharp=5:5:0.8:5:5:0.0,split=2[wrong_src][right_src];"
+            "[wrong_src]reverse,scale=1080:960:force_original_aspect_ratio=increase,"
+            "crop=1080:960,eq=saturation=0.55:contrast=0.92[tophalf];"
+            "[right_src]scale=1080:960:force_original_aspect_ratio=increase,"
+            "crop=1080:960,eq=saturation=1.15:contrast=1.08[bottomhalf];"
+            "[tophalf][bottomhalf]vstack=inputs=2[splitview];"
+            "[splitview]drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
+            f"textfile={wrong_label_path}:fontcolor=white:fontsize=48:box=1:"
+            "boxcolor=black@0.88:boxborderw=18:x=(w-text_w)/2:y=24,"
+            "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
+            f"textfile={right_label_path}:fontcolor=yellow:fontsize=48:box=1:"
+            "boxcolor=black@0.88:boxborderw=18:x=(w-text_w)/2:y=984[comparison];"
+        )
+    else:
+        video_prefix = "[game]unsharp=5:5:0.8:5:5:0.0[comparison];"
+
     filter_graph = (
         ";".join(cut_filters) + ";" +
         f"{concat_inputs}concat=n={cut_count}:v=1:a=0[game];"
-        "[game]unsharp=5:5:0.8:5:5:0.0,"
-        f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
+        + video_prefix
+        + "[comparison]"
+        + f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
         f"textfile={hook_path}:fontcolor=yellow:fontsize=64:box=1:"
         f"boxcolor=black@0.78:boxborderw=26:x=(w-text_w)/2:y=235:"
         f"enable='between(t,0,2.5)':alpha='if(lt(t,2.1),1,max(0,(2.5-t)/0.4))',"
