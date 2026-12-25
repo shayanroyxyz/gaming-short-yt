@@ -520,6 +520,8 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
         "-of", "default=noprint_wrappers=1:nokey=1", src_video
     ], text=True, timeout=60).strip())
+    if source_dur < 8.0:
+        raise RuntimeError(f"Gameplay source must be at least 8 seconds; got {source_dur:.2f}s.")
     if source_dur < segment_dur:
         raise RuntimeError("Gameplay source is shorter than one required cut.")
     ranked_starts = _score_motion_windows(src_video, source_dur, segment_dur, step=0.25)
