@@ -468,55 +468,59 @@ def _normalize_game_name(value):
 
 
 def _roblox_live_trends(parser=None, agent_trends=None):
-    """Query Roblox's public game-search API on every run; never assume a game is still hot."""
+    """Refresh a bounded Roblox subgame shortlist from live player counts."""
     if parser is None:
         parser, _lanes = _load_lane_config()
-    raw = parser.get("ROBLOX", "games", fallback="Steal a Brainrot|Grow a Garden|Brookhaven RP|Steal An Egg")
     minimum = parser.getint("ROBLOX", "minimum_live_players", fallback=25000)
-    trends = []
+    candidates = [x.strip() for x in parser.get("ROBLOX", "games", fallback="Grow a Garden|99 Nights in the Forest").split("|") if x.strip()]
+    catalog_path = os.path.join(os.path.dirname(__file__), "trend_catalog.json")
+    try:
+        with open(catalog_path, encoding="utf-8") as catalog_file:
+            catalog = json.load(catalog_file)
+        refreshed = datetime.datetime.fromisoformat(str(catalog.get("refreshed_at", "")).replace("Z", "+00:00"))
+        age = datetime.datetime.now(datetime.timezone.utc) - refreshed.astimezone(datetime.timezone.utc)
+        if age.total_seconds() <= 8 * 86400:
+            catalog_names = [str(row.get("name", "")).strip() for row in catalog.get("games", []) if isinstance(row, dict)]
+            if catalog_names:
+                candidates = catalog_names
+    except Exception:
+        pass
     if isinstance(agent_trends, dict):
-        for row in agent_trends.get("roblox", []):
-            players = int(row.get("playing", 0) or 0)
-            game_name = str(row.get("query") or row.get("name") or "").strip()
-            if game_name and players >= minimum:
-                trends.append({"configured_name": game_name, "name": str(row.get("name") or game_name),
-                               "playing": players, "place_id": row.get("place_id"), "visits": 0})
-        trends.sort(key=lambda row: row["playing"], reverse=True)
-        print("[Roblox trends] Agent live shortlist: " + json.dumps(trends, ensure_ascii=False), flush=True)
-        return trends
-    for game_name in [x.strip() for x in raw.split("|") if x.strip()]:
+        rows = agent_trends.get("roblox", [])
+        trends = [{"configured_name": str(row.get("query") or row.get("name") or ""),
+                   "name": str(row.get("name") or row.get("query") or ""),
+                   "playing": int(row.get("playing") or 0),
+                   "place_id": row.get("place_id"), "visits": int(row.get("visits") or 0)}
+                  for row in rows if isinstance(row, dict) and int(row.get("playing") or 0) >= minimum]
+        return sorted(trends, key=lambda row: row["playing"], reverse=True)
+    trends = []
+    for game_name in candidates:
         try:
             response = requests.get(
-                "https://games.roblox.com/v1/games/search",
-                params={"keyword": game_name, "limit": 10, "sortOrder": "Desc"},
-                headers={"User-Agent": "Mozilla/5.0"},
-                timeout=15,
+                "https://apis.roblox.com/search-api/omni-search",
+                params={"searchQuery": game_name, "sessionId": "0", "pageType": "Game"},
+                headers={"User-Agent": "JUST-A-STRANGER-TrendBot/1.0 (weekly game trend refresh)"},
+                timeout=18,
             )
             response.raise_for_status()
-            rows = response.json().get("data", [])
+            data = response.json()
+            rows = []
+            for group in data.get("searchResults", []):
+                if isinstance(group, dict):
+                    rows.extend(x for x in group.get("contents", []) if isinstance(x, dict))
             needle = _normalize_game_name(game_name)
-            matches = [
-                row for row in rows
-                if needle and (
-                    needle in _normalize_game_name(row.get("name", ""))
-                    or all(token in _normalize_game_name(row.get("name", "")) for token in re.findall(r"[a-z0-9]+", game_name.lower()))
-                )
-            ]
+            matches = [row for row in rows if needle and needle in _normalize_game_name(row.get("name", ""))]
             if not matches:
-                print(f"[Roblox trends] No exact search result for {game_name}; skipped.", flush=True)
+                print(f"[Roblox trends] Exact subgame not found: {game_name}; skipped.", flush=True)
                 continue
-            best = max(matches, key=lambda row: int(row.get("playing") or 0))
-            players = int(best.get("playing") or 0)
+            best = max(matches, key=lambda row: int(row.get("playerCount") or row.get("playing") or 0))
+            players = int(best.get("playerCount") or best.get("playing") or 0)
             if players < minimum:
-                print(f"[Roblox trends] {game_name}: {players:,} live players, below {minimum:,}; treated as cold.", flush=True)
+                print(f"[Roblox trends] {game_name}: {players:,} below live floor {minimum:,}; dropped.", flush=True)
                 continue
-            trends.append({
-                "configured_name": game_name,
-                "name": str(best.get("name") or game_name),
-                "playing": players,
-                "place_id": best.get("rootPlaceId") or best.get("id"),
-                "visits": int(best.get("visits") or 0),
-            })
+            trends.append({"configured_name": game_name, "name": str(best.get("name") or game_name),
+                           "playing": players, "place_id": best.get("rootPlaceId") or best.get("id"),
+                           "visits": int(best.get("totalUpVotes") or 0)})
         except Exception as exc:
             print(f"[Roblox trends] {game_name} lookup failed: {type(exc).__name__}: {exc}", flush=True)
     trends.sort(key=lambda row: row["playing"], reverse=True)
