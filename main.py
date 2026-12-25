@@ -1475,16 +1475,16 @@ def _detect_game_from_source(fname, folder=""):
     # This prevents e.g. Fortnite_Clips/[GTA6]_Clip.mp4 from being misclassified as Fortnite.
     def detect_label(raw_source):
         source = str(raw_source or "").lower().replace("_", " ").replace("-", " ")
-        if re.search(r"\\bsteal\\s+an?\\s+egg\\b", source): return "Roblox: Steal An Egg"
-        if re.search(r"\\bbrookhaven(?:\\s+rp)?\\b", source): return "Roblox: Brookhaven RP"
-        if re.search(r"\\bgrow\\s+a\\s+garden\\b", source): return "Roblox: Grow a Garden"
-        if re.search(r"\\bsteal\\s+a\\s+brainrot\\b", source): return "Roblox: Steal a Brainrot"
-        if re.search(r"\\broblox\\b", source): return "Roblox"
-        if re.search(r"\\bfortnite\\b", source): return "Fortnite"
-        if re.search(r"\\bminecraft\\b", source): return "Minecraft"
-        if re.search(r"\\b(?:gta\\s*5|gtav|grand theft auto v)\\b", source): return "GTA 5"
-        if re.search(r"\\b(?:gta\\s*6|gtavi|grand theft auto vi)\\b", source): return "GTA 6"
-        if re.search(r"\\b(?:beamng|beamng\\s*drive)\\b", source): return "BeamNG"
+        if re.search(r"\bsteal\s+an?\s+egg\b", source): return "Roblox: Steal An Egg"
+        if re.search(r"\bbrookhaven(?:\s+rp)?\b", source): return "Roblox: Brookhaven RP"
+        if re.search(r"\bgrow\s+a\s+garden\b", source): return "Roblox: Grow a Garden"
+        if re.search(r"\bsteal\s+a\s+brainrot\b", source): return "Roblox: Steal a Brainrot"
+        if re.search(r"\broblox\b", source): return "Roblox"
+        if re.search(r"\bfortnite\b", source): return "Fortnite"
+        if re.search(r"\bminecraft\b", source): return "Minecraft"
+        if re.search(r"\b(?:gta\s*5|gtav|grand theft auto v)\b", source): return "GTA 5"
+        if re.search(r"\b(?:gta\s*6|gtavi|grand theft auto vi)\b", source): return "GTA 6"
+        if re.search(r"\b(?:beamng|beamng\s*drive)\b", source): return "BeamNG"
         return ""
 
     filename = os.path.basename(str(fname or "").split("?", 1)[0])
