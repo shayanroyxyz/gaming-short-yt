@@ -1530,7 +1530,7 @@ def _motion_intensity_context(metrics):
     return "steady gameplay with lighter movement"
 
 
-def _loopify_script(script):
+def _loopify_script(script, allow_single_number=False):
     """Normalize narration without appending a generic AI loop phrase."""
     value = re.sub(r"\s+", " ", str(script or "")).strip()
     if not value:
@@ -1542,8 +1542,11 @@ def _loopify_script(script):
     words = re.findall(r"\b[\w’'-]+\b", value)
     if not 35 <= len(words) <= 75:
         raise ValueError(f"narration must contain 35–75 words; received {len(words)}")
-    if not re.match(r"^(?:\d{2,}(?:,\d{3})*|record)\b", value, re.IGNORECASE):
-        raise ValueError("the first spoken line must begin with a substantial verified number or a record claim")
+    opener_pattern = r"^(?:\d{2,}(?:,\d{3})*|record)\b"
+    if allow_single_number:
+        opener_pattern = r"^(?:1|\d{2,}(?:,\d{3})*|record)\b"
+    if not re.match(opener_pattern, value, re.IGNORECASE):
+        raise ValueError("the first spoken line must begin with a verified number, a one-rule template count, or a record claim")
     return value
 
 
@@ -2027,7 +2030,7 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         raise RuntimeError(str(validation_error)) from validation_error
     _validate_public_copy(title, script)
     _validate_game_consistency(title, script, actual_game)
-    script = _loopify_script(script)
+    script = _loopify_script(script, allow_single_number=metadata_fallback)
     agent_ok, agent_reason = _agent_system.script_agent(script)
     if not agent_ok:
         raise RuntimeError("AGENT_SCRIPT_REJECTED: " + agent_reason)
