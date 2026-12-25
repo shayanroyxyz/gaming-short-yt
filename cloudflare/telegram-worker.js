@@ -53,6 +53,12 @@ async function gh(env, method, path, body) {
   return r.status === 204 ? {} : r.json();
 }
 async function dispatch(env, workflow, inputs = {}) {
+  // The current default branch still has the legacy auto_upload workflow, which
+  // can publish directly. Never dispatch until the approval-gated PR stack is
+  // merged in the user's required order and this switch is explicitly enabled.
+  if (String(env.ENABLE_GITHUB_DISPATCH || "").toLowerCase() !== "true") {
+    throw new Error("GitHub jobs are safely paused until PRs #13 → #14 → #15 → #16 are merged in order. Telegram webhook is online.");
+  }
   const branch = env.DEFAULT_BRANCH || "main";
   await gh(env, "POST", `/actions/workflows/${workflow}/dispatches`, { ref: branch, inputs });
   return `GitHub accepted ${workflow} on ${branch}. Completion/failure notice will arrive separately.`;
