@@ -53,6 +53,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           python -m pip install --upgrade --pre yt-dlp
+      - name: Validate Telegram Worker JavaScript syntax
+        run: node --check cloudflare/telegram-worker.js
       - name: Compile all integrated modules
         run: python -m py_compile main.py render_engine.py agent_system.py schedule_utils.py telegram_bot.py
       - name: Validate Telegram Worker JavaScript syntax
