@@ -36,7 +36,7 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertNotIn("gemma2-9b-it", models)
 
     def test_source_selection_downloads_and_validates_local_clip(self):
-        local_clip = "/tmp/gta_source_window.mp4"
+        local_clip = "/tmp/fortnite_source_window.mp4"
         if os.path.exists(local_clip):
             os.remove(local_clip)
 
@@ -47,7 +47,7 @@ class PipelineRegressionTests(unittest.TestCase):
                 def fake_check_output(cmd, **kwargs):
                     if cmd[:2] == ["rclone", "lsjson"]:
                         if cmd[2].startswith("mega:"):
-                            return json.dumps([{"Name": "[GTA6]_Clip_42.mp4", "IsDir": False}])
+                            return json.dumps([{"Name": "[Fortnite]_Clip_42.mp4", "IsDir": False}])
                         return "[]"
                     if cmd[0] == "ffprobe":
                         return next(ffprobe_results)
@@ -69,17 +69,17 @@ class PipelineRegressionTests(unittest.TestCase):
                      patch.object(main.subprocess, "run", side_effect=fake_run), \
                      patch.object(main.random, "choice", side_effect=lambda values: values[0]):
                     history = {"used_windows": [], "used_topics": []}
-                    result = main.stream_unique_action_clips(history, "gta6")
+                    result = main.stream_unique_action_clips(history, "fortnite")
 
                 fname, selected_path, source_hash, start_second, source_duration, source_key = result
-                self.assertEqual(fname, "[GTA6]_Clip_42.mp4")
+                self.assertEqual(fname, "[Fortnite]_Clip_42.mp4")
                 self.assertEqual(selected_path, local_clip)
                 self.assertTrue(os.path.isfile(selected_path))
                 self.assertEqual(len(source_hash), 64)
                 self.assertEqual(start_second, 0.0)
                 self.assertEqual(source_duration, 65.0)
-                self.assertEqual(source_key, "mega:[GTA6]_Clip_42.mp4")
-                self.assertIn("mega:[GTA6]_Clip_42.mp4@0s", history["used_sources"])
+                self.assertEqual(source_key, "mega:[Fortnite]_Clip_42.mp4")
+                self.assertIn("mega:[Fortnite]_Clip_42.mp4@0s", history["used_sources"])
 
         if os.path.exists(local_clip):
             os.remove(local_clip)
