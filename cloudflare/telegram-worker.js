@@ -59,7 +59,8 @@ async function dispatch(env, workflow, inputs = {}) {
 }
 async function readRepoFile(env, path) {
   const item = await gh(env, "GET", `/contents/${encodeURIComponent(path).replace(/%2F/g, "/")}?ref=${encodeURIComponent(env.DEFAULT_BRANCH || "main")}`);
-  return atob((item.content || "").replace(/\n/g, ""));
+  const binary = atob((item.content || "").replace(/\n/g, ""));
+  return new TextDecoder().decode(Uint8Array.from(binary, c => c.charCodeAt(0)));
 }
 async function saveRejectionFeedback(env, runId, reason) {
   const path = "/contents/rejection_feedback.json";
