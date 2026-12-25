@@ -239,13 +239,12 @@ class PipelineRegressionTests(unittest.TestCase):
         payload = {
             "hook": "HIDDEN GAME DETAIL",
             "script": script,
-            "title": "GTA 6: The Hidden Truth?",
-            "comment": "Did you notice it?",
-            "creative_angle": "story_fact",
+            "title": "Roblox: The Hidden Detail",
+            "comment": "Would you test it?",
+            "creative_angle": "clip_focused",
         }
-        parsed = main._parse_strict_ai_json(json.dumps(payload))
-        self.assertLessEqual(len(parsed["script"].split()), 62)
-        self.assertTrue(parsed["script"].endswith("?"))
+        with self.assertRaises(ValueError):
+            main._parse_strict_ai_json(json.dumps(payload))
 
     def test_series_title_puts_hook_first_and_episode_tag_last(self):
         title = main._format_series_title(
