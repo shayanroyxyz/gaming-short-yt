@@ -63,7 +63,9 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install --upgrade --pre yt-dlp
       - name: Compile all integrated modules
-        run: python -m py_compile main.py render_engine.py agent_system.py schedule_utils.py
+        run: python -m py_compile main.py render_engine.py agent_system.py schedule_utils.py telegram_bot.py
+      - name: Validate Telegram Worker JavaScript syntax
+        run: node --check cloudflare/telegram-worker.js
       - name: Run agent, schedule, lane and fallback regression tests
         run: |
           python -m unittest discover -s tests -p 'test_agent_system.py' -v
