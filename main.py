@@ -802,8 +802,31 @@ def _yt_dlp_metadata(url):
         return None
 
 
+def _commons_request(url, *, params=None, stream=False, timeout=(30, 120)):
+    """Commons requests identify the project/operator and back off on rate limits."""
+    headers = {
+        "User-Agent": "JUST-A-STRANGER-VideoBot/1.1 (licensed Minecraft gameplay reuse; contact: shayanroy80@gmail.com)",
+        "Accept": "application/json, video/webm, video/mp4, */*",
+    }
+    delays = (5, 15, 45)
+    for attempt in range(len(delays) + 1):
+        response = requests.get(
+            url, params=params, headers=headers, stream=stream, timeout=timeout
+        )
+        if response.status_code != 429:
+            response.raise_for_status()
+            return response
+        response.close()
+        if attempt >= len(delays):
+            raise RuntimeError("Wikimedia Commons returned HTTP 429 after 5s/15s/45s backoff.")
+        delay = delays[attempt]
+        print(f"[Commons] HTTP 429; identified client retry {attempt + 1}/3 in {delay}s.", flush=True)
+        time.sleep(delay)
+    raise RuntimeError("Commons request retry loop exhausted.")
+
+
 def _download_commons_gameplay(url, label, hist, declared_license=""):
-    """Download a Wikimedia Commons file only after API-confirmed license and creator metadata."""
+    """API-verify Commons rights, retry politely, prefer a 720p transcode, then cache."""
     parsed = urllib.parse.urlparse(url)
     if parsed.netloc.lower() not in ("commons.wikimedia.org", "www.commons.wikimedia.org"):
         return None
@@ -814,14 +837,16 @@ def _download_commons_gameplay(url, label, hist, declared_license=""):
     filename = urllib.parse.unquote(filename_match.group(1)).replace("_", " ")
     if not filename.lower().endswith((".webm", ".mp4", ".ogv", ".mkv")):
         return None
-    api_response = requests.get(
+
+    api_response = _commons_request(
         "https://commons.wikimedia.org/w/api.php",
-        params={"action": "query", "format": "json", "prop": "imageinfo",
-                "iiprop": "url|extmetadata|size", "titles": "File:" + filename},
-        headers={"User-Agent": "JUST-A-STRANGER-VideoBot/1.0 (licensed gameplay reuse)"},
-        timeout=30,
+        params={
+            "action": "query", "format": "json", "prop": "imageinfo",
+            "iiprop": "url|extmetadata|size", "iiurlwidth": 1280,
+            "titles": "File:" + filename,
+        },
+        timeout=(30, 60),
     )
-    api_response.raise_for_status()
     pages = api_response.json().get("query", {}).get("pages", {})
     page = next(iter(pages.values()), {})
     info = (page.get("imageinfo") or [{}])[0]
@@ -851,18 +876,26 @@ def _download_commons_gameplay(url, label, hist, declared_license=""):
     if os.path.isfile(cache_path) and os.path.getsize(cache_path) >= 100_000:
         print(f"[source-cache] Reusing Commons-licensed Minecraft clip: {cache_path}", flush=True)
         return label, cache_path, source_hash, 0.0, 13.95, source_key
-    raw_path = "/tmp/commons_minecraft_source" + os.path.splitext(filename)[1].lower()
-    response = requests.get(
-        info["url"], headers={"User-Agent": "JUST-A-STRANGER-VideoBot/1.0"},
-        stream=True, timeout=(30, 120),
-    )
-    response.raise_for_status()
+
+    # The API's url is the canonical direct file address. Use a video transcode
+    # only when Commons actually supplies one; never mistake a poster thumbnail for video.
+    download_url = info.get("url")
+    transcode_url = info.get("thumburl")
+    if transcode_url and urllib.parse.urlparse(transcode_url).path.lower().endswith((".webm", ".mp4", ".ogv")):
+        download_url = transcode_url
+        print("[Commons] Using API-provided transcoded video derivative.", flush=True)
+    else:
+        print("[Commons] No video transcode exposed; using API-provided direct file URL and downscaling locally.", flush=True)
+
+    raw_path = "/tmp/commons_minecraft_source" + os.path.splitext(urllib.parse.urlparse(download_url).path)[1].lower()
+    response = _commons_request(download_url, stream=True, timeout=(30, 180))
     written = 0
     with open(raw_path, "wb") as raw_file:
-        for chunk in response.iter_content(chunk_size=1024 * 1024):
+        for chunk in response.iter_content(chunk_size=512 * 1024):
             if chunk:
                 raw_file.write(chunk)
                 written += len(chunk)
+    response.close()
     if written < 100_000:
         raise RuntimeError(f"Commons download too small: {written} bytes.")
     actual_duration = float(subprocess.check_output(
@@ -879,9 +912,9 @@ def _download_commons_gameplay(url, label, hist, declared_license=""):
     subprocess.run(
         ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", raw_path,
          "-t", f"{window_seconds:.3f}", "-map", "0:v:0", "-map", "0:a?",
-         "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
-         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-         "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", output_path],
+         "-vf", "scale='min(1280,iw)':'min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+         "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", output_path],
         check=True, capture_output=True, text=True, timeout=180,
     )
     if not os.path.isfile(output_path) or os.path.getsize(output_path) < 100_000:
@@ -890,11 +923,10 @@ def _download_commons_gameplay(url, label, hist, declared_license=""):
     shutil.copy2(output_path, cache_path)
     print(
         f"[Commons] Downloaded and cached {label}: {actual_duration:.2f}s source, "
-        f"{window_seconds:.2f}s local clip; creator={creator}; license={license_name}.",
+        f"{window_seconds:.2f}s local clip (max 1280x720); creator={creator}; license={license_name}.",
         flush=True,
     )
     return label, cache_path, source_hash, 0.0, window_seconds, source_key
-
 
 def _external_window_from_candidate(url, label, hist, declared_license=""):
     """Download one non-overlapping licensed window, never an entire long video."""
