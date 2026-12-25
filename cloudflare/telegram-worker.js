@@ -195,11 +195,13 @@ export default {
       return new Response("Ignored", { status: 200 });
     if (update.callback_query) {
       // Run both Telegram acknowledgements concurrently; dispatch stays in waitUntil.
-      await Promise.allSettled([
+      const acknowledgement = Promise.allSettled([
         tg(env, "answerCallbackQuery", { callback_query_id: update.callback_query.id,
           text: "Mil gaya, kaam shuru" }),
         say(env, chat, "Mil gaya, kaam shuru.")
       ]);
+      await Promise.race([acknowledgement, new Promise(resolve => setTimeout(resolve, 1800))]);
+      ctx.waitUntil(acknowledgement);
       ctx.waitUntil(processUpdate(env, update).catch(async e => {
         await say(env, chat, `Kaam start nahi hua: ${String(e.message || e).slice(0, 250)}`).catch(() => {});
       }));
