@@ -1,7 +1,8 @@
 /**
  * JUST A STRANGER Telegram webhook control plane.
  * Fast path: answerCallbackQuery + "Mil gaya, kaam shuru" before ctx.waitUntil().
- * Required Worker secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, GITHUB_ACTIONS_TOKEN.
+ * Required Worker secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET.
+ * GITHUB_ACTIONS_TOKEN is required only when ENABLE_GITHUB_DISPATCH=true.
  * Required vars: GITHUB_REPO, DEFAULT_BRANCH, ALLOWED_CHAT_ID, ALLOWED_USER_ID.
  * Required KV binding: BOT_STATE.
  */
@@ -42,8 +43,11 @@ function laneMenu() {
   ] };
 }
 async function gh(env, method, path, body) {
+  if (String(env.ENABLE_GITHUB_DISPATCH || "").toLowerCase() !== "true") {
+    throw new Error("Dispatch OFF hai, merge ke baad chalega.");
+  }
   const token = env.GITHUB_ACTIONS_TOKEN;
-  if (!token) throw new Error("GitHub Actions token is not configured on the Worker.");
+  if (!token) throw new Error("GITHUB_ACTIONS_TOKEN is required only after dispatch is enabled.");
   const r = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO || REPO_DEFAULT}${path}`, {
     method, headers: { accept: "application/vnd.github+json", authorization: `Bearer ${token}`,
       "x-github-api-version": "2022-11-28", ...(body ? { "content-type": "application/json" } : {}) },
@@ -57,7 +61,7 @@ async function dispatch(env, workflow, inputs = {}) {
   // can publish directly. Never dispatch until the approval-gated PR stack is
   // merged in the user's required order and this switch is explicitly enabled.
   if (String(env.ENABLE_GITHUB_DISPATCH || "").toLowerCase() !== "true") {
-    throw new Error("GitHub jobs are safely paused until PRs #13 → #14 → #15 → #16 are merged in order. Telegram webhook is online.");
+    throw new Error("Dispatch OFF hai, merge ke baad chalega.");
   }
   const branch = env.DEFAULT_BRANCH || "main";
   await gh(env, "POST", `/actions/workflows/${workflow}/dispatches`, { ref: branch, inputs });
@@ -69,6 +73,16 @@ async function readRepoFile(env, path) {
   return new TextDecoder().decode(Uint8Array.from(binary, c => c.charCodeAt(0)));
 }
 async function saveRejectionFeedback(env, runId, reason) {
+  if (!env.GITHUB_ACTIONS_TOKEN) {
+    const key = "rejection_feedback";
+    let rows = [];
+    try { rows = JSON.parse(await env.BOT_STATE.get(key) || "[]"); } catch {}
+    if (!Array.isArray(rows)) rows = [];
+    rows.push({ run_id: String(runId), reason: String(reason).slice(0, 500),
+      recorded_at: new Date().toISOString() });
+    await env.BOT_STATE.put(key, JSON.stringify(rows.slice(-30)));
+    return;
+  }
   const path = "/contents/rejection_feedback.json";
   let rows = [], sha;
   try {
@@ -86,12 +100,17 @@ async function saveRejectionFeedback(env, runId, reason) {
     branch: env.DEFAULT_BRANCH || "main", ...(sha ? { sha } : {}) });
 }
 async function latestRun(env) {
+  if (String(env.ENABLE_GITHUB_DISPATCH || "").toLowerCase() !== "true" || !env.GITHUB_ACTIONS_TOKEN)
+    return "Dispatch OFF hai, merge ke baad chalega. GitHub run status abhi read nahi kiya gaya.";
   const data = await gh(env, "GET", "/actions/runs?per_page=1");
   const run = data.workflow_runs?.[0];
   if (!run) return "No GitHub Actions run found.";
   return `Latest: ${run.name}\nStatus: ${run.status} / ${run.conclusion || "running"}\n${run.html_url}`;
 }
 async function queueStatus(env) {
+  if (!env.GITHUB_ACTIONS_TOKEN) {
+    return "Queue Status: GitHub queue abhi read nahi ho sakti; GITHUB_ACTIONS_TOKEN dispatch enable hone ke baad hi chahiye. Dispatch OFF hai, koi job start nahi hui.";
+  }
   let items = [], next = null;
   try {
     const q = JSON.parse(await readRepoFile(env, "render_queue.json"));
@@ -112,6 +131,9 @@ async function queueStatus(env) {
 }
 
 async function todayReport(env) {
+  if (!env.GITHUB_ACTIONS_TOKEN) {
+    return "Today Report: GitHub history read unavailable while dispatch is OFF. Koi upload ya publish start nahi hua.";
+  }
   const history = JSON.parse(await readRepoFile(env, "history.json").catch(() => "{}"));
   const rows = Array.isArray(history.recent_creative_entries) ? history.recent_creative_entries : [];
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
@@ -141,6 +163,8 @@ async function handleAction(env, chatId, action, fromId) {
     return say(env, chatId, `Lane saved: ${lane.toUpperCase()}`, await mainMenu(env));
   }
   if (action === "make" || action === "dry") {
+    if (String(env.ENABLE_GITHUB_DISPATCH || "").toLowerCase() !== "true")
+      return say(env, chatId, "Dispatch OFF hai, merge ke baad chalega.", await mainMenu(env));
     const lane = await env.BOT_STATE.get("selected_lane") || "auto";
     // The existing main-branch workflow always runs with DRY_RUN=true and sends
     // an approval-gated preview. No direct upload can occur here.
@@ -148,8 +172,12 @@ async function handleAction(env, chatId, action, fromId) {
     const label = action === "dry" ? "Dry Run" : "Render";
     return say(env, chatId, `${label} accepted for ${lane.toUpperCase()}. Upload needs your approval.\\n${detail}`);
   }
-  if (action === "repair") return say(env, chatId, await dispatch(env, "self_repair.yml"));
-  if (action === "status") return say(env, chatId, await dispatch(env, "cloud_status.yml"), await mainMenu(env));
+  if (action === "repair") {
+    if (String(env.ENABLE_GITHUB_DISPATCH || "").toLowerCase() !== "true")
+      return say(env, chatId, "Dispatch OFF hai, merge ke baad chalega.", await mainMenu(env));
+    return say(env, chatId, await dispatch(env, "self_repair.yml"));
+  }
+  if (action === "status") return say(env, chatId, await latestRun(env), await mainMenu(env));
   if (action === "queue") return say(env, chatId, await queueStatus(env), await mainMenu(env));
   if (action === "report") return say(env, chatId, await todayReport(env), await mainMenu(env));
   if (action === "delete") return say(env, chatId,
@@ -157,7 +185,11 @@ async function handleAction(env, chatId, action, fromId) {
     inline_keyboard: [[{ text: "⚠️ Haan, Delete Last", callback_data: "delete_confirm" }],
       [{ text: "Nahi, Cancel", callback_data: "menu" }]]
   });
-  if (action === "delete_confirm") return say(env, chatId, await dispatch(env, "delete_last.yml"), await mainMenu(env));
+  if (action === "delete_confirm") {
+    if (String(env.ENABLE_GITHUB_DISPATCH || "").toLowerCase() !== "true")
+      return say(env, chatId, "Dispatch OFF hai, merge ke baad chalega. Delete nahi hua.", await mainMenu(env));
+    return say(env, chatId, await dispatch(env, "delete_last.yml"), await mainMenu(env));
+  }
   if (action.startsWith("approve:")) {
     const runId = action.split(":")[1];
     if (!/^\d+$/.test(runId)) throw new Error("Invalid approved run reference.");
@@ -210,9 +242,16 @@ async function processUpdate(env, update) {
 }
 export default {
   async fetch(request, env, ctx) {
-    if (request.method === "GET") return Response.json({ ok: true, service: "JUST A STRANGER Telegram webhook", configured: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_WEBHOOK_SECRET && env.GITHUB_ACTIONS_TOKEN && env.BOT_STATE) });
+    if (request.method === "GET") return Response.json({
+      ok: true, service: "JUST A STRANGER Telegram webhook",
+      configured: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_WEBHOOK_SECRET && env.BOT_STATE),
+      dispatch_enabled: String(env.ENABLE_GITHUB_DISPATCH || "").toLowerCase() === "true",
+      github_token_required: String(env.ENABLE_GITHUB_DISPATCH || "").toLowerCase() === "true"
+    });
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
-    if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_WEBHOOK_SECRET || !env.GITHUB_ACTIONS_TOKEN || !env.BOT_STATE)
+    const dispatchEnabled = String(env.ENABLE_GITHUB_DISPATCH || "").toLowerCase() === "true";
+    if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_WEBHOOK_SECRET || !env.BOT_STATE ||
+        (dispatchEnabled && !env.GITHUB_ACTIONS_TOKEN))
       return new Response("Worker configuration incomplete.", { status: 503 });
     if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.TELEGRAM_WEBHOOK_SECRET)
       return new Response("Forbidden", { status: 403 });
@@ -224,10 +263,7 @@ export default {
     const ownerChat = String(env.ALLOWED_CHAT_ID || "");
     if (!owner || !ownerChat) return new Response("Owner allowlist is not configured.", { status: 503 });
     if (String(actor || "") !== owner || String(chat || "") !== ownerChat) {
-      if (update.callback_query) {
-        await tg(env, "answerCallbackQuery", { callback_query_id: update.callback_query.id,
-          text: "Not authorized" }).catch(() => {});
-      }
+      // Silent drop: unauthorized users receive no callback acknowledgement or message.
       return new Response("Ignored", { status: 200 });
     }
     const updateKey = `update:${update.update_id}`;
