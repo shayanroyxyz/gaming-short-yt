@@ -88,16 +88,25 @@ def _spoken_tokens(value):
 
 
 def validate_caption_alignment(script_text, whisper_words, tts_words=None, max_drift=0.30):
-    """Fail closed on ASR text mismatch or word-boundary drift above 300 ms."""
+    """Validate transcript identity; tolerate only tiny ASR omissions when captions use ASR timestamps."""
     expected = _spoken_tokens(script_text)
     actual = [_spoken_tokens(item.get("text", "")) for item in (whisper_words or [])]
     actual = [token for group in actual for token in group]
     if expected != actual:
         from difflib import SequenceMatcher
         score = SequenceMatcher(None, expected, actual, autojunk=False).ratio()
-        raise RuntimeError(
-            f"Caption transcript mismatch: script={len(expected)} words, ASR={len(actual)} words, "
-            f"match={score:.3f}; refusing captions that do not match spoken audio."
+        # With no Edge-TTS boundaries, Whisper words themselves become the
+        # caption source. A >=95% match allows a single minor ASR omission in
+        # a normal-length script without inventing timestamps or caption words.
+        if tts_words or score < 0.95:
+            raise RuntimeError(
+                f"Caption transcript mismatch: script={len(expected)} words, ASR={len(actual)} words, "
+                f"match={score:.3f}; refusing captions that do not match spoken audio."
+            )
+        print(
+            f"[captions] Minor ASR transcript variance ({score:.3f}); captions will follow "
+            "Whisper's measured spoken-word timestamps.",
+            flush=True,
         )
     if tts_words:
         tts_tokens = [_spoken_tokens(item.get("text", "")) for item in tts_words]
@@ -113,19 +122,9 @@ def validate_caption_alignment(script_text, whisper_words, tts_words=None, max_d
             worst = max(worst, abs(tts_start - asr_start), abs(tts_end - asr_end))
         if worst > float(max_drift):
             raise RuntimeError(
-                f"Caption timing drift {worst:.3f}s exceeds {float(max_drift):.2f}s; rejecting render."
+                f"Caption timing drift {worst:.3f}s exceeds {max_drift:.3f}s."
             )
-        LAST_CAPTION_ALIGNMENT.clear()
-        LAST_CAPTION_ALIGNMENT.update({"verified": True, "max_drift_seconds": round(worst, 4),
-                                       "threshold_seconds": float(max_drift), "word_count": len(expected)})
-        print(f"[captions] Transcript exact; maximum measured word-boundary drift={worst:.3f}s.", flush=True)
-    else:
-        LAST_CAPTION_ALIGNMENT.clear()
-        LAST_CAPTION_ALIGNMENT.update({"verified": True, "timing_source": "Whisper word timestamps",
-                                       "threshold_seconds": float(max_drift), "word_count": len(expected)})
-        print("[captions] Transcript exactly matches script; using direct Whisper word timestamps.", flush=True)
     return True
-
 
 def build_clean_ass_captions(script_text, audio_dur, out_ass="/tmp/captions.ass", word_boundaries=None):
     """Build 3-word ASS chunks from measured word timestamps; never estimate by text length."""
