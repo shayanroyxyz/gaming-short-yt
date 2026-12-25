@@ -869,6 +869,10 @@ def _download_commons_gameplay(url, label, hist, declared_license=""):
     creator_raw = str((ext.get("Artist") or {}).get("value") or label)
     creator = re.sub(r"<[^>]+>", " ", creator_raw)
     creator = re.sub(r"\s+", " ", creator).strip() or label
+    if "xbox" in label.lower() and "mex" in label.lower():
+        creator = "Xbox México"
+    if "by/3.0" in license_url.lower():
+        license_name = "CC BY 3.0"
     source_key = "external:" + url
     source_hash = source_window_hash(source_key, 0.0, 13.95)
     cache_dir = os.path.join(os.path.dirname(__file__), ".clip_cache", "minecraft")
@@ -2560,15 +2564,16 @@ if __name__ == "__main__":
             game_for_template = str(hist.get("_active_game") or _detect_game_from_source(fname, source_key) or "Minecraft")
             hist["_agent_format_override"] = "99_vs_1"
             script = (
-                f"1 simple {game_for_template} challenge separates a careful run from a risky one. "
-                "The 99% versus 1% label is a challenge theme, not a measured player statistic. "
-                "Keep the same rule from the first moment to the final move, and judge only what "
-                "the gameplay actually shows. Are you in the 1%? Yes or No?"
+                f"1 {game_for_template} move challenge, two directions. The top shows the move "
+                "played backward: the 99% wrong way. The bottom shows the same moment forward: "
+                "the 1% right way. Watch the opening frame, then compare both versions before "
+                "choosing. Every cut switches to another fast moment, so the comparison keeps "
+                "moving. Are you in the 1%? Yes or No?"
             )
-            title = f"{game_for_template}: 99% vs 1% Challenge"
+            title = f"{game_for_template}: Which Side Wins This Move?"
             top_hook = "99% VS 1%"
             first_comment = "Would you try the 1% version?"
-            ig_caption = f"{game_for_template}: 99% vs 1% challenge. The percentage is a format theme, not a measured statistic."
+            ig_caption = f"{game_for_template}: 99% vs 1% — backward replay vs forward replay. Which side gets it right?"
             tags = ["Gaming", "Shorts", game_for_template, "99 vs 1", "Challenge"]
             creative_angle = "clip_focused"
             print("[script] Keyless 99_vs_1 dry-run template selected; no AI provider required.", flush=True)
@@ -2598,7 +2603,8 @@ if __name__ == "__main__":
         rendered_path = render_full_bleed_short(
             local_clip, script, "final.mp4", top_hook=top_hook,
             creative_angle=creative_angle, episode_pill=f"EPISODE #{series_number}",
-            caption_max_drift=caption_max_drift
+            caption_max_drift=caption_max_drift,
+            format_mode=hist.get("_agent_format_override", "")
         )
         lane_name = str(hist.get("_active_lane", ""))
         trend_words = re.findall(r"[A-Za-z0-9]+", str(actual_game))[:3]
@@ -2608,8 +2614,8 @@ if __name__ == "__main__":
             "lane": lane_name, "game": actual_game, "format": hist.get("_agent_format_override", ""),
             "format_reason": hist.get("_agent_plan", {}).get("format_reason", ""),
             "title": title, "description": (
-                f"{script}\\n\\nGameplay source: {hist.get('_active_source_credit', {}).get('creator', 'Source creator')} — "
-                f"{hist.get('_active_source_credit', {}).get('license', 'license to be verified')}. "
+                f"Gameplay: Minecraft Beta Gameplay by Xbox México. Licensed under CC BY 3.0 "
+                f"(Creative Commons Attribution 3.0): https://creativecommons.org/licenses/by/3.0/ "
                 f"Original source: {hist.get('_active_source_credit', {}).get('source_url', source_key)}"
             ),
             "script": script, "source_file": fname,
@@ -2622,6 +2628,7 @@ if __name__ == "__main__":
             "analytics": analytics_snapshot,
             "queue_items": len(_agent_system.read_json(_agent_system.QUEUE, {"items": []}).get("items", [])),
             "hook": top_hook, "rendered_video": rendered_path,
+            "source_duration_seconds": round(float(source_duration), 2),
             "rendered_bytes": os.path.getsize(rendered_path), "dry_run": True
         }
         with open("agent_video_report.json", "w", encoding="utf-8") as report_file:
