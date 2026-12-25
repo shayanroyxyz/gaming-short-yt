@@ -4,6 +4,16 @@ import main
 
 
 class Fix4LaneFallbackTests(unittest.TestCase):
+    def test_explicit_filename_game_overrides_wrong_folder_label(self):
+        self.assertEqual(
+            main._detect_game_from_source("Fortnite_Clips/[GTA6]_Clip_316.mp4"),
+            "GTA 6",
+        )
+        self.assertEqual(
+            main._detect_game_from_source("Minecraft_Clips/[Fortnite]_Clip_001.mp4"),
+            "Fortnite",
+        )
+
     def test_random_lane_accepts_only_configured_games(self):
         self.assertTrue(main._lane_matches_source("random_viral", "Roblox_Clips/roblox_match.mp4"))
         self.assertTrue(main._lane_matches_source("random_viral", "Fortnite_Clips/fortnite_match.mp4"))
