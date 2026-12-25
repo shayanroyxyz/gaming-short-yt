@@ -347,7 +347,7 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertIn("boxborderw=30", graph)
         self.assertIn("y=420", graph)
         self.assertIn("between(t,0,2.5)", graph)
-        self.assertIn("crop=iw:ih*0.48:0:ih*0.52", graph)
+        self.assertIn("crop=iw:ih*0.48:0:ih*0.26", graph)
         self.assertIn("zoompan=z=", graph)
         self.assertNotIn("episode_pill", graph)
         self.assertNotIn("EPISODE", graph)
