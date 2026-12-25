@@ -2269,17 +2269,17 @@ if __name__ == "__main__":
         print(f"[Agent Plan] lane={agent_plan['lane']} format={agent_plan['format']} reason={agent_plan['format_reason']}", flush=True)
         queue_trends = hist.get("_agent_trends", {})
         queue_items = []
-        for lane_name, game_name, formats in (
-            ("roblox", "Roblox", ("storytelling", "ranking", "challenge")),
-            ("fortnite", "Fortnite", ("storytelling", "ranking", "challenge")),
-            ("minecraft", "Minecraft", ("storytelling", "ranking", "challenge")),
-            ("facts", "Gaming Facts", ("storytelling", "ranking", "myth_fact")),
-            ("random_viral", "Random Gaming", ("storytelling", "ranking", "challenge")),
-        ):
-            for fmt in formats:
-                queue_items.append({"lane": lane_name, "game": game_name, "format": fmt,
-                                    "topic_hint": "Use current verified trend at render time",
-                                    "publish_enabled": False})
+        queue_lane_cycle = [
+            ("roblox", "Roblox"), ("fortnite", "Fortnite"), ("minecraft", "Minecraft"),
+            ("facts", "Gaming Facts"), ("random_viral", "Random Gaming")
+        ]
+        queue_formats = ("storytelling", "ranking", "challenge", "myth_fact")
+        for queue_index in range(18):
+            lane_name, game_name = queue_lane_cycle[queue_index % len(queue_lane_cycle)]
+            fmt = queue_formats[(queue_index // len(queue_lane_cycle)) % len(queue_formats)]
+            queue_items.append({"lane": lane_name, "game": game_name, "format": fmt,
+                                "topic_hint": "Resolve exact game/topic from current verified trend when rendered",
+                                "publish_enabled": False})
         queue_result = _agent_system.scheduler_agent(queue_items, dry_run=False)
         print(f"[Agent Queue] prepared={len(queue_result.get('items', []))} ideas across 3 days; publish_enabled=false", flush=True)
         selection = stream_unique_action_clips(hist, focus)
