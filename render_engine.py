@@ -455,7 +455,7 @@ def select_opening_window(src_video, ranked_starts, duration, label="visual-gate
 
 
 
-def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.mp4", top_hook="", creative_angle="clip_focused", voice_audio_override=None, episode_pill="", caption_max_drift=0.30):
+def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.mp4", top_hook="", creative_angle="clip_focused", voice_audio_override=None, voice_word_boundaries_override=None, episode_pill="", caption_max_drift=0.30):
     """Render a 22–32 second vertical Short with fast, motion-ranked action cuts."""
     if not os.path.isfile(src_video) or os.path.getsize(src_video) < 100_000:
         raise RuntimeError(f"Source video is missing or too small: {src_video}")
@@ -465,7 +465,7 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
             "ffprobe", "-v", "error", "-show_entries", "format=duration",
             "-of", "default=noprint_wrappers=1:nokey=1", mp3_path
         ], text=True, timeout=60).strip())
-        voice_used, word_boundaries = "synthetic-preflight", None
+        voice_used, word_boundaries = "synthetic-preflight", voice_word_boundaries_override
     else:
         tts_result = synthesize_human_voice(script_text)
         mp3_path, audio_dur, voice_used = tts_result[:3]
@@ -669,13 +669,14 @@ def run_ffmpeg_self_test():
         "That tiny reaction is why this driving system still surprises players. "
         "Skill or luck? Pick a side—because this car keeps moving."
     )
-    _, voice_duration, voice_name, _ = synthesize_human_voice(script, out_mp3=voice)
-    if not (18.0 <= voice_duration <= 26.0):
-        raise RuntimeError(f"Preflight TTS fixture must naturally land in 18–26 seconds; got {voice_duration:.2f}s")
+    _, voice_duration, voice_name, voice_boundaries = synthesize_human_voice(script, out_mp3=voice)
+    if not (22.0 <= voice_duration <= 32.0):
+        raise RuntimeError(f"Preflight TTS fixture must naturally land in 22–32 seconds; got {voice_duration:.2f}s")
     print(f"[preflight] TTS fixture generated with {voice_name}; natural duration={voice_duration:.2f}s")
     rendered = render_full_bleed_short(
         source, script, output, top_hook="THAT LANDING WAS IMPOSSIBLE",
-        creative_angle="clip_focused", voice_audio_override=voice
+        creative_angle="clip_focused", voice_audio_override=voice,
+        voice_word_boundaries_override=voice_boundaries
     )
     probe = subprocess.check_output([
         "ffprobe", "-v", "error", "-select_streams", "v:0",
@@ -685,7 +686,7 @@ def run_ffmpeg_self_test():
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
         "-of", "default=noprint_wrappers=1:nokey=1", rendered
     ], text=True, timeout=30).strip())
-    if probe != "1080x1920" or not (18.0 <= duration <= 26.0):
+    if probe != "1080x1920" or not (22.0 <= duration <= 32.0):
         raise RuntimeError(f"Preflight output invalid: size={probe}, duration={duration:.3f}s")
     print(
         f"FFMPEG_PREFLIGHT_OK: {rendered}; video={probe}; duration={duration:.3f}s; "
