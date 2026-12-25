@@ -273,7 +273,15 @@ def _metadata_template_package(fname, game, lane, content_format, context):
     trend_line = (f"{number} live players were reported for {topic} in the checked trend snapshot."
                   if has_live_count else f"1 named topic anchors this {game} fallback.")
     fmt = str(content_format or "storytelling").lower()
-    if fmt == "ranking" and len(trend_rows) >= 3:
+    if fmt == "99_vs_1":
+        # The label is a format device, not a measured claim about player prevalence.
+        script = (f"1 simple {game} challenge separates the careful run from the risky one. "
+                  "The 99% versus 1% label is only a challenge theme, not a real player statistic. "
+                  "Watch the same gameplay rule from start to finish, and judge the result only by "
+                  "what the footage actually shows. No invented win or hidden mechanic. "
+                  "Would you try the 1% version?")
+        title = f"{game}: 99% vs 1% Challenge"
+    elif fmt == "ranking" and len(trend_rows) >= 3:
         ranked = sorted((x for x in trend_rows if isinstance(x, dict) and x.get("playing")),
                         key=lambda x: int(x.get("playing", 0)), reverse=True)[:3]
         if len(ranked) == 3:
@@ -861,12 +869,12 @@ def _external_window_from_candidate(url, label, hist, declared_license=""):
                  "-of", "default=noprint_wrappers=1:nokey=1", output_path],
                 text=True, timeout=30,
             ).strip())
-            if not (58.5 <= live_duration <= 66.0):
+            if not (8.0 <= live_duration <= 40.0):
                 raise RuntimeError(f"Streamlink recording duration invalid: {live_duration:.2f}s.")
             # Use the capture epoch as the live-stream segment key so each new recording
             # is distinct while an already-recorded segment still hashes identically.
             start_second = float(int(time.time()))
-            window_seconds = 65.0
+            window_seconds = min(35.0, live_duration)
             source_duration = float(metadata.get("duration") or window_seconds)
             source_hash = source_window_hash(source_key, start_second, window_seconds)
             if source_hash in used_hashes:
@@ -882,16 +890,16 @@ def _external_window_from_candidate(url, label, hist, declared_license=""):
         source_duration = float(metadata.get("duration") or 0)
     except (TypeError, ValueError):
         source_duration = 0.0
-    if source_duration < 58.5:
+    if source_duration < 8.0:
         print(f"[yt-dlp] {label}: source too short ({source_duration:.2f}s).", flush=True)
         return None
 
-    window_seconds = min(65.0, source_duration)
+    window_seconds = min(35.0, source_duration)
     window_count = int((source_duration - window_seconds) // 65.0) + 1
-    candidate_starts = [float(index * 65.0) for index in range(window_count)]
+    candidate_starts = [float(index * 35.0) for index in range(window_count)]
     available_starts = [
         start for start in candidate_starts
-        if all(abs(start - previous) >= 65.0 for previous in starts_used)
+        if all(abs(start - previous) >= 35.0 for previous in starts_used)
         and source_window_hash(source_key, start, window_seconds) not in used_hashes
     ]
     if not available_starts:
@@ -996,7 +1004,7 @@ def _external_window_from_candidate(url, label, hist, declared_license=""):
                          "-of", "default=noprint_wrappers=1:nokey=1", output_path],
                         text=True, timeout=30,
                     ).strip())
-                    if not (58.5 <= cobalt_duration <= 66.0):
+                    if not (8.0 <= cobalt_duration <= 40.0):
                         raise RuntimeError(f"Cobalt clip duration invalid: {cobalt_duration:.2f}s.")
                     source_hash = source_window_hash(source_key, 0.0, cobalt_duration)
                     if source_hash not in used_hashes:
@@ -1069,8 +1077,8 @@ def _discover_external_source_window(hist, lane="", game_hint=""):
 
 def stream_unique_action_clips(hist, focus):
     """Prefer unused cloud windows, then licensed repo sources, then least-used old windows."""
-    max_window_seconds = 65.0
-    min_window_seconds = 58.5
+    max_window_seconds = 35.0
+    min_window_seconds = 8.0
     conf = os.environ.get("RCLONE_CONF", "").strip()
     pool, remote_errors = [], []
     lane_parser, lane_config = _load_lane_config()
@@ -1631,7 +1639,7 @@ def _parse_strict_ai_json(raw):
     required = ("hook", "script", "title", "comment", "creative_angle")
     if any(not isinstance(data.get(k), str) or not data[k].strip() for k in required):
         raise ValueError("AI JSON must contain non-empty hook, script, title, and comment strings")
-    data["script"] = _loopify_script(data["script"])
+    data["script"] = _loopify_script(data["script"], allow_single_number=True)
     words = re.findall(r"\b[\w’'-]+\b", data["script"])
     if re.search(r"\b(?:here are (?:the )?\d+|top \d+|firstly|secondly|thirdly|in conclusion)\b", data["script"], re.IGNORECASE):
         raise ValueError("multi-fact/list format is not allowed; one video must make one point")
