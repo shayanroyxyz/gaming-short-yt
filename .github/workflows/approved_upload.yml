@@ -89,12 +89,8 @@ jobs:
               "source_file":report["source_file"],"format":report.get("format","")})
           hist["recent_creative_entries"]=rows[-50:]
           hp.write_text(json.dumps(hist,indent=2)+"\n")
+          Path("approved_upload_result.txt").write_text("https://youtu.be/"+video_id+"\\n",encoding="utf-8")
           print("APPROVED_UPLOAD_OK https://youtu.be/"+video_id)
-          token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
-          if token and chat:
-              requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                  data={"chat_id":chat,"text":"✅ Approved video uploaded: https://youtu.be/"+video_id+
-                    "\nSource preview run: "+os.environ["SOURCE_RUN_ID"]},timeout=20).raise_for_status()
           PY
       - name: Persist published video record
         run: |
@@ -104,6 +100,23 @@ jobs:
           git commit -m "Record Telegram-approved YouTube upload"
           git pull --rebase --autostash origin main
           git push origin HEAD:main
+      - name: Notify Telegram after approved upload and state sync
+        if: success()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SOURCE_RUN_ID: ${{ inputs.run_id }}
+        run: |
+          python - <<'PY'
+          import os,requests
+          from pathlib import Path
+          url=Path("approved_upload_result.txt").read_text().strip()
+          token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
+          if token and chat:
+              requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                data={"chat_id":chat,"text":"✅ Approved video uploaded: "+url+
+                  "\\nPreview run: "+os.environ["SOURCE_RUN_ID"]},timeout=20).raise_for_status()
+          PY
       - name: Notify Telegram if approved upload failed
         if: failure()
         env:
@@ -116,6 +129,6 @@ jobs:
           token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
           if token and chat:
               requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                  data={"chat_id":chat,"text":"❌ Approved upload failed. No success was recorded.\n"+os.environ["RUN_URL"]},
+                  data={"chat_id":chat,"text":"❌ Approved upload workflow failed. Check the run before retrying; upload may have completed before a state-sync error.\n"+os.environ["RUN_URL"]},
                   timeout=15).raise_for_status()
           PY
