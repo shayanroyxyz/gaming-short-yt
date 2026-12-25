@@ -105,11 +105,19 @@ jobs:
           if "?" not in report.get("title", ""):
               raise SystemExit("Title must be a question that names Minecraft.")
           credit = report.get("source_credit", {})
-          license_name = str(credit.get("license", "")).upper()
-          if credit.get("creator") != "Xbox México" or not license_name.startswith("CC BY"):
-              raise SystemExit("Xbox México attribution or CC BY license was not verified.")
-          if "3.0" in license_name and "4.0" in license_name:
-              print("WARNING: Commons page and API report different CC BY versions; both accepted.")
+          license_name = " ".join(str(credit.get("license", "")).upper().split())
+          declared_license = " ".join(str(credit.get("declared_license", "")).upper().split())
+          allowed_licenses = {"CC BY 3.0", "CC BY 4.0"}
+          if credit.get("creator") != "Xbox México" or license_name not in allowed_licenses:
+              raise SystemExit("Xbox México attribution or supported CC BY 3.0/4.0 license was not verified.")
+          if declared_license and declared_license not in allowed_licenses:
+              raise SystemExit("Source-list declaration is not CC BY 3.0 or CC BY 4.0.")
+          if declared_license and declared_license != license_name:
+              print(f"WARNING: Commons source list declares {declared_license}, API reports {license_name}; both supported CC BY versions accepted.")
+          if not report.get("script", "").split() or report["script"].split()[0].rstrip(":").casefold() != report["script"].split()[-1].rstrip(".!?").casefold():
+              raise SystemExit("Narration loop mismatch: final spoken word must match the opening word.")
+          if report.get("hook") != "99% DO THIS WRONG?":
+              raise SystemExit("Opening frame must use the large 99% DO THIS WRONG? question.")
           if report.get("youtube_tags") != ["minecraft", "minecraft shorts", "shorts"]:
               raise SystemExit("Minecraft tags must be exactly minecraft, minecraft shorts, shorts.")
           if os.path.getsize("final.mp4") < 100_000:

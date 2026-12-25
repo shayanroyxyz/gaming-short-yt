@@ -880,8 +880,8 @@ def _download_commons_gameplay(url, label, hist, declared_license=""):
     cache_dir = os.path.join(os.path.dirname(__file__), ".clip_cache", "minecraft")
     cache_path = os.path.join(cache_dir, source_hash + ".mp4")
     hist["_active_source_credit"] = {
-        "creator": creator, "license": license_name, "license_url": license_url,
-        "source_url": url, "title": label,
+        "creator": creator, "license": license_name, "declared_license": declared_license,
+        "license_url": license_url, "source_url": url, "title": label,
     }
     if os.path.isfile(cache_path) and os.path.getsize(cache_path) >= 100_000:
         print(f"[source-cache] Reusing Commons-licensed Minecraft clip: {cache_path}", flush=True)
@@ -2594,7 +2594,7 @@ if __name__ == "__main__":
             required_close = "Are you in the 1%? Yes or No?"
             if not script.strip().endswith(required_close):
                 raise RuntimeError("99_vs_1 format rejected: required evidence-led closing question is missing.")
-            top_hook = "99% VS 1%"
+            top_hook = "99% DO THIS WRONG?"
         top_hook = re.sub(r"\s+", " ", str(top_hook or "")).strip()[:80]
         if hist.get("recent_creative_entries"):
             hist["recent_creative_entries"][-1]["title"] = title

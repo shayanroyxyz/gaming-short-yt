@@ -675,7 +675,7 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
     print(
         f"Rendered {output_duration:.2f}s Short; {cut_count} motion-ranked "
         f"{segment_dur:.2f}s cuts, 1.10x-to-1.00x 0.2s opening punch, "
-        "zero-start impact SFX, full-bleed 9:16, 64px yellow hook badge, 34px episode pill, 4px progress bar and 72px centered captions."
+        "zero-start impact SFX, full-bleed 9:16, large opening question, no episode badge, upper-gameplay crop, 4px progress bar and 72px centered captions."
     )
     return out_video
 

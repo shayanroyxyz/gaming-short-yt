@@ -336,16 +336,36 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertFalse(any(ch.isdigit() for ch in label))
         self.assertNotRegex(label, r"(?i)spike|burst|telemetry|motion data|stress test|frame")
 
-    def test_renderer_adds_episode_pill_and_dynamic_progress_bar(self):
+    def test_renderer_uses_large_opening_question_and_removes_episode_badge(self):
         graph = self._run_renderer_fixture({
             0.0: self._metrics(18.0, True),
             4.0: self._metrics(16.0, True),
         })
+        self.assertIn("textfile=/tmp/hook_banner.txt", graph)
+        self.assertIn("fontsize=88", graph)
+        self.assertIn("boxborderw=38", graph)
+        self.assertIn("y=420", graph)
+        self.assertIn("between(t,0,2.5)", graph)
+        self.assertIn("crop=iw:ih*0.68:0:0", graph)
+        self.assertIn("zoompan=z=", graph)
+        self.assertNotIn("episode_pill", graph)
+        self.assertNotIn("EPISODE", graph)
         self.assertIn("y=1916", graph)
         self.assertIn("h=4", graph)
         self.assertIn("1080*t/24.000", graph)
-        self.assertIn("textfile=/tmp/episode_pill.txt", graph)
-        self.assertIn("between(t,0,3)", graph)
+
+    def test_minecraft_99_vs_1_keeps_question_hook_and_verbal_loop(self):
+        source_path = os.path.join(os.path.dirname(main.__file__), "main.py")
+        with open(source_path, encoding="utf-8") as source_file:
+            source = source_file.read()
+        self.assertIn('top_hook = "99% DO THIS WRONG?"', source)
+        self.assertNotIn('top_hook = "99% VS 1%"', source)
+        script_start = source.index('f"{game_for_template}: 99% do this wrong.')
+        script_end = source.index('            )', script_start)
+        script_block = source[script_start:script_end]
+        self.assertIn('"Are you in the 1%? Yes or No? Minecraft."', script_block)
+        self.assertIn('f"{game_for_template}:', script_block)
+
 
     def test_main_telegram_alerts_do_not_override_owner_keyboard(self):
         source_path = os.path.join(os.path.dirname(main.__file__), "main.py")
