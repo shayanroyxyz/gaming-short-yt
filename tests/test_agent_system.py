@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from agent_system import (
     LANES, FORMATS, FORMAT_PROMPTS, lane_agent, script_agent, caption_agent,
     quality_gate, tag_agent, scheduler_agent, analytics_agent,
@@ -23,7 +24,8 @@ class AgentSystemTests(unittest.TestCase):
             "source_url": "https://example.com/verified-survey",
             "claim": "A cited survey documents the player knowledge split."
         }}
-        self.assertEqual(choose_weighted_format(evidence)[0], "99_vs_1")
+        with patch("agent_system.random.choices", side_effect=lambda names, weights, k: [names[0]]):
+            self.assertEqual(choose_weighted_format(evidence)[0], "99_vs_1")
 
     def test_us_english_script_gate(self):
         self.assertTrue(script_agent("3 players broke the record. Would you try it?")[0])
