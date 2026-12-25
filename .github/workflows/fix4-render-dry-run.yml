@@ -46,7 +46,7 @@ jobs:
       - name: Install FFmpeg and fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          sudo apt-get install -y ffmpeg fonts-dejavu-core tesseract-ocr
           ffmpeg -version | head -n 1
       - name: Restore game-specific licensed clip cache
         uses: actions/cache@v4
@@ -134,6 +134,13 @@ jobs:
           test -s evidence_first_frame.jpg
           test -s evidence_middle_frame.jpg
           test -s evidence_last_frame.jpg
+          # Guard against the known crafting-menu opening returning in the rendered video.
+          ocr_text="$(tesseract evidence_first_frame.jpg stdout 2>/dev/null || true)"
+          printf '%s\n' "$ocr_text"
+          if printf '%s' "$ocr_text" | grep -Eiq 'crafting|inventory'; then
+            echo "Opening-frame quality gate failed: crafting/inventory UI is visible."
+            exit 1
+          fi
       - name: Upload real MP4 and metadata artifact
         if: always() && hashFiles('final.mp4') != '' && hashFiles('agent_video_report.json') != ''
         uses: actions/upload-artifact@v4
