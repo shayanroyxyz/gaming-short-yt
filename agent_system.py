@@ -26,9 +26,10 @@ STATE = ROOT / "agent_state.json"
 REPORT = ROOT / "agent_report.json"
 QUEUE = ROOT / "render_queue.json"
 LANES = {"roblox": 40, "fortnite": 25, "minecraft": 20, "facts": 10, "random_viral": 5}
-FORMATS = ["storytelling", "ranking", "update_news", "myth_fact", "challenge",
+FORMATS = ["99_vs_1", "storytelling", "ranking", "update_news", "myth_fact", "challenge",
            "horror_reaction", "fail_funny", "before_after"]
 FORMAT_PROMPTS = {
+    "99_vs_1": "Use the 99% vs 1% visual/story structure only for a genuinely obscure, source-verified game mechanic. Never invent a percentage or imply a measured player survey. If no credible evidence supports the exact 99% claim, say 'Most players miss this' and treat 99%/1% as a clearly illustrative split, not a statistic. Explain the common mistake, then the correct method. Finish with exactly: Are you in the 1%? Yes or No.",
     "storytelling": "Tell a compact In this world mini-story with a clear twist, grounded only in visible gameplay.",
     "ranking": "Rank five distinct, visibly supported items from worst to best; reveal number one last. If five cannot be verified in this clip, reject this format and choose a different supported angle.",
     "update_news": "Explain one verified current game update, pet, mode, or event in ten seconds of clear context; only use the live verified feed and matching footage.",
@@ -173,7 +174,8 @@ def choose_weighted_format(state: dict) -> tuple[str, str]:
     for name in eligible:
         avg = averages.get(name)
         performance = 1.0 if avg is None or baseline <= 0 else max(0.5, min(2.5, avg / baseline))
-        weights.append(0.75 + performance)
+        format_priority = 2.5 if name == "99_vs_1" else 1.0
+        weights.append((0.75 + performance) * format_priority)
     selected = random.choices(eligible, weights=weights, k=1)[0]
     if not averages:
         reason = "No real format-level view sample yet; equal exploration weights with two-run cooldown."
