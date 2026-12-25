@@ -2380,7 +2380,7 @@ if __name__ == "__main__":
             ("roblox", "Roblox"), ("fortnite", "Fortnite"), ("minecraft", "Minecraft"),
             ("facts", "Gaming Facts"), ("random_viral", "Random Gaming")
         ]
-        queue_formats = ("storytelling", "ranking", "challenge", "myth_fact")
+        queue_formats = ("99_vs_1", "storytelling", "ranking", "challenge", "myth_fact")
         for queue_index in range(18):
             lane_name, game_name = queue_lane_cycle[queue_index % len(queue_lane_cycle)]
             fmt = queue_formats[(queue_index // len(queue_lane_cycle)) % len(queue_formats)]
