@@ -74,7 +74,7 @@ async function saveRejectionFeedback(env, runId, reason) {
   rows.push({ run_id: String(runId), reason: String(reason).slice(0, 500),
     recorded_at: new Date().toISOString() });
   rows = rows.slice(-30);
-  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(rows, null, 2) + "\\n")));
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(rows, null, 2) + "\n")));
   await gh(env, "PUT", path, { message: "Save owner video rejection feedback", content: encoded,
     branch: env.DEFAULT_BRANCH || "main", ...(sha ? { sha } : {}) });
 }
@@ -91,7 +91,7 @@ async function queueStatus(env) {
     const items = Array.isArray(q) ? q : (q.items || []);
     const ready = items.filter(x => x && (x.status === "ready" || x.ready === true)).length;
     const next = items.find(x => x && (x.scheduled_at_utc || x.publish_at) && x.status !== "published");
-    return `Queue ideas: ${items.length}\nReady videos: ${ready}\nNext scheduled slot: ${next?.scheduled_at_utc || next?.publish_at || "not scheduled"}\nNote: idea slots are not rendered MP4s.`;
+    return `Queue ideas: ${items.length}\\nReady ideas: ${ready}\\nRendered MP4s: check the latest approved-short-video artifact.\\nNext planned slot: ${next?.scheduled_at_utc || next?.publish_at || "not planned"}\\nPublishing stays disabled until approval.`;
   } catch { return "Queue file is not available on the default branch yet. The queue is created during the next successful render run."; }
 }
 async function todayReport(env) {
