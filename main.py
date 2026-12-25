@@ -1544,6 +1544,13 @@ def _resolve_actual_game(source_game, ai_game=""):
     if source_game and source_game != "Gaming":
         return source_game
     candidate = re.sub(r"\s+", " ", str(ai_game or "")).strip()
+    alias = re.sub(r"[^a-z0-9]+", "", candidate.lower())
+    aliases = {
+        "gtavi": "GTA 6", "gta6": "GTA 6", "grandtheftautovi": "GTA 6",
+        "gtav": "GTA 5", "gta5": "GTA 5", "grandtheftautov": "GTA 5"
+    }
+    if alias in aliases:
+        return aliases[alias]
     if candidate and candidate.lower() not in ("gaming", "gameplay", "unknown") and len(candidate) <= 48:
         return candidate
     return _resolve_visual_game(candidate, "Gaming")
