@@ -62,6 +62,8 @@ jobs:
           python -m unittest discover -s tests -p 'test_agent_system.py' -v
           python -m unittest discover -s tests -p 'test_fix4_schedule.py' -v
           python -m unittest discover -s tests -p 'test_fix4_lane_fallback.py' -v
+          python -m unittest discover -s tests -p 'test_pipeline.py' -v
+          node --test tests/telegram-worker.test.mjs
       - name: Enforce no-upload dry-run
         if: github.event_name == 'workflow_dispatch'
         run: |
