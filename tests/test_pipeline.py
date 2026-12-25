@@ -347,7 +347,7 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertIn("boxborderw=38", graph)
         self.assertIn("y=420", graph)
         self.assertIn("between(t,0,2.5)", graph)
-        self.assertIn("crop=iw:ih*0.68:0:0", graph)
+        self.assertIn("crop=iw:ih*0.48:0:0", graph)
         self.assertIn("zoompan=z=", graph)
         self.assertNotIn("episode_pill", graph)
         self.assertNotIn("EPISODE", graph)
@@ -363,9 +363,9 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertIn("textfile=/tmp/99_vs_1_wrong_label.txt", graph)
         self.assertIn("textfile=/tmp/99_vs_1_right_label.txt", graph)
         with open("/tmp/99_vs_1_wrong_label.txt", encoding="utf-8") as label_file:
-            self.assertEqual(label_file.read(), r"99\\%: WRONG WAY")
+            self.assertEqual(label_file.read(), r"99\%: WRONG WAY")
         with open("/tmp/99_vs_1_right_label.txt", encoding="utf-8") as label_file:
-            self.assertEqual(label_file.read(), r"1\\%: RIGHT WAY")
+            self.assertEqual(label_file.read(), r"1\%: RIGHT WAY")
 
     def test_verbal_loop_requires_same_first_and_last_spoken_word(self):
         self.assertTrue(main._has_verbal_loop(
