@@ -1471,19 +1471,32 @@ def _validate_number_record_claim(title, script, evidence_context):
             raise ValueError("UNVERIFIED_RECORD_HOOK: record claim is not supported by current evidence.")
 
 def _detect_game_from_source(fname, folder=""):
-    # Explicit game/subgame names in the filename or folder beat all model guesses.
-    for raw_source in (fname, folder):
+    # An explicit game in the filename wins over a possibly mislabeled parent folder.
+    # This prevents e.g. Fortnite_Clips/[GTA6]_Clip.mp4 from being misclassified as Fortnite.
+    def detect_label(raw_source):
         source = str(raw_source or "").lower().replace("_", " ").replace("-", " ")
-        if re.search(r"\bsteal\s+an?\s+egg\b", source): return "Roblox: Steal An Egg"
-        if re.search(r"\bbrookhaven(?:\s+rp)?\b", source): return "Roblox: Brookhaven RP"
-        if re.search(r"\bgrow\s+a\s+garden\b", source): return "Roblox: Grow a Garden"
-        if re.search(r"\bsteal\s+a\s+brainrot\b", source): return "Roblox: Steal a Brainrot"
-        if re.search(r"\broblox\b", source): return "Roblox"
-        if re.search(r"\bfortnite\b", source): return "Fortnite"
-        if re.search(r"\bminecraft\b", source): return "Minecraft"
-        if re.search(r"\b(?:gta\s*5|gtav|grand theft auto v)\b", source): return "GTA 5"
-        if re.search(r"\b(?:gta\s*6|gtavi|grand theft auto vi)\b", source): return "GTA 6"
-        if re.search(r"\b(?:beamng|beamng\s*drive)\b", source): return "BeamNG"
+        if re.search(r"\\bsteal\\s+an?\\s+egg\\b", source): return "Roblox: Steal An Egg"
+        if re.search(r"\\bbrookhaven(?:\\s+rp)?\\b", source): return "Roblox: Brookhaven RP"
+        if re.search(r"\\bgrow\\s+a\\s+garden\\b", source): return "Roblox: Grow a Garden"
+        if re.search(r"\\bsteal\\s+a\\s+brainrot\\b", source): return "Roblox: Steal a Brainrot"
+        if re.search(r"\\broblox\\b", source): return "Roblox"
+        if re.search(r"\\bfortnite\\b", source): return "Fortnite"
+        if re.search(r"\\bminecraft\\b", source): return "Minecraft"
+        if re.search(r"\\b(?:gta\\s*5|gtav|grand theft auto v)\\b", source): return "GTA 5"
+        if re.search(r"\\b(?:gta\\s*6|gtavi|grand theft auto vi)\\b", source): return "GTA 6"
+        if re.search(r"\\b(?:beamng|beamng\\s*drive)\\b", source): return "BeamNG"
+        return ""
+
+    filename = os.path.basename(str(fname or "").split("?", 1)[0])
+    source_key_filename = os.path.basename(str(folder or "").split("?", 1)[0])
+    for candidate in (filename, source_key_filename):
+        label = detect_label(candidate)
+        if label:
+            return label
+    for parent in (os.path.dirname(str(fname or "")), os.path.dirname(str(folder or "")), folder, fname):
+        label = detect_label(parent)
+        if label:
+            return label
     return "Gaming"
 
 def _validate_game_consistency(title, narration, game):
