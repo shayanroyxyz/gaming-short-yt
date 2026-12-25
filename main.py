@@ -1943,7 +1943,17 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
         "PRONUNCIATION", "notes",
         fallback="Fortnite=FORT-night; Roblox=ROE-blocks; Minecraft=MINE-craft; use exact game and character names only."
     )
+    rejection_feedback = []
+    try:
+        with open("rejection_feedback.json", "r", encoding="utf-8") as feedback_file:
+            feedback_data = json.load(feedback_file)
+        rejection_feedback = [str(row.get("reason", "")).strip() for row in feedback_data
+                              if isinstance(row, dict) and str(row.get("reason", "")).strip()][-8:]
+    except (OSError, ValueError, TypeError):
+        pass
+    rejection_context = "\\n".join(f"- {reason}" for reason in rejection_feedback) or "(none)"
     prompt = (
+        f"OWNER REJECTION FEEDBACK — avoid repeating these rejected patterns: {rejection_context}. "
         "You are a US English gaming creator reacting naturally over your own footage. Inspect every supplied keyframe and verify the actual game, exact subgame/mode, characters, and action before writing. "
         "VISUAL GROUNDING IS MANDATORY: describe only actions, objects, and outcomes actually visible in these frames; do not invent swimming, driving, crashes, jumps, chases, collisions, NPC reactions, or payoffs unless the images support them. If frames do not establish a continuous event, narrate only the visible verified details and avoid claiming an unseen payoff. Do not create weapon-use, weapon-tactics, or weapon-focused challenge content; reject a clip if that is its central action. "
         f"CHANNEL LANE: {active_lane} ({lane_channels}). TARGET GAME: {active_game}. CURRENT VERIFIED SEASON/TREND CONTEXT: {json.dumps(lane_context, ensure_ascii=False)}. Fresh US-English context: {hype_now}. Pronunciation guidance: {pronunciation_notes}. "
@@ -2339,6 +2349,13 @@ if __name__ == "__main__":
         else:
             print("[Agent Analytics] " + analytics_snapshot.get("reason", "metrics unavailable"), flush=True)
         agent_plan = _agent_system.select_pipeline_plan(agent_state)
+        requested_lane = os.environ.get("BOT_LANE", "AUTO").strip().lower()
+        if requested_lane in ("roblox", "fortnite", "minecraft", "facts", "random_viral"):
+            agent_plan["lane"] = requested_lane
+            print(f"[Telegram] Owner-selected lane override: {requested_lane}", flush=True)
+        else:
+            requested_lane = "auto"
+            print("[Telegram] Lane selection: AUTO weighted agent plan.", flush=True)
         cfg["agent_state"] = agent_plan["state"]
         hist["_agent_lane_override"] = agent_plan["lane"]
         hist["_agent_format_override"] = agent_plan["format"]
@@ -2360,6 +2377,13 @@ if __name__ == "__main__":
                                 "topic_hint": "Resolve exact game/topic from current verified trend when rendered",
                                 "publish_enabled": False})
         queue_result = _agent_system.scheduler_agent(queue_items, dry_run=False)
+        queue_payload = {
+            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "items": queue_result.get("items", []),
+            "days": 3, "ideas_per_day": 6, "publish_enabled": False
+        }
+        with open("render_queue.json", "w", encoding="utf-8") as queue_file:
+            json.dump(queue_payload, queue_file, ensure_ascii=False, indent=2)
         print(f"[Agent Queue] prepared={len(queue_result.get('items', []))} ideas across 3 days; publish_enabled=false", flush=True)
         selection = stream_unique_action_clips(hist, focus)
         if selection is None:
