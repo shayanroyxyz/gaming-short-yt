@@ -61,6 +61,22 @@ async function readRepoFile(env, path) {
   const item = await gh(env, "GET", `/contents/${encodeURIComponent(path).replace(/%2F/g, "/")}?ref=${encodeURIComponent(env.DEFAULT_BRANCH || "main")}`);
   return atob((item.content || "").replace(/\n/g, ""));
 }
+async function saveRejectionFeedback(env, runId, reason) {
+  const path = "/contents/rejection_feedback.json";
+  let rows = [], sha;
+  try {
+    const existing = await gh(env, "GET", path + "?ref=" + encodeURIComponent(env.DEFAULT_BRANCH || "main"));
+    sha = existing.sha;
+    rows = JSON.parse(atob((existing.content || "").replace(/\\n/g, "")));
+    if (!Array.isArray(rows)) rows = [];
+  } catch { rows = []; }
+  rows.push({ run_id: String(runId), reason: String(reason).slice(0, 500),
+    recorded_at: new Date().toISOString() });
+  rows = rows.slice(-30);
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(rows, null, 2) + "\\n")));
+  await gh(env, "PUT", path, { message: "Save owner video rejection feedback", content: encoded,
+    branch: env.DEFAULT_BRANCH || "main", ...(sha ? { sha } : {}) });
+}
 async function latestRun(env) {
   const data = await gh(env, "GET", "/actions/runs?per_page=1");
   const run = data.workflow_runs?.[0];
@@ -127,7 +143,8 @@ async function handleAction(env, chatId, action, fromId) {
   if (action.startsWith("reject:")) {
     const runId = action.split(":")[1];
     await env.BOT_STATE?.put(`reject_pending:${chatId}`, runId, { expirationTtl: 900 });
-    return say(env, chatId, "Reject karne ki wajah reply mein bhejo. Main feedback ko agle content plan ke liye save karunga.");
+    return say(env, chatId, "Reject karne ki wajah isi message ka reply karke bhejo. Feedback agle scripts mein use hoga.",
+      { force_reply: true, input_field_placeholder: "Why was this video rejected?" });
   }
   return say(env, chatId, "Unknown action. Use /menu.", mainMenu());
 }
@@ -136,9 +153,9 @@ async function processUpdate(env, update) {
   if (msg?.text && msg.reply_to_message) {
     const pending = await env.BOT_STATE?.get(`reject_pending:${msg.chat.id}`);
     if (pending) {
-      await env.BOT_STATE?.put(`rejection_feedback:${pending}`, msg.text.slice(0, 500), { expirationTtl: 60 * 60 * 24 * 30 });
+      await saveRejectionFeedback(env, pending, msg.text);
       await env.BOT_STATE?.delete(`reject_pending:${msg.chat.id}`);
-      await say(env, msg.chat.id, "Feedback save ho gaya. Agle content plan mein is wajah ko avoid karunga.", mainMenu());
+      await say(env, msg.chat.id, "Feedback repository mein save ho gaya. Agle script prompts mein is rejection ko avoid kiya jayega.", mainMenu());
       return;
     }
   }
