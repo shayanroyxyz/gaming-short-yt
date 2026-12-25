@@ -154,7 +154,13 @@ def choose_weighted_format(state: dict) -> tuple[str, str]:
     """Choose with a persistent view-performance weight plus an exploration floor."""
     results = [x for x in state.get("format_results", []) if isinstance(x, dict) and x.get("format")]
     recent = list(state.get("format_history", []))
-    eligible = [name for name in FORMATS if name not in recent[-2:]] or list(FORMATS)
+    verified_99_claim = state.get("verified_99_vs_1_claim")
+    has_99_evidence = isinstance(verified_99_claim, dict) and bool(
+        str(verified_99_claim.get("source_url", "")).startswith(("https://", "http://"))
+        and str(verified_99_claim.get("claim", "")).strip()
+    )
+    eligible_formats = [name for name in FORMATS if name != "99_vs_1" or has_99_evidence]
+    eligible = [name for name in eligible_formats if name not in recent[-2:]] or list(eligible_formats)
     totals = {}
     for row in results[-100:]:
         name = str(row.get("format", ""))
