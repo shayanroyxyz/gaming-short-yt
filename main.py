@@ -904,6 +904,11 @@ def _external_window_from_candidate(url, label, hist, declared_license=""):
     game_slug = re.sub(r"[^a-z0-9]+", "-", game_label.lower()).strip("-") or "unclassified"
     cache_dir = os.path.join(os.path.dirname(__file__), ".clip_cache", game_slug)
     cache_path = os.path.join(cache_dir, source_hash + ".mp4")
+    hist["_active_source_credit"] = {
+        "creator": "Xbox México", "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0/",
+        "source_url": url, "title": title
+    }
     if os.path.isfile(cache_path) and os.path.getsize(cache_path) >= 100_000:
         print(f"[source-cache] Reusing licensed {game_label} clip: {cache_path}", flush=True)
         return title, cache_path, source_hash, start_second, window_seconds, source_key
