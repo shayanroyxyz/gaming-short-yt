@@ -203,8 +203,13 @@ export default {
       return new Response("Ignored", { status: 200 });
     }
     const updateKey = `update:${update.update_id}`;
-    if (env.BOT_STATE && await env.BOT_STATE.get(updateKey))
+    if (env.BOT_STATE && await env.BOT_STATE.get(updateKey)) {
+      if (update.callback_query) {
+        await tg(env, "answerCallbackQuery", { callback_query_id: update.callback_query.id,
+          text: "Already received" }).catch(() => {});
+      }
       return new Response("Duplicate ignored", { status: 200 });
+    }
     if (env.BOT_STATE) await env.BOT_STATE.put(updateKey, "1", { expirationTtl: 604800 });
     if (update.callback_query) {
       // Run both Telegram acknowledgements concurrently; dispatch stays in waitUntil.
