@@ -89,15 +89,20 @@ async function queueStatus(env) {
     const q = JSON.parse(raw);
     const items = Array.isArray(q) ? q : (q.items || []);
     const ready = items.filter(x => x && (x.status === "ready" || x.ready === true)).length;
-    const next = items.find(x => x && x.publish_at && x.status !== "published");
-    return `Queue ideas: ${items.length}\nReady videos: ${ready}\nNext scheduled slot: ${next?.publish_at || "not scheduled"}\nNote: idea slots are not rendered MP4s.`;
+    const next = items.find(x => x && (x.scheduled_at_utc || x.publish_at) && x.status !== "published");
+    return `Queue ideas: ${items.length}\nReady videos: ${ready}\nNext scheduled slot: ${next?.scheduled_at_utc || next?.publish_at || "not scheduled"}\nNote: idea slots are not rendered MP4s.`;
   } catch { return "Queue file is not available on the default branch yet. The queue is created during the next successful render run."; }
 }
 async function todayReport(env) {
   const history = JSON.parse(await readRepoFile(env, "history.json").catch(() => "{}"));
   const rows = Array.isArray(history.recent_creative_entries) ? history.recent_creative_entries : [];
-  const today = new Date().toISOString().slice(0, 10);
-  const todays = rows.filter(x => String(x.published_at || x.created_at || x.date || "").startsWith(today));
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const todays = rows.filter(x => {
+    const stamp = x.published_at || x.created_at || x.date || "";
+    const date = new Date(stamp);
+    return !Number.isNaN(date.getTime()) &&
+      new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(date) === today;
+  });
   const lanes = {};
   for (const x of todays) { const lane = x.lane || "unknown"; lanes[lane] = (lanes[lane] || 0) + 1; }
   const ids = todays.map(x => x.video_id).filter(Boolean);
