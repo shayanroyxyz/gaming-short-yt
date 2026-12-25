@@ -1113,7 +1113,8 @@ def stream_unique_action_clips(hist, focus):
                 and not re.search(r"gta|grand theft auto", name, re.IGNORECASE)]
     if target_lane == "facts":
         pool = [(remote, name) for remote, name in pool
-                if _detect_game_from_source(name) in ("Roblox", "Fortnite", "Minecraft")]
+                if (_detect_game_from_source(name) in ("Fortnite", "Minecraft")
+                    or _detect_game_from_source(name).startswith("Roblox"))]
     if target_lane == "random_viral":
         pool = [(remote, name) for remote, name in pool
                 if not re.search(r"gta|grand theft auto", name, re.IGNORECASE)]
@@ -1142,6 +1143,25 @@ def stream_unique_action_clips(hist, focus):
             if ext not in (".mp4", ".mkv", ".webm"):
                 continue
             source_key = f"{remote}:{fname}"
+            candidate_game = _detect_game_from_source(fname, source_key)
+            expected_game = str(hist.get("_active_game") or "").strip()
+            if target_lane == "facts" and not (
+                candidate_game in ("Fortnite", "Minecraft") or candidate_game.startswith("Roblox")
+            ):
+                print(f"[pool] REJECT lane/game mismatch: lane=facts; game={candidate_game}; source={source_key}", flush=True)
+                continue
+            if target_lane == "random_viral" and (
+                candidate_game in ("GTA 5", "GTA 6") or candidate_game == "Gaming"
+            ):
+                print(f"[pool] REJECT random-lane source: game={candidate_game}; source={source_key}", flush=True)
+                continue
+            if expected_game:
+                same_candidate_game = (_normalize_game_name(expected_game) == _normalize_game_name(candidate_game)
+                                       or (expected_game.startswith("Roblox:") and candidate_game == "Roblox"))
+                if not same_candidate_game:
+                    print(f"[pool] REJECT lane/game mismatch: lane={target_lane}; expected={expected_game}; "
+                          f"clip_game={candidate_game}; source={source_key}", flush=True)
+                    continue
             local_full = os.path.join(
                 "/tmp",
                 f"gta_source_{remote}_{hashlib.sha1(fname.encode('utf-8')).hexdigest()[:10]}{ext}",
@@ -1962,7 +1982,13 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
     expected_active_game = str(hist.get("_active_game") or "").strip()
     reported_game = str(data.get("actual_game") or "").strip()
     if expected_active_game and _normalize_game_name(expected_active_game) != _normalize_game_name(reported_game):
-        raise RuntimeError(f"CLIP_GAME_MISMATCH: expected {expected_active_game!r}, model identified {reported_game!r}.")
+        print(f"[vision] Provider game mismatch: expected={expected_active_game}; reported={reported_game}; "
+              "discarding provider copy and using exact source metadata.", flush=True)
+        data = _metadata_template_package(
+            fname, expected_active_game, active_lane,
+            hist.get("_agent_format_override", "storytelling"), lane_context
+        )
+        metadata_fallback = True
     data["title"] = _repair_title(data.get("title", ""), "Gaming")
     actual_game = str(hist.get("_active_game") or _resolve_actual_game(source_game, data.get("actual_game")))
     if active_lane == "random_viral" and any(term in actual_game.lower() for term in ("gta", "grand theft auto")):
