@@ -2559,7 +2559,7 @@ if __name__ == "__main__":
                 f"1 simple {game_for_template} challenge separates a careful run from a risky one. "
                 "The 99% versus 1% label is a challenge theme, not a measured player statistic. "
                 "Keep the same rule from the first moment to the final move, and judge only what "
-                "the gameplay actually shows. Would you try the 1% version?"
+                "the gameplay actually shows. Are you in the 1%? Yes or No?"
             )
             title = f"{game_for_template}: 99% vs 1% Challenge"
             top_hook = "99% VS 1%"
