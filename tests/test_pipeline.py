@@ -511,9 +511,9 @@ class PipelineRegressionTests(unittest.TestCase):
         with open(workflow_path, encoding="utf-8") as workflow_file:
             workflow = workflow_file.read()
         self.assertIn("tesseract-ocr", workflow)
-        self.assertIn("tesseract evidence_first_frame.jpg stdout", workflow)
-        self.assertIn("grep -Eiq 'crafting|inventory'", workflow)
-        self.assertIn("Opening-frame quality gate failed", workflow)
+        self.assertIn('tesseract "$frame" stdout', workflow)
+        self.assertIn("grep -Eiq 'crafting|inventory|more world options'", workflow)
+        self.assertIn("Frame quality gate failed", workflow)
 
 
 if __name__ == "__main__":
