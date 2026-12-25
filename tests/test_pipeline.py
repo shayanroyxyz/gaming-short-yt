@@ -42,7 +42,7 @@ class PipelineRegressionTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as home:
             with patch.dict(os.environ, {"HOME": home, "RCLONE_CONF": "[test]\ntype = local\n"}):
-                ffprobe_results = iter(("90.0", "65.0"))
+                ffprobe_results = iter(("90.0", "35.0"))
 
                 def fake_check_output(cmd, **kwargs):
                     if cmd[:2] == ["rclone", "lsjson"]:
@@ -58,14 +58,15 @@ class PipelineRegressionTests(unittest.TestCase):
                         with open(cmd[3], "wb") as out:
                             out.write(b"x" * 200_000)
                     elif cmd[0] == "ffmpeg":
-                        self.assertIn("65.0", cmd)
+                        self.assertIn("35.0", cmd)
                         with open(cmd[-1], "wb") as out:
                             out.write(b"y" * 200_000)
                     else:
                         raise AssertionError(f"Unexpected command: {cmd}")
                     return type("Result", (), {"returncode": 0})()
 
-                with patch.object(main.subprocess, "check_output", side_effect=fake_check_output), \
+                with patch.object(main.shutil, "which", return_value="/usr/bin/rclone"), \
+                     patch.object(main.subprocess, "check_output", side_effect=fake_check_output), \
                      patch.object(main.subprocess, "run", side_effect=fake_run), \
                      patch.object(main.random, "choice", side_effect=lambda values: values[0]):
                     history = {"used_windows": [], "used_topics": []}
@@ -77,7 +78,7 @@ class PipelineRegressionTests(unittest.TestCase):
                 self.assertTrue(os.path.isfile(selected_path))
                 self.assertEqual(len(source_hash), 64)
                 self.assertEqual(start_second, 0.0)
-                self.assertEqual(source_duration, 65.0)
+                self.assertEqual(source_duration, 35.0)
                 self.assertEqual(source_key, "mega:Fortnite_Clips/[Fortnite]_Clip_42.mp4")
                 self.assertIn("mega:Fortnite_Clips/[Fortnite]_Clip_42.mp4@0s", history["used_sources"])
 
