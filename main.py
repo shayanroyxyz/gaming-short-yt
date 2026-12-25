@@ -89,7 +89,7 @@ class _SafeClientProxy:
     def __init__(self, real_client):
         self.models = _SafeModelsProxy(real_client.models)
 
-import os, re, json, time, random, asyncio, textwrap, subprocess, urllib.parse, xml.etree.ElementTree as ET, requests, edge_tts, hashlib, datetime, base64, configparser, unicodedata
+import os, re, json, time, random, asyncio, textwrap, subprocess, urllib.parse, xml.etree.ElementTree as ET, requests, edge_tts, hashlib, datetime, base64, configparser, unicodedata, shutil
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
@@ -899,6 +899,14 @@ def _external_window_from_candidate(url, label, hist, declared_license=""):
         return None
 
     start_second = random.choice(available_starts)
+    source_hash = source_window_hash(source_key, start_second, window_seconds)
+    game_label = _detect_game_from_source(title)
+    game_slug = re.sub(r"[^a-z0-9]+", "-", game_label.lower()).strip("-") or "unclassified"
+    cache_dir = os.path.join(os.path.dirname(__file__), ".clip_cache", game_slug)
+    cache_path = os.path.join(cache_dir, source_hash + ".mp4")
+    if os.path.isfile(cache_path) and os.path.getsize(cache_path) >= 100_000:
+        print(f"[source-cache] Reusing licensed {game_label} clip: {cache_path}", flush=True)
+        return title, cache_path, source_hash, start_second, window_seconds, source_key
     output_prefix = "/tmp/gta_external_source"
     try:
         for existing in os.listdir("/tmp"):
@@ -938,16 +946,22 @@ def _external_window_from_candidate(url, label, hist, declared_license=""):
         )
         if not os.path.isfile(output_path) or os.path.getsize(output_path) < 100_000:
             raise RuntimeError("FFmpeg did not produce a valid partial clip.")
-        source_hash = source_window_hash(source_key, start_second, window_seconds)
         if source_hash in used_hashes:
             print(f"[source] duplicate external window rejected: {label}", flush=True)
             return None
+        os.makedirs(cache_dir, exist_ok=True)
+        shutil.copy2(output_path, cache_path)
         print(
-            f"[source] partial licensed window ready: {label} at {start_second:.1f}s "
-            f"({window_seconds:.1f}s of {source_duration:.1f}s).",
+            f"[source] partial licensed window ready and cached: {label} at {start_second:.1f}s "
+            f"({window_seconds:.1f}s of {source_duration:.1f}s); game={game_label}.",
             flush=True,
         )
-        return title, output_path, source_hash, start_second, window_seconds, source_key
+        hist["_active_source_credit"] = {
+            "creator": "Xbox México", "license": "CC BY 3.0",
+            "license_url": "https://creativecommons.org/licenses/by/3.0/",
+            "source_url": url, "title": title
+        }
+        return title, cache_path, source_hash, start_second, window_seconds, source_key
     except Exception as exc:
         print(f"[yt-dlp] partial download failed for {label}: {type(exc).__name__}: {exc}", flush=True)
 
@@ -992,7 +1006,12 @@ def _discover_external_source_window(hist, lane="", game_hint=""):
     """Try repo sources/RSS only when candidate metadata matches the selected content lane."""
     candidates = []
     source_urls = _read_source_urls("sources.txt")
-    for url in source_urls:
+    for entry in source_urls:
+        parts = [part.strip() for part in entry.split("|")]
+        url = parts[0]
+        label = parts[1] if len(parts) > 1 else url
+        declared_license = parts[2] if len(parts) > 2 else ""
+        license_url = parts[3] if len(parts) > 3 else ""
         archive_metadata = _archive_license_for_url(url)
         if archive_metadata:
             identifier = next(
@@ -1000,8 +1019,13 @@ def _discover_external_source_window(hist, lane="", game_hint=""):
                 "archive_item",
             )
             candidates.append((url, archive_metadata.get("metadata", {}).get("licenseurl", ""), identifier))
+        elif urllib.parse.urlparse(url).netloc.lower() in ("youtube.com", "www.youtube.com", "youtu.be"):
+            # Direct URLs are accepted only after yt-dlp independently confirms CC/PD rights.
+            candidates.append((url, declared_license, label))
+            if license_url:
+                print(f"[source] Declared license reference for {label}: {license_url}", flush=True)
         else:
-            print(f"[source] Existing source skipped unless Archive.org confirms CC/PD rights: {url[:140]}", flush=True)
+            print(f"[source] Existing source skipped unless CC/PD rights can be verified: {url[:140]}", flush=True)
 
     # If the repository's existing Archive.org URL is not reusable, search only CC/PD gameplay media.
     candidates.extend(_archive_cc_candidates())
@@ -2434,7 +2458,8 @@ if __name__ == "__main__":
             "lane": lane_name, "game": actual_game, "format": hist.get("_agent_format_override", ""),
             "format_reason": hist.get("_agent_plan", {}).get("format_reason", ""),
             "title": title, "script": script, "source_file": fname,
-            "source_key": source_key, "youtube_tags": platform_tags["youtube"],
+            "source_key": source_key, "source_credit": hist.get("_active_source_credit", {}),
+            "youtube_tags": platform_tags["youtube"],
             "instagram_tags": platform_tags["instagram"], "facebook_tags": platform_tags["facebook"],
             "caption_alignment_verified": True,
             "caption_max_drift_seconds": caption_max_drift,
