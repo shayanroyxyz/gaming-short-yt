@@ -289,7 +289,7 @@ def _repair_title(title, game_label="Gaming"):
     )
     numeric_or_record_hook = re.search(r"(?:^|:\s*)(?:\d{2,}(?:,\d{3})*|record\b)", value, re.IGNORECASE)
     if not action_hook and not numeric_or_record_hook:
-        value = f"{game_label}: Can This Jump Clear the Ravine?"
+        value = _fallback_title(game_label)
     if re.search(r"\bmyth\s*#?\s*\d+\b", value, re.IGNORECASE):
         value = re.sub(r"\s*\(?\bmyth\s*#?\s*\d+\)?", "", value, flags=re.IGNORECASE).strip()
     return value[:70].rstrip(" -—:") or _fallback_title(game_label)
