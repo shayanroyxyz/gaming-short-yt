@@ -210,6 +210,55 @@ def _gemini_generate(api_key, parts, generation_config=None):
     return None, None
 
 
+FALLBACK_TITLES = {
+    "roblox": [
+        "Roblox: Can This Obby Jump Clear the Gap?",
+        "Roblox: Can You Escape This Lava Maze?",
+        "Roblox: Can This Build Hold the Bridge?",
+        "Roblox: Which Door Opens the Secret Room?",
+        "Roblox: Can You Dodge Every Moving Block?",
+        "Roblox: Can You Cross the Final Platform?",
+        "Roblox: Can This Jump Reach the Checkpoint?",
+        "Roblox: Can You Find the Hidden Exit?",
+        "Roblox: Can This Bridge Hold One More Player?",
+        "Roblox: Can You Escape Before the Gate Closes?",
+    ],
+    "minecraft": [
+        "Minecraft: Can This Parkour Jump Clear the Gap?",
+        "Minecraft: Can You Escape This Cave Maze?",
+        "Minecraft: Can This Bridge Cross the Ravine?",
+        "Minecraft: Which Door Opens the Hidden Base?",
+        "Minecraft: Can You Dodge Every Falling Block?",
+        "Minecraft: Can This Build Hold the Waterfall?",
+        "Minecraft: Can You Reach the Final Checkpoint?",
+        "Minecraft: Can You Find the Hidden Exit?",
+        "Minecraft: Can This Minecart Cross the Gap?",
+        "Minecraft: Can You Escape Before the Door Closes?",
+    ],
+    "fortnite": [
+        "Fortnite: Can This Creative Jump Clear the Gap?",
+        "Fortnite: Can You Escape This Parkour Maze?",
+        "Fortnite: Can This Build Reach the Checkpoint?",
+        "Fortnite: Which Door Opens the Secret Room?",
+        "Fortnite: Can You Dodge Every Moving Tile?",
+        "Fortnite: Can You Cross the Final Platform?",
+        "Fortnite: Can This Jump Reach the Last Level?",
+        "Fortnite: Can You Find the Hidden Exit?",
+        "Fortnite: Can This Course Beat Your Best Time?",
+        "Fortnite: Can You Escape Before the Gate Closes?",
+    ],
+}
+
+def _fallback_title(game_label="Gaming", rejected=()):
+    key = str(game_label or "").lower()
+    key = "roblox" if "roblox" in key else "minecraft" if "minecraft" in key else "fortnite" if "fortnite" in key else "minecraft"
+    excluded = {str(x).strip().lower() for x in rejected}
+    for candidate in FALLBACK_TITLES[key]:
+        if candidate.lower() not in excluded:
+            return candidate
+    return FALLBACK_TITLES[key][0]
+
+
 def _repair_title(title, game_label="Gaming"):
     """Keep titles concrete, action-led, and free of trivia/episode framing."""
     value = re.sub(r"\s+", " ", str(title or "")).strip(" \t\r\n-—:|")
@@ -227,7 +276,7 @@ def _repair_title(title, game_label="Gaming"):
     if abstract.search(value) or generic.search(value):
         value = ""
     if not value:
-        value = f"{game_label}: Can This Jump Clear the Ravine?"
+        value = _fallback_title(game_label)
     if game_label != "Gaming" and re.match(r"^Gaming\s*:", value, re.IGNORECASE):
         value = re.sub(r"^Gaming\s*:", f"{game_label}: ", value, count=1, flags=re.IGNORECASE)
     action_hook = re.search(
@@ -243,7 +292,7 @@ def _repair_title(title, game_label="Gaming"):
         value = f"{game_label}: Can This Jump Clear the Ravine?"
     if re.search(r"\bmyth\s*#?\s*\d+\b", value, re.IGNORECASE):
         value = re.sub(r"\s*\(?\bmyth\s*#?\s*\d+\)?", "", value, flags=re.IGNORECASE).strip()
-    return value[:70].rstrip(" -—:") or f"{game_label}: Can This Jump Clear the Ravine?"
+    return value[:70].rstrip(" -—:") or _fallback_title(game_label)
 
 
 def _format_series_title(title, series_label, series_number):
