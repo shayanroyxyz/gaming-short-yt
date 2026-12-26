@@ -124,7 +124,7 @@ jobs:
                                   else: row.update(result="technical_candidate",reason="technical checks passed; facecam/watermark/gameplay visual review pending")
                   rows.append(row)
               print(game, "unique candidates tried:",len(seen))
-          summary={g:{"tried":sum(x["game"]==g for x in rows),"downloaded":sum(x["game"]==g and x.get("size_bytes") for x in rows),"technical_candidates":sum(x["game"]==g and x["result"]=="technical_candidate" for x in rows)} for g in games}
+          summary={g:{"tried":sum(x["game"]==g for x in rows),"downloaded":sum(1 for x in rows if x["game"]==g and x.get("size_bytes")),"technical_candidates":sum(x["game"]==g and x["result"]=="technical_candidate" for x in rows)} for g in games}
           Path("source_probe_report.json").write_text(json.dumps({"summary":summary,"candidates":rows,"platforms_tested":["YouTube"],"other_platforms_not_tested":["Dailymotion","Vimeo","Rumble","Internet Archive","Medal.tv","Twitch","official press kits","Pexels","Pixabay","Mixkit","Streamable","Reddit","Bilibili"]},indent=2)+"\n")
           print(json.dumps(summary,indent=2))
           PY
