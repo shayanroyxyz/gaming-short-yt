@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/complete-dry-run.yml'
       - 'main.py'
+      - 'source_probe.py'
       - 'agent_system.py'
       - 'render_engine.py'
       - 'sources.txt'
@@ -60,7 +61,7 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install --upgrade yt-dlp opencv-python-headless
           node --check cloudflare/telegram-worker.js
-          python -m py_compile main.py render_engine.py agent_system.py schedule_utils.py telegram_bot.py
+          python -m py_compile main.py render_engine.py agent_system.py schedule_utils.py telegram_bot.py source_probe.py
       - name: Run regression tests and numeric-safety test
         run: |
           python -m unittest discover -s tests -v
