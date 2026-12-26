@@ -26,18 +26,16 @@ STATE = ROOT / "agent_state.json"
 REPORT = ROOT / "agent_report.json"
 QUEUE = ROOT / "render_queue.json"
 LANES = {"roblox": 45, "minecraft": 30, "fortnite": 15, "facts": 10}
-FORMATS = ["99_vs_1", "storytelling", "ranking", "update_news", "myth_fact", "challenge",
-           "horror_reaction", "fail_funny", "before_after"]
+FORMATS = ["story", "ranking_top3", "fact", "challenge", "mistake", "versus", "pov", "99_vs_1"]
 FORMAT_PROMPTS = {
-    "99_vs_1": "Use the 99% vs 1% visual/story structure only for a genuinely obscure, source-verified game mechanic. Never invent a percentage or imply a measured player survey. If no credible evidence supports the exact 99% claim, say 'Most players miss this' and treat 99%/1% as a clearly illustrative split, not a statistic. Explain the common mistake, then the correct method. Finish with exactly: Are you in the 1%? Yes or No?",
-    "storytelling": "Tell a compact In this world mini-story with a clear twist, grounded only in visible gameplay.",
-    "ranking": "Rank five distinct, visibly supported items from worst to best; reveal number one last. If five cannot be verified in this clip, reject this format and choose a different supported angle.",
-    "update_news": "Explain one verified current game update, pet, mode, or event in ten seconds of clear context; only use the live verified feed and matching footage.",
-    "myth_fact": "State one numbered, verifiable game fact or myth and explain only what the clip/evidence supports.",
-    "challenge": "Frame a non-weapon gameplay challenge with a safe in-game constraint (for example, one named loot location); do not feature weapons or dangerous stunts.",
-    "horror_reaction": "Build a tense reaction around an actually visible in-game scare or suspense moment; no invented reaction or event.",
-    "fail_funny": "Tell the short setup and payoff of a visible in-game fail or funny moment.",
-    "before_after": "Compare a visible before/after change in the game; do not invent settings or outcomes."
+    "story": "Tell a compact mini-story with a clear twist, grounded only in visible gameplay. One claim, one payoff.",
+    "ranking_top3": "Rank exactly 3 visibly supported items/moments from #3 to #1; reveal #1 last. If 3 cannot be verified, use only verified items.",
+    "fact": "State one numbered, verifiable game fact and explain only what the clip/evidence supports. No invented stats.",
+    "challenge": "Frame a non-weapon gameplay challenge with one safe in-game constraint; do not feature weapons or dangerous stunts.",
+    "mistake": "Show one common gameplay mistake visible or clearly implied by the clip, then the correct move. No invented stats.",
+    "versus": "Compare two visible options/paths/items and pick a winner based only on what the clip supports.",
+    "pov": "Use a POV angle ('what if/you are') grounded in the visible gameplay moment; no invented outcomes.",
+    "99_vs_1": "Use 99% vs 1% as a clearly illustrative split only when evidence supports it; never invent a measured survey. If no evidence, say 'Most players miss this'. End with exactly: Are you in the 1%? Yes or No?",
 }
 VOICE = "en-US-AndrewMultilingualNeural"
 TIMEOUT = 15
@@ -153,19 +151,25 @@ def lane_agent(history: dict | None = None) -> dict:
 
 
 def choose_weighted_format(state: dict) -> tuple[str, str]:
-    """Choose with a persistent view-performance weight plus an exploration floor."""
+    """Choose a format with real view-performance weighting and a no-repeat-2 rule."""
     results = [x for x in state.get("format_results", []) if isinstance(x, dict) and x.get("format")]
-    recent = list(state.get("format_history", []))
+    recent = [str(x) for x in (state.get("format_history", []) or []) if str(x)]
+    # Back-compat aliases from old format names.
+    alias = {"storytelling":"story","ranking":"ranking_top3","myth_fact":"fact","update_news":"fact","before_after":"versus","fail_funny":"mistake","horror_reaction":"pov"}
+    recent = [alias.get(x, x) for x in recent]
     verified_99_claim = state.get("verified_99_vs_1_claim")
     has_99_evidence = isinstance(verified_99_claim, dict) and bool(
         str(verified_99_claim.get("source_url", "")).startswith(("https://", "http://"))
         and str(verified_99_claim.get("claim", "")).strip()
     )
     eligible_formats = [name for name in FORMATS if name != "99_vs_1" or has_99_evidence]
-    eligible = [name for name in eligible_formats if name not in recent[-2:]] or list(eligible_formats)
+    # Never 2 same in a row (also avoid last-2 where possible).
+    blocked = set(recent[-1:])  # hard: never same as last
+    eligible = [name for name in eligible_formats if name not in blocked] or list(eligible_formats)
+    soft_eligible = [name for name in eligible if name not in recent[-2:]] or eligible
     totals = {}
     for row in results[-100:]:
-        name = str(row.get("format", ""))
+        name = alias.get(str(row.get("format", "")), str(row.get("format", "")))
         if name in FORMATS:
             bucket = totals.setdefault(name, {"views": 0, "videos": 0})
             bucket["views"] += max(0, int(row.get("views", 0) or 0))
@@ -173,17 +177,14 @@ def choose_weighted_format(state: dict) -> tuple[str, str]:
     averages = {name: data["views"] / data["videos"] for name, data in totals.items() if data["videos"]}
     baseline = (sum(averages.values()) / len(averages)) if averages else 0.0
     weights = []
-    for name in eligible:
+    for name in soft_eligible:
         avg = averages.get(name)
         performance = 1.0 if avg is None or baseline <= 0 else max(0.5, min(2.5, avg / baseline))
-        format_priority = 2.5 if name == "99_vs_1" else 1.0
-        weights.append((0.75 + performance) * format_priority)
-    selected = random.choices(eligible, weights=weights, k=1)[0]
-    if not averages:
-        reason = "No real format-level view sample yet; equal exploration weights with two-run cooldown."
-    else:
-        chosen_avg = averages.get(selected)
-        reason = f"Weighted by observed mean views/video ({chosen_avg if chosen_avg is not None else 0:.0f}) plus exploration floor; sample={totals.get(selected, {}).get('videos', 0)}."
+        weights.append(0.75 + performance)
+    selected = random.choices(soft_eligible, weights=weights, k=1)[0]
+    reason = (f"No real format-level view sample yet; equal exploration with no-repeat rule."
+              if not averages else
+              f"Weighted by observed mean views/video ({averages.get(selected, 0):.0f}); no-repeat-last enforced; sample={totals.get(selected,{}).get('videos',0)}.")
     return selected, reason
 
 

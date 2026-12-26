@@ -228,7 +228,7 @@ jobs:
           if token and chat:
               with open("final.mp4","rb") as video:
                   r=requests.post(f"https://api.telegram.org/bot{token}/sendVideo",
-                    data={"chat_id":chat,"caption":"🧪 Dry Run ready — video rendered, upload disabled.\\n"+os.environ["RUN_URL"]},
+                    data={"chat_id":chat,"caption":f"🧪 Dry Run ready — video rendered, upload disabled.\n{os.environ['RUN_URL']}"},
                     files={"video":("final.mp4",video,"video/mp4")},timeout=90)
               r.raise_for_status()
               if not r.json().get("ok"): raise SystemExit("Telegram rejected dry-run video.")
@@ -245,7 +245,7 @@ jobs:
           token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
           if token and chat:
               requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                data={"chat_id":chat,"text":"❌ Dry Run failed. No video artifact was verified.\\n"+os.environ["RUN_URL"]},
+                data={"chat_id":chat,"text":f"❌ Dry Run failed.\nReason: {os.environ.get('FAIL_REASON') or 'No video artifact was verified'}\n{os.environ['RUN_URL']}"},
                 timeout=15).raise_for_status()
           PY
       - name: Summarize

@@ -196,7 +196,7 @@ jobs:
           if token and chat:
               requests.post(
                   f"https://api.telegram.org/bot{token}/sendMessage",
-                  data={"chat_id": chat, "text": "⚠️ GitHub Actions pipeline failed. Open the run log: " + os.environ["RUN_URL"]},
+                  data={"chat_id": chat, "text": "⚠️ Pipeline failed.\nReason: " + (os.environ.get("FAIL_REASON") or "See run log for exact error.") + "\n" + os.environ["RUN_URL"]},
                   timeout=15
               )
           PY

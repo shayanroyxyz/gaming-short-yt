@@ -114,8 +114,7 @@ jobs:
           token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
           if token and chat:
               requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                data={"chat_id":chat,"text":"✅ Approved video uploaded: "+url+
-                  "\\nPreview run: "+os.environ["SOURCE_RUN_ID"]},timeout=20).raise_for_status()
+                data={"chat_id":chat,"text":"✅ Approved video uploaded: " + url + "\nPreview run: " + os.environ["SOURCE_RUN_ID"]},timeout=20).raise_for_status()
           PY
       - name: Notify Telegram if approved upload failed
         if: failure()
@@ -129,6 +128,6 @@ jobs:
           token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
           if token and chat:
               requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                  data={"chat_id":chat,"text":"❌ Approved upload workflow failed. Check the run before retrying; upload may have completed before a state-sync error.\n"+os.environ["RUN_URL"]},
+                  data={"chat_id":chat,"text":"❌ Approved upload workflow failed.\nReason: " + (os.environ.get("FAIL_REASON") or "See run log; upload may have completed before a state-sync error.") + "\n" + os.environ["RUN_URL"]},
                   timeout=15).raise_for_status()
           PY

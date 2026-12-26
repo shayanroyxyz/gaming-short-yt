@@ -68,7 +68,7 @@ jobs:
           token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
           if token and chat:
               requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                data={"chat_id":chat,"text":"✅ Delete Last completed.\\n"+os.environ["RUN_URL"]},
+                data={"chat_id":chat,"text":f"✅ Delete Last completed.\n{os.environ['RUN_URL']}"},
                 timeout=15).raise_for_status()
           PY
       - name: Notify Telegram on failure
@@ -83,7 +83,7 @@ jobs:
           token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
           if token and chat:
               requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                data={"chat_id":chat,"text":"❌ Delete Last failed.\\n"+os.environ["RUN_URL"]},
+                data={"chat_id":chat,"text":f"❌ Delete Last failed.\nReason: {os.environ.get('FAIL_REASON') or 'See run log'}\n{os.environ['RUN_URL']}"},
                 timeout=15).raise_for_status()
           PY
 

@@ -191,9 +191,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             phrase_parts.append(color_tag + word.upper())
         phrase = " ".join(phrase_parts)
         caption = (
-            r"{\an5\pos(540,1050)" +
+            r"{\an5\pos(540,1480)" +
             r"\fscx86\fscy86\t(0,90,\fscx100\fscy100)" +
-            r"\bord5\shad1\fs72}" + phrase
+            r"\bord5\shad1\fs68}" + phrase
         )
         events.append(f"Dialogue: 0,{fmt_ts(start)},{fmt_ts(end)},PopCap,,0,0,0,,{caption}")
 
@@ -535,6 +535,7 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         raise RuntimeError("Gameplay source is shorter than one required cut.")
     ranked_starts = _score_motion_windows(src_video, source_dur, segment_dur, step=0.25)
     comparison_mode = str(format_mode or "").strip().lower() == "99_vs_1"
+    hook_y = 1080 if comparison_mode else 140
     opening_start, opening_metrics = select_opening_window(
         src_video, ranked_starts, segment_dur, label="visual-gate", require_strict=comparison_mode
     )
@@ -572,21 +573,16 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
     for index, cut_start in enumerate(cut_starts):
         label = f"cut{index}"
         cut_labels.append(f"[{label}]")
+        punch = "eq=contrast=1.07:brightness=0.01:enable='lt(t,0.25)'," if index == 0 else ""
         cut_filters.append(
             f"[0:v]trim=start={cut_start:.3f}:duration={segment_dur:.3f},"
-            "setpts=PTS-STARTPTS,fps=30,"
-            "crop=iw:ih*0.48:0:ih*0.26,"
-            "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,"
-            "crop=1080:1920:(iw-ow)/2:(ih-oh)/2,"
-            + (
-                "zoompan=z='if(lt(on,6),1.10-0.02*on,1.0)':"
-                "x='iw/2-(iw/zoom/2)+1.6*sin(on/19)':y='ih/2-(ih/zoom/2)+1.2*sin(on/23)':d=1:s=1080x1920:fps=30,"
-                "eq=contrast=1.07:brightness=0.01:enable='lt(t,0.25)',"
-                if index == 0 else
-                "zoompan=z='if(lt(mod(on,90),6),1+0.10*mod(on,90)/6,if(lt(mod(on,90),12),1.10-0.10*(mod(on,90)-6)/6,1))':"
-                "x='iw/2-(iw/zoom/2)+1.6*sin(on/19)':y='ih/2-(ih/zoom/2)+1.2*sin(on/23)':d=1:s=1080x1920:fps=30,"
-            ) +
-            f"setsar=1[{label}]"
+            "setpts=PTS-STARTPTS,fps=30,split=2"
+            f"[fg{index}][bg{index}];"
+            f"[fg{index}]scale=1080:1920:force_original_aspect_ratio=decrease:flags=lanczos,"
+            f"{punch}setsar=1[fgfit{index}];"
+            f"[bg{index}]scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,"
+            "crop=1080:1920,gblur=sigma=28,eq=brightness=-0.16,setsar=1[bgfit{index}];"
+            f"[bgfit{index}][fgfit{index}]overlay=(W-w)/2:(H-h)/2,setsar=1[{label}]"
         )
     concat_inputs = "".join(cut_labels)
     loop_seconds = 0.35
@@ -621,8 +617,8 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         + video_prefix
         + "[comparison]"
         + f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
-        f"textfile={hook_path}:fontcolor=yellow:fontsize=72:box=1:"
-        f"boxcolor=black@0.90:boxborderw=30:x=(w-text_w)/2:y=420:"
+        f"textfile={hook_path}:fontcolor=yellow:fontsize=64:box=1:"
+        f"boxcolor=black@0.90:boxborderw=30:x=(w-text_w)/2:y={hook_y}:"
         f"enable='between(t,0,2.5)':alpha='if(lt(t,2.1),1,max(0,(2.5-t)/0.4))',"
         f"ass={ass_path},"
         f"drawbox=x=0:y=1916:w='min(1080,1080*t/{target_dur:.3f})':h=4:"
@@ -675,7 +671,7 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
     print(
         f"Rendered {output_duration:.2f}s Short; {cut_count} motion-ranked "
         f"{segment_dur:.2f}s cuts, 1.10x-to-1.00x 0.2s opening punch, "
-        "zero-start impact SFX, full-bleed 9:16, large opening question, no episode badge, upper-gameplay crop, 4px progress bar and 72px centered captions."
+        "zero-start impact SFX, landscape full-fit centered with blurred background, hook top, captions below, 4px progress bar."
     )
     return out_video
 

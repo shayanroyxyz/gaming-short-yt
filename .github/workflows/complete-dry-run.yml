@@ -97,7 +97,7 @@ jobs:
           lane=random.choices(list(lanes),weights=list(lanes.values()),k=1)[0]
           state_path=Path("agent_state.json")
           state=json.loads(state_path.read_text()) if state_path.exists() else {}
-          formats=["ranking_top3","story","fact_secret","challenge_guess","mistake","versus","pov_what_if","99_vs_1"]
+          formats=["story","ranking_top3","fact","challenge","mistake","versus","pov","99_vs_1"]
           last=state.get("last_format")
           eligible=[x for x in formats if x!="99_vs_1" and x!=last]
           fmt=random.choice(eligible)
@@ -124,7 +124,7 @@ jobs:
           for attempt in range(1,4):
             try:
               import agent_system
-              agent_system.choose_weighted_format=lambda state: ("storytelling", "complete-dry-run non-99 story gate")
+              agent_system.choose_weighted_format=lambda state: ("story", "complete-dry-run non-99 story gate")
               runpy.run_path("main.py",run_name="__main__")
               if not Path("final.mp4").is_file() or Path("final.mp4").stat().st_size<100000:
                 raise RuntimeError("render did not produce a valid-sized final.mp4")
