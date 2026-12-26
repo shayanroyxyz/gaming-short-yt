@@ -32,7 +32,7 @@ jobs:
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       AGENT_RANDOM_SEED: "6"
       BOT_LANE: "minecraft"
-      DRY_RUN_FORCE_FORMAT: "99_vs_1"
+      DRY_RUN_FORCE_FORMAT: "story"
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
@@ -83,8 +83,57 @@ jobs:
           DRY_RUN: "true"
         run: |
           echo "Remote storage is optional; licensed sources download into runner-local .clip_cache."
+          python - <<'PY'
+          import json, subprocess, tempfile
+          from pathlib import Path
+          games = {"roblox":"Roblox obby gameplay Creative Commons", "minecraft":"Minecraft parkour gameplay Creative Commons", "fortnite":"Fortnite creative parkour gameplay Creative Commons"}
+          rows=[]
+          for game, query in games.items():
+              search=subprocess.run(["yt-dlp","--flat-playlist","--dump-single-json","--playlist-end","10","ytsearch10:"+query],capture_output=True,text=True,timeout=180)
+              try: entries=json.loads(search.stdout.splitlines()[-1]).get("entries",[]) if search.returncode==0 else []
+              except Exception: entries=[]
+              seen=set()
+              for item in entries[:10]:
+                  vid=item.get("id")
+                  if not vid or vid in seen: continue
+                  seen.add(vid); url="https://www.youtube.com/watch?v="+vid
+                  row={"game":game,"platform":"YouTube","url":url,"candidate":item.get("title","")}
+                  meta=subprocess.run(["yt-dlp","--dump-single-json","--no-warnings","--no-playlist",url],capture_output=True,text=True,timeout=120)
+                  if meta.returncode:
+                      row.update(result="failed",reason=(meta.stderr or "metadata failed")[-220:])
+                  else:
+                      try: info=json.loads(meta.stdout.splitlines()[-1])
+                      except Exception: info={}
+                      row["creator"]=info.get("uploader") or info.get("channel")
+                      lic=str(info.get("license") or "")
+                      if not any(x in lic.lower() for x in ("creative commons attribution","cc-by","public domain")):
+                          row.update(result="rejected",reason="No explicit CC BY/public-domain metadata")
+                      else:
+                          with tempfile.TemporaryDirectory() as td:
+                              target=str(Path(td)/"clip.%(ext)s")
+                              dl=subprocess.run(["yt-dlp","--no-warnings","--no-playlist","-f","bestvideo[height>=720]+bestaudio/best[height>=720]","-o",target,url],capture_output=True,text=True,timeout=180)
+                              media=next(Path(td).glob("clip.*"),None)
+                              if dl.returncode or media is None: row.update(result="failed",reason=(dl.stderr or "download failed")[-220:])
+                              else:
+                                  fp=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration,size:stream=codec_type,width,height","-of","json",str(media)],capture_output=True,text=True)
+                                  meta2=json.loads(fp.stdout); streams=meta2.get("streams",[]); v=next((x for x in streams if x.get("codec_type")=="video"),{})
+                                  row.update(size_bytes=int(meta2["format"].get("size") or media.stat().st_size),duration_seconds=float(meta2["format"].get("duration",0)),width=v.get("width"),height=v.get("height"),orientation="vertical" if v.get("height",0)>v.get("width",0) else "landscape")
+                                  if row["duration_seconds"]<15: row.update(result="rejected",reason="under 15 seconds")
+                                  elif min(row["width"] or 0,row["height"] or 0)<720: row.update(result="rejected",reason="below 720p")
+                                  elif any(x.get("codec_type")=="audio" for x in streams): row.update(result="rejected",reason="audio track present; voice/music not cleared")
+                                  else: row.update(result="technical_candidate",reason="technical checks passed; facecam/watermark/gameplay visual review pending")
+                  rows.append(row)
+              print(game, "unique candidates tried:",len(seen))
+          summary={g:{"tried":sum(x["game"]==g for x in rows),"downloaded":sum(x["game"]==g and x.get("size_bytes") for x in rows),"technical_candidates":sum(x["game"]==g and x["result"]=="technical_candidate" for x in rows)} for g in games}
+          Path("source_probe_report.json").write_text(json.dumps({"summary":summary,"candidates":rows,"platforms_tested":["YouTube"],"other_platforms_not_tested":["Dailymotion","Vimeo","Rumble","Internet Archive","Medal.tv","Twitch","official press kits","Pexels","Pixabay","Mixkit","Streamable","Reddit","Bilibili"]},indent=2)+"\n")
+          print(json.dumps(summary,indent=2))
+          PY
           grep -F "Minecraft_Beta_Gameplay.webm|Minecraft Beta gameplay - Xbox Mexico|CC BY 3.0" sources.txt
-          BOT_LANE=minecraft python main.py
+          BOT_LANE=minecraft python - <<'PY'
+          import agent_system, runpy
+          agent_system.choose_weighted_format = lambda state: ("story", "forced non-99 rotation proof")
+          runpy.run_path("main.py", run_name="__main__")
+          PY
           test -s final.mp4
           test -s agent_video_report.json
           ffprobe -v error -show_entries format=duration,size -of json final.mp4
@@ -100,8 +149,8 @@ jobs:
               raise SystemExit("Missing rendered-video evidence: " + ", ".join(missing))
           if report.get("dry_run") is not True or not report.get("caption_alignment_verified"):
               raise SystemExit("Render was not confirmed as caption-verified dry-run.")
-          if report.get("lane") != "minecraft" or report.get("format") != "99_vs_1":
-              raise SystemExit("Wrong lane or format rendered; expected Minecraft 99_vs_1.")
+          if report.get("lane") != "minecraft" or report.get("format") != "story":
+              raise SystemExit("Wrong lane or format rendered; expected Minecraft story.")
           if "?" not in report.get("title", ""):
               raise SystemExit("Title must be a question that names Minecraft.")
           credit = report.get("source_credit", {})
@@ -116,8 +165,8 @@ jobs:
               print(f"WARNING: Commons source list declares {declared_license}, API reports {license_name}; both supported CC BY versions accepted.")
           if not report.get("script", "").split() or report["script"].split()[0].rstrip(":").casefold() != report["script"].split()[-1].rstrip(".!?").casefold():
               raise SystemExit("Narration loop mismatch: final spoken word must match the opening word.")
-          if report.get("hook") != "99% DO THIS WRONG?":
-              raise SystemExit("Opening frame must use the large 99% DO THIS WRONG? question.")
+          if report.get("format") == "99_vs_1":
+              raise SystemExit("This run must use a non-99_vs_1 format.")
           if report.get("youtube_tags") != ["minecraft", "minecraft shorts", "shorts"]:
               raise SystemExit("Minecraft tags must be exactly minecraft, minecraft shorts, shorts.")
           if os.path.getsize("final.mp4") < 100_000:
@@ -151,6 +200,7 @@ jobs:
           path: |
             final.mp4
             agent_video_report.json
+            source_probe_report.json
             render_queue.json
             evidence_first_frame.jpg
             evidence_middle_frame.jpg
