@@ -379,7 +379,7 @@ def _metadata_template_package(fname, game, lane, content_format, context):
         "actual_game": game, "visual_match": True,
         "visual_evidence": f"metadata-only fallback; lane={lane}; game={game}; topic={topic}; template_rule_count=1; source={fname}",
         "metadata_fallback": True, "creative_angle": "story_fact", "hook": f"{game} {topic}"[:40],
-        "script": script, "title": title[:69],
+        "script": script, "title": _fallback_title(game),
         "comment": ("Would you try this one-location challenge?" if fmt == "challenge" else
                     "Which experience would you open first?" if fmt == "ranking" else
                     "What detail should be checked next?"),
