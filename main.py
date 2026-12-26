@@ -251,12 +251,13 @@ FALLBACK_TITLES = {
 
 def _fallback_title(game_label="Gaming", rejected=()):
     key = str(game_label or "").lower()
-    key = "roblox" if "roblox" in key else "minecraft" if "minecraft" in key else "fortnite" if "fortnite" in key else "minecraft"
+    key = "roblox" if "roblox" in key else "minecraft" if "minecraft" in key else "fortnite" if "fortnite" in key else ""
     excluded = {str(x).strip().lower() for x in rejected}
-    for candidate in FALLBACK_TITLES[key]:
+    candidates = FALLBACK_TITLES.get(key) or [f"{game_label}: Can This Jump Clear the Ravine?"]
+    for candidate in candidates:
         if candidate.lower() not in excluded:
             return candidate
-    return FALLBACK_TITLES[key][0]
+    return candidates[0]
 
 
 def _repair_title(title, game_label="Gaming"):
