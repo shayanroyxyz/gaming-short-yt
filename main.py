@@ -227,7 +227,7 @@ def _repair_title(title, game_label="Gaming"):
     if abstract.search(value) or generic.search(value):
         value = ""
     if not value:
-        value = f"{game_label}: One Move From Disaster"
+        value = f"{game_label}: Can This Jump Clear the Ravine?"
     if game_label != "Gaming" and re.match(r"^Gaming\s*:", value, re.IGNORECASE):
         value = re.sub(r"^Gaming\s*:", f"{game_label}: ", value, count=1, flags=re.IGNORECASE)
     action_hook = re.search(
@@ -240,10 +240,10 @@ def _repair_title(title, game_label="Gaming"):
     )
     numeric_or_record_hook = re.search(r"(?:^|:\s*)(?:\d{2,}(?:,\d{3})*|record\b)", value, re.IGNORECASE)
     if not action_hook and not numeric_or_record_hook:
-        value = f"{game_label}: One Move From Disaster"
+        value = f"{game_label}: Can This Jump Clear the Ravine?"
     if re.search(r"\bmyth\s*#?\s*\d+\b", value, re.IGNORECASE):
         value = re.sub(r"\s*\(?\bmyth\s*#?\s*\d+\)?", "", value, flags=re.IGNORECASE).strip()
-    return value[:70].rstrip(" -—:") or f"{game_label}: One Move From Disaster"
+    return value[:70].rstrip(" -—:") or f"{game_label}: Can This Jump Clear the Ravine?"
 
 
 def _format_series_title(title, series_label, series_number):
