@@ -383,8 +383,13 @@ def _metadata_template_package(fname, game, lane, content_format, context):
         "comment": ("Would you try this one-location challenge?" if fmt == "challenge" else
                     "Which experience would you open first?" if fmt == "ranking" else
                     "What detail should be checked next?"),
+        "pinned_comment": ("Would you try this one-location challenge?" if fmt == "challenge" else
+                           "Which experience would you open first?" if fmt == "ranking" else
+                           "What detail should be checked next?"),
+        "description": (f"{game} gameplay commentary about {topic}. This fallback uses only the named game/topic and does not claim an unverified event. "
+                        "Source and creator credit are listed separately in the report. #gaming #shorts"),
         "ig_caption": f"{game} — {topic}. Metadata-grounded commentary. #gaming #shorts",
-        "tags": ["Gaming", "Shorts", game]
+        "tags": ["Gaming", "Shorts", game, topic]
     }
 
 
