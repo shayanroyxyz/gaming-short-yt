@@ -1,0 +1,133 @@
+name: Upload Telegram-approved Short
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Source dry-run GitHub Actions run containing the exact approved MP4"
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: approved-youtube-upload
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: github.repository == 'shayanroyxyz/gaming-short-yt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: approved-short-video
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: approved-video
+      - name: Validate the exact approved preview
+        run: |
+          python - <<'PY'
+          import json, os
+          p="approved-video/agent_video_report.json"
+          if not os.path.isfile("approved-video/final.mp4") or not os.path.isfile(p):
+              raise SystemExit("Approved source run has no MP4/report artifact.")
+          report=json.load(open(p,encoding="utf-8"))
+          required=("lane","game","title","script","source_file","youtube_tags")
+          missing=[k for k in required if not report.get(k)]
+          if missing: raise SystemExit("Missing report fields: "+", ".join(missing))
+          if report.get("dry_run") is not True:
+              raise SystemExit("Source artifact was not a dry-run preview.")
+          if os.path.getsize("approved-video/final.mp4") < 100000:
+              raise SystemExit("Approved MP4 is too small or invalid.")
+          print("Approved exact preview:", report["game"], report["title"], report["source_file"])
+          PY
+      - name: Upload the exact approved MP4 to YouTube
+        env:
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SOURCE_RUN_ID: ${{ inputs.run_id }}
+        run: |
+          python - <<'PY'
+          import json, os, requests
+          from pathlib import Path
+          from google.oauth2.credentials import Credentials
+          from google.auth.transport.requests import Request
+          from googleapiclient.discovery import build
+          from googleapiclient.http import MediaFileUpload
+          report=json.load(open("approved-video/agent_video_report.json",encoding="utf-8"))
+          creds=Credentials(token=None,refresh_token=os.environ["YOUTUBE_REFRESH_TOKEN"],
+              client_id=os.environ["YOUTUBE_CLIENT_ID"],client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],
+              token_uri="https://oauth2.googleapis.com/token")
+          creds.refresh(Request())
+          yt=build("youtube","v3",credentials=creds,cache_discovery=False)
+          body={"snippet":{"title":str(report["title"])[:100],
+              "description":str(report["script"])+"\n\n#shorts #gaming",
+              "tags":report.get("youtube_tags",[])[:30],"categoryId":"20"},
+              "status":{"privacyStatus":"public","selfDeclaredMadeForKids":False}}
+          response=yt.videos().insert(part="snippet,status",body=body,
+              media_body=MediaFileUpload("approved-video/final.mp4",chunksize=-1,resumable=True)).execute()
+          video_id=response["id"]
+          config_path=Path("config.json")
+          cfg=json.loads(config_path.read_text()) if config_path.exists() else {}
+          cfg["last_video_id"]=video_id
+          cfg["last_video_url"]="https://youtu.be/"+video_id
+          cfg["last_uploaded_at"]=__import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()
+          config_path.write_text(json.dumps(cfg,indent=2)+"\n")
+          hp=Path("history.json")
+          hist=json.loads(hp.read_text()) if hp.exists() else {}
+          rows=hist.setdefault("recent_creative_entries",[])
+          rows.append({"lane":report["lane"],"game":report["game"],"title":report["title"],
+              "video_id":video_id,"published_at":cfg["last_uploaded_at"],
+              "source_file":report["source_file"],"format":report.get("format","")})
+          hist["recent_creative_entries"]=rows[-50:]
+          hp.write_text(json.dumps(hist,indent=2)+"\n")
+          Path("approved_upload_result.txt").write_text("https://youtu.be/"+video_id+"\n",encoding="utf-8")
+          print("APPROVED_UPLOAD_OK https://youtu.be/"+video_id)
+          PY
+      - name: Persist published video record
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config.json history.json
+          git commit -m "Record Telegram-approved YouTube upload"
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
+      - name: Notify Telegram after approved upload and state sync
+        if: success()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SOURCE_RUN_ID: ${{ inputs.run_id }}
+        run: |
+          python - <<'PY'
+          import os,requests
+          from pathlib import Path
+          url=Path("approved_upload_result.txt").read_text().strip()
+          token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
+          if token and chat:
+              requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                data={"chat_id":chat,"text":"✅ Approved video uploaded: " + url + "\nPreview run: " + os.environ["SOURCE_RUN_ID"]},timeout=20).raise_for_status()
+          PY
+      - name: Notify Telegram if approved upload failed
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import os,requests
+          token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
+          if token and chat:
+              requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                  data={"chat_id":chat,"text":"❌ Approved upload workflow failed.\nReason: " + (os.environ.get("FAIL_REASON") or "See run log; upload may have completed before a state-sync error.") + "\n" + os.environ["RUN_URL"]},
+                  timeout=15).raise_for_status()
+          PY

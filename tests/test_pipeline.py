@@ -12,6 +12,23 @@ import render_engine
 
 
 class PipelineRegressionTests(unittest.TestCase):
+    def test_caption_alignment_accepts_minor_asr_omission_when_using_measured_words(self):
+        script = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty"
+        measured = [{"text": word, "start": i * 0.2, "end": (i + 1) * 0.2}
+                    for i, word in enumerate(script.split()) if word != "ten"]
+        self.assertTrue(render_engine.validate_caption_alignment(script, measured, None))
+
+    def test_caption_alignment_accepts_one_asr_omission_in_60_word_fixture(self):
+        script = " ".join(f"word{i}" for i in range(60))
+        measured = [{"text": f"word{i}", "start": i * 0.2, "end": (i + 1) * 0.2}
+                    for i in range(60) if i != 31]
+        self.assertTrue(render_engine.validate_caption_alignment(script, measured, None))
+
+    def test_caption_alignment_still_rejects_material_asr_mismatch(self):
+        script = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty"
+        measured = [{"text": "unrelated", "start": 0.0, "end": 0.2}]
+        with self.assertRaisesRegex(RuntimeError, "Caption transcript mismatch"):
+            render_engine.validate_caption_alignment(script, measured, None)
     def test_groq_model_discovery_excludes_prompt_guard_classifiers(self):
         class FakeResponse:
             def raise_for_status(self):
@@ -36,18 +53,18 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertNotIn("gemma2-9b-it", models)
 
     def test_source_selection_downloads_and_validates_local_clip(self):
-        local_clip = "/tmp/gta_source_window.mp4"
+        local_clip = "/tmp/gameplay_source_window.mp4"
         if os.path.exists(local_clip):
             os.remove(local_clip)
 
         with tempfile.TemporaryDirectory() as home:
             with patch.dict(os.environ, {"HOME": home, "RCLONE_CONF": "[test]\ntype = local\n"}):
-                ffprobe_results = iter(("90.0", "65.0"))
+                ffprobe_results = iter(("90.0", "35.0"))
 
                 def fake_check_output(cmd, **kwargs):
                     if cmd[:2] == ["rclone", "lsjson"]:
                         if cmd[2].startswith("mega:"):
-                            return json.dumps([{"Name": "[GTA6]_Clip_42.mp4", "IsDir": False}])
+                            return json.dumps([{"Name": "[Fortnite]_Clip_42.mp4", "IsDir": False}])
                         return "[]"
                     if cmd[0] == "ffprobe":
                         return next(ffprobe_results)
@@ -58,33 +75,34 @@ class PipelineRegressionTests(unittest.TestCase):
                         with open(cmd[3], "wb") as out:
                             out.write(b"x" * 200_000)
                     elif cmd[0] == "ffmpeg":
-                        self.assertIn("65.0", cmd)
+                        self.assertIn("35.0", cmd)
                         with open(cmd[-1], "wb") as out:
                             out.write(b"y" * 200_000)
                     else:
                         raise AssertionError(f"Unexpected command: {cmd}")
                     return type("Result", (), {"returncode": 0})()
 
-                with patch.object(main.subprocess, "check_output", side_effect=fake_check_output), \
+                with patch.object(main.shutil, "which", return_value="/usr/bin/rclone"), \
+                     patch.object(main.subprocess, "check_output", side_effect=fake_check_output), \
                      patch.object(main.subprocess, "run", side_effect=fake_run), \
                      patch.object(main.random, "choice", side_effect=lambda values: values[0]):
                     history = {"used_windows": [], "used_topics": []}
-                    result = main.stream_unique_action_clips(history, "gta6")
+                    result = main.stream_unique_action_clips(history, "fortnite")
 
                 fname, selected_path, source_hash, start_second, source_duration, source_key = result
-                self.assertEqual(fname, "[GTA6]_Clip_42.mp4")
+                self.assertEqual(os.path.basename(fname), "[Fortnite]_Clip_42.mp4")
                 self.assertEqual(selected_path, local_clip)
                 self.assertTrue(os.path.isfile(selected_path))
                 self.assertEqual(len(source_hash), 64)
                 self.assertEqual(start_second, 0.0)
-                self.assertEqual(source_duration, 65.0)
-                self.assertEqual(source_key, "mega:[GTA6]_Clip_42.mp4")
-                self.assertIn("mega:[GTA6]_Clip_42.mp4@0s", history["used_sources"])
+                self.assertEqual(source_duration, 35.0)
+                self.assertEqual(source_key, "mega:Fortnite_Clips/[Fortnite]_Clip_42.mp4")
+                self.assertIn("mega:Fortnite_Clips/[Fortnite]_Clip_42.mp4@0s", history["used_sources"])
 
         if os.path.exists(local_clip):
             os.remove(local_clip)
 
-    def _run_renderer_fixture(self, metric_by_start, audio_duration=24.0, whisper_fail=False):
+    def _run_renderer_fixture(self, metric_by_start, audio_duration=24.0, whisper_fail=False, format_mode=""):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         source = os.path.join(tmp.name, "source.mp4")
@@ -107,11 +125,10 @@ class PipelineRegressionTests(unittest.TestCase):
                 captured["graph"] = graph
                 time_values = [cmd[i + 1] for i, value in enumerate(cmd[:-1]) if value == "-t"]
                 self.assertEqual(time_values[-1], str(audio_duration))
-                self.assertIn("scale=1080:1920:force_original_aspect_ratio=increase", graph)
-                self.assertIn("crop=1080:1920", graph)
-                self.assertNotIn("gblur=", graph)
+                self.assertIn("scale=1080:1920:force_original_aspect_ratio=decrease", graph)
+                self.assertIn("gblur=", graph)
+                self.assertIn("overlay=(W-w)/2:(H-h)/2", graph)
                 self.assertIn("drawtext=", graph)
-                self.assertIn("zoompan=z=", graph)
                 self.assertIn("[5:a]volume=", graph)
                 self.assertIn("between(t,", graph)
                 self.assertIn("volume=-20dB[pops]", graph)
@@ -121,9 +138,9 @@ class PipelineRegressionTests(unittest.TestCase):
                 self.assertIn("-filter:a", cmd)
                 audio_filter = cmd[cmd.index("-filter:a") + 1]
                 self.assertIn("atempo=1.0", audio_filter)
-                self.assertIn("silenceremove=stop_periods=-1", audio_filter)
-                self.assertIn("stop_duration=0.12", audio_filter)
-                self.assertIn("stop_threshold=-42dB", audio_filter)
+                self.assertIn("areverse,silenceremove=start_periods=1", audio_filter)
+                self.assertIn("start_duration=0.12", audio_filter)
+                self.assertIn("start_threshold=-42dB", audio_filter)
                 self.assertIn("apad=whole_dur=", audio_filter)
             return type("Result", (), {"returncode": 0})()
 
@@ -131,8 +148,8 @@ class PipelineRegressionTests(unittest.TestCase):
             return metric_by_start[float(start)]
 
         fake_words = [
-            {"text": f" word{i}", "start": i * 0.25, "end": i * 0.25 + 0.18, "duration": 0.18}
-            for i in range(60)
+            {"text": word, "start": i * 0.25, "end": i * 0.25 + 0.18, "duration": 0.18}
+            for i, word in enumerate("A current length test narration.".split())
         ]
         def fake_transcribe(audio_path, model_name="tiny.en"):
             pipeline_order.append("whisper")
@@ -154,7 +171,7 @@ class PipelineRegressionTests(unittest.TestCase):
              patch.object(render_engine.subprocess, "run", side_effect=fake_run):
             result = render_engine.render_full_bleed_short(
                 source, "A current length test narration.", output,
-                top_hook="WATCH THIS STUNT"
+                top_hook="WATCH THIS STUNT", format_mode=format_mode
             )
 
         self.assertEqual(result, output)
@@ -215,14 +232,14 @@ class PipelineRegressionTests(unittest.TestCase):
         short_graph = self._run_renderer_fixture({
             0.0: self._metrics(18.0, True),
             4.0: self._metrics(16.0, True),
-        }, audio_duration=18.0)
-        self.assertIn("concat=n=8:v=1:a=0", short_graph)
+        }, audio_duration=24.0)
+        self.assertIn("concat=n=11:v=1:a=0", short_graph)
 
         long_graph = self._run_renderer_fixture({
             0.0: self._metrics(18.0, True),
             4.0: self._metrics(16.0, True),
-        }, audio_duration=26.0)
-        self.assertIn("concat=n=12:v=1:a=0", long_graph)
+        }, audio_duration=30.0)
+        self.assertIn("concat=n=13:v=1:a=0", long_graph)
         self.assertIn("duration=0.35", long_graph)
         self.assertIn("sidechaincompress=", long_graph)
         self.assertIn("acrossfade=d=0.35", long_graph)
@@ -231,23 +248,20 @@ class PipelineRegressionTests(unittest.TestCase):
         main_path = os.path.join(os.path.dirname(__file__), "..", "main.py")
         with open(main_path, encoding="utf-8") as source_file:
             source = source_file.read()
-        self.assertIn("if not (18.0 <= final_duration <= 26.0):", source)
+        self.assertIn("if not (22.0 <= final_duration <= 32.0):", source)
         self.assertNotIn("14.0 <= final_duration <= 58.5", source)
 
     def test_ai_parser_caps_narration_and_adds_loop_debate(self):
-        script = " ".join(
-            [f"Detail{i}" for i in range(1, 97)]
-        ) + "."
+        script = " ".join([f"Detail{i}" for i in range(1, 97)]) + " — would you test it?"
         payload = {
             "hook": "HIDDEN GAME DETAIL",
             "script": script,
-            "title": "GTA 6: The Hidden Truth?",
-            "comment": "Did you notice it?",
-            "creative_angle": "story_fact",
+            "title": "Roblox: The Hidden Detail",
+            "comment": "Would you test it?",
+            "creative_angle": "clip_focused",
         }
-        parsed = main._parse_strict_ai_json(json.dumps(payload))
-        self.assertEqual(len(parsed["script"].replace("—", " ").split()), 62)
-        self.assertTrue(parsed["script"].endswith("Pick a side—because"))
+        with self.assertRaises(ValueError):
+            main._parse_strict_ai_json(json.dumps(payload))
 
     def test_series_title_puts_hook_first_and_episode_tag_last(self):
         title = main._format_series_title(
@@ -258,14 +272,22 @@ class PipelineRegressionTests(unittest.TestCase):
 
     def test_title_repair_rejects_abstract_trivia_and_myth_framing(self):
         self.assertNotIn("Myth #", main._repair_title("Myth #12: Does X Change Y?"))
-        self.assertEqual(main._repair_title("Do Your Choices Matter?", "GTA 5"), "GTA 5: One Move From Disaster")
+        self.assertEqual(main._repair_title("Do Your Choices Matter?", "Minecraft"), main._fallback_title("Minecraft"))
+
+    def test_all_deterministic_fallback_titles_pass_title_gates(self):
+        for game, titles in main.FALLBACK_TITLES.items():
+            self.assertGreaterEqual(len(titles), 10)
+            for title in titles:
+                self.assertEqual(main._repair_title(title, game), title)
+                main._validate_public_copy(title, "Can you cross the final platform? Would you try it?")
+                self.assertNotRegex(title.lower(), r"one move from disaster|what happens next|gaming moments|epic gameplay")
+        self.assertNotEqual(main._fallback_title("Roblox"), main._fallback_title("Minecraft"))
+        self.assertNotEqual(main._fallback_title("Minecraft"), main._fallback_title("Fortnite"))
 
     def test_loop_bridge_rejoins_first_word(self):
         script = "Nobody survives this landing when the brakes fail and the car starts sliding toward the edge. " * 3
-        looped = main._loopify_script(script)
-        self.assertTrue(looped.endswith("Skill or luck? Pick a side—because"))
-        self.assertLessEqual(len(looped.split()), 62)
-        self.assertGreaterEqual(len(looped.split()), 45)
+        with self.assertRaises(ValueError):
+            main._loopify_script(script)
 
     def test_title_similarity_ignores_series_suffix_and_rejects_repeated_openers(self):
         self.assertGreater(
@@ -287,10 +309,9 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertIn("short, punchy spoken sentences", source)
         self.assertIn("debate/share question", source)
         self.assertIn("45-55 words total", source)
-        self.assertIn("Pick a side", source)
         self.assertIn("Avoid all production diagnostics", source)
         self.assertIn("actual_game", source)
-        self.assertIn("never label GTA 5 footage as GTA 6", source)
+        self.assertIn("Never label one game's footage as another game", source)
         self.assertIn("VISUAL GROUNDING IS MANDATORY", source)
 
     def test_telemetry_language_is_rejected_from_titles_and_narration(self):
@@ -307,7 +328,7 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertEqual(main._detect_game_from_source("BeamNG_crash.mp4"), "BeamNG")
         self.assertEqual(main._resolve_visual_game("GTAV", "GTA 6"), "GTA 5")
         self.assertNotIn("Myth #", main._format_series_title("Hidden police trick?", "GTA 5", 4))
-        self.assertIn("One Move From Disaster", main._format_series_title("Hidden police trick?", "GTA 5", 4))
+        self.assertIn(main._format_series_title("Hidden police trick?", "Minecraft", 4), main.FALLBACK_TITLES["minecraft"])
 
     def test_game_copy_rejects_wrong_game_claim(self):
         with self.assertRaises(ValueError):
@@ -324,16 +345,63 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertFalse(any(ch.isdigit() for ch in label))
         self.assertNotRegex(label, r"(?i)spike|burst|telemetry|motion data|stress test|frame")
 
-    def test_renderer_adds_episode_pill_and_dynamic_progress_bar(self):
+    def test_renderer_uses_large_opening_question_and_removes_episode_badge(self):
+        # The episode pill was intentionally removed; assert the current larger hook and inventory crop instead.
         graph = self._run_renderer_fixture({
             0.0: self._metrics(18.0, True),
             4.0: self._metrics(16.0, True),
         })
+        self.assertIn("textfile=/tmp/hook_banner.txt", graph)
+        with open("/tmp/hook_banner.txt", encoding="utf-8") as hook_file:
+            self.assertEqual(hook_file.read(), "WATCH THIS STUNT")
+        self.assertIn("fontsize=64", graph)
+        self.assertIn("boxborderw=30", graph)
+        self.assertIn("y=140", graph)
+        self.assertIn("between(t,0,2.5)", graph)
+        self.assertIn("scale=1080:1920:force_original_aspect_ratio=decrease", graph)
+        self.assertIn("gblur=", graph)
+        self.assertIn("overlay=(W-w)/2:(H-h)/2", graph)
+        self.assertNotIn("episode_pill", graph)
+        self.assertNotIn("EPISODE", graph)
         self.assertIn("y=1916", graph)
         self.assertIn("h=4", graph)
         self.assertIn("1080*t/24.000", graph)
-        self.assertIn("textfile=/tmp/episode_pill.txt", graph)
-        self.assertIn("between(t,0,3)", graph)
+
+    def test_99_vs_1_labels_escape_percent_for_ffmpeg_drawtext(self):
+        graph = self._run_renderer_fixture({
+            0.0: self._metrics(18.0, True),
+            4.0: self._metrics(16.0, True),
+        }, format_mode="99_vs_1")
+        self.assertIn("textfile=/tmp/99_vs_1_wrong_label.txt", graph)
+        self.assertIn("textfile=/tmp/99_vs_1_right_label.txt", graph)
+        with open("/tmp/99_vs_1_wrong_label.txt", encoding="utf-8") as label_file:
+            self.assertEqual(label_file.read(), r"99\%: WRONG WAY")
+        with open("/tmp/99_vs_1_right_label.txt", encoding="utf-8") as label_file:
+            self.assertEqual(label_file.read(), r"1\%: RIGHT WAY")
+
+    def test_verbal_loop_requires_same_first_and_last_spoken_word(self):
+        self.assertTrue(main._has_verbal_loop(
+            "Minecraft: 99% do this wrong. Are you in the 1%? Yes or No? Minecraft."
+        ))
+        self.assertFalse(main._has_verbal_loop(
+            "Minecraft: 99% do this wrong. Are you in the 1%? Yes or No?"
+        ))
+        self.assertFalse(main._has_verbal_loop("No repeated word here."))
+
+    def test_minecraft_99_vs_1_keeps_question_hook_and_verbal_loop(self):
+        source_path = os.path.join(os.path.dirname(main.__file__), "main.py")
+        with open(source_path, encoding="utf-8") as source_file:
+            source = source_file.read()
+        self.assertIn('top_hook = "99% DO THIS WRONG?"', source)
+        self.assertNotIn('top_hook = "99% VS 1%"', source)
+        script_start = source.index('f"{game_for_template}: 99% do this wrong.')
+        script_end = source.index('            )', script_start)
+        script_block = source[script_start:script_end]
+        self.assertIn('"Are you in the 1%? Yes or No? Minecraft."', script_block)
+        self.assertGreaterEqual(len(script_block.split()), 55)
+        self.assertLessEqual(len(script_block.split()), 70)
+        self.assertIn('f"{game_for_template}:', script_block)
+
 
     def test_main_telegram_alerts_do_not_override_owner_keyboard(self):
         source_path = os.path.join(os.path.dirname(main.__file__), "main.py")
@@ -440,10 +508,24 @@ class PipelineRegressionTests(unittest.TestCase):
 
             self.assertIn("Style: PopCap,DejaVu Sans,72,", content)
             self.assertIn(",70,70,0,1", content)
-            self.assertIn(r"\an5\pos(540,1050)", content)
+            self.assertIn(r"\an5\pos(540,1480)", content)
             self.assertIn(r"\fscx100", content)
-            self.assertIn("Dialogue: 0,0:00:00.00,0:00:00.80", content)
+            self.assertIn("Dialogue: 0,0:00:00.00,0:00:00.20", content)
+            self.assertIn("Dialogue: 0,0:00:00.30,0:00:00.50", content)
+            self.assertIn("Dialogue: 0,0:00:00.60,0:00:00.80", content)
             self.assertNotIn(r"\N", content)
+
+
+    def test_render_workflow_rejects_crafting_ui_in_first_proof_frame(self):
+        workflow_path = os.path.join(
+            os.path.dirname(main.__file__), ".github", "workflows", "fix4-render-dry-run.yml"
+        )
+        with open(workflow_path, encoding="utf-8") as workflow_file:
+            workflow = workflow_file.read()
+        self.assertIn("tesseract-ocr", workflow)
+        self.assertIn('tesseract "$frame" stdout', workflow)
+        self.assertIn("grep -Eiq 'crafting|inventory|more world options'", workflow)
+        self.assertIn("Frame quality gate failed", workflow)
 
 
 if __name__ == "__main__":

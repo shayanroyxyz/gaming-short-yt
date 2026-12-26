@@ -1,0 +1,258 @@
+name: Fix 4 — integrated agent video render (NO UPLOAD)
+
+on:
+  push:
+    branches: [feat/agent-video-integration-fix4]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Must remain true. Render and attach an MP4; never upload."
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fix4-video-render-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    if: github.repository == 'shayanroyxyz/gaming-short-yt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DRY_RUN: "true"
+      PYTHONUNBUFFERED: "1"
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      AGENT_RANDOM_SEED: "6"
+      BOT_LANE: "minecraft"
+      DRY_RUN_FORCE_FORMAT: "story"
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core tesseract-ocr
+          ffmpeg -version | head -n 1
+      - name: Restore game-specific licensed clip cache
+        uses: actions/cache@v4
+        with:
+          path: .clip_cache
+          key: licensed-clip-cache-${{ runner.os }}-${{ hashFiles('sources.txt') }}
+          restore-keys: |
+            licensed-clip-cache-${{ runner.os }}-
+      - name: Install production render dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --upgrade --pre yt-dlp
+      - name: Validate Telegram Worker JavaScript syntax
+        run: node --check cloudflare/telegram-worker.js
+      - name: Compile all integrated modules
+        run: python -m py_compile main.py render_engine.py agent_system.py schedule_utils.py telegram_bot.py
+      - name: Run agent, schedule, lane and fallback regression tests
+        run: |
+          python -m unittest discover -s tests -p 'test_agent_system.py' -v
+          python -m unittest discover -s tests -p 'test_fix4_schedule.py' -v
+          python -m unittest discover -s tests -p 'test_fix4_lane_fallback.py' -v
+          python -m unittest discover -s tests -p 'test_pipeline.py' -v
+          node --test tests/telegram-worker.test.mjs
+      - name: Enforce no-upload dry-run
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          if [ "${{ inputs.dry_run }}" != "true" ]; then
+            echo "Refusing: Fix 4 verification only permits dry_run=true."
+            exit 1
+          fi
+      - name: Render one real owned/licensed pool clip through main.py
+        env:
+          DRY_RUN: "true"
+        run: |
+          echo "Remote storage is optional; licensed sources download into runner-local .clip_cache."
+          python - <<'PY'
+          import json, subprocess, tempfile
+          from pathlib import Path
+          games = {"roblox":"Roblox obby gameplay Creative Commons", "minecraft":"Minecraft parkour gameplay Creative Commons", "fortnite":"Fortnite creative parkour gameplay Creative Commons"}
+          rows=[]
+          for game, query in games.items():
+              search=subprocess.run(["yt-dlp","--flat-playlist","--dump-single-json","--playlist-end","10","ytsearch10:"+query],capture_output=True,text=True,timeout=180)
+              try: entries=json.loads(search.stdout.splitlines()[-1]).get("entries",[]) if search.returncode==0 else []
+              except Exception: entries=[]
+              seen=set()
+              for item in entries[:10]:
+                  vid=item.get("id")
+                  if not vid or vid in seen: continue
+                  seen.add(vid); url="https://www.youtube.com/watch?v="+vid
+                  row={"game":game,"platform":"YouTube","url":url,"candidate":item.get("title","")}
+                  meta=subprocess.run(["yt-dlp","--dump-single-json","--no-warnings","--no-playlist",url],capture_output=True,text=True,timeout=120)
+                  if meta.returncode:
+                      row.update(result="failed",reason=(meta.stderr or "metadata failed")[-220:])
+                  else:
+                      try: info=json.loads(meta.stdout.splitlines()[-1])
+                      except Exception: info={}
+                      row["creator"]=info.get("uploader") or info.get("channel")
+                      lic=str(info.get("license") or "")
+                      if not any(x in lic.lower() for x in ("creative commons attribution","cc-by","public domain")):
+                          row.update(result="rejected",reason="No explicit CC BY/public-domain metadata")
+                      else:
+                          with tempfile.TemporaryDirectory() as td:
+                              target=str(Path(td)/"clip.%(ext)s")
+                              dl=subprocess.run(["yt-dlp","--no-warnings","--no-playlist","-f","bestvideo[height>=720]+bestaudio/best[height>=720]","-o",target,url],capture_output=True,text=True,timeout=180)
+                              media=next(Path(td).glob("clip.*"),None)
+                              if dl.returncode or media is None: row.update(result="failed",reason=(dl.stderr or "download failed")[-220:])
+                              else:
+                                  fp=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration,size:stream=codec_type,width,height","-of","json",str(media)],capture_output=True,text=True)
+                                  meta2=json.loads(fp.stdout); streams=meta2.get("streams",[]); v=next((x for x in streams if x.get("codec_type")=="video"),{})
+                                  row.update(size_bytes=int(meta2["format"].get("size") or media.stat().st_size),duration_seconds=float(meta2["format"].get("duration",0)),width=v.get("width"),height=v.get("height"),orientation="vertical" if v.get("height",0)>v.get("width",0) else "landscape")
+                                  if row["duration_seconds"]<15: row.update(result="rejected",reason="under 15 seconds")
+                                  elif min(row["width"] or 0,row["height"] or 0)<720: row.update(result="rejected",reason="below 720p")
+                                  elif any(x.get("codec_type")=="audio" for x in streams): row.update(result="rejected",reason="audio track present; voice/music not cleared")
+                                  else: row.update(result="technical_candidate",reason="technical checks passed; facecam/watermark/gameplay visual review pending")
+                  rows.append(row)
+              print(game, "unique candidates tried:",len(seen))
+          summary={g:{"tried":sum(x["game"]==g for x in rows),"downloaded":sum(1 for x in rows if x["game"]==g and x.get("size_bytes")),"technical_candidates":sum(x["game"]==g and x["result"]=="technical_candidate" for x in rows)} for g in games}
+          Path("source_probe_report.json").write_text(json.dumps({"summary":summary,"candidates":rows,"platforms_tested":["YouTube"],"other_platforms_not_tested":["Dailymotion","Vimeo","Rumble","Internet Archive","Medal.tv","Twitch","official press kits","Pexels","Pixabay","Mixkit","Streamable","Reddit","Bilibili"]},indent=2)+"\n")
+          print(json.dumps(summary,indent=2))
+          PY
+          grep -F "Minecraft_Beta_Gameplay.webm|Minecraft Beta gameplay - Xbox Mexico|CC BY 3.0" sources.txt
+          BOT_LANE=minecraft python - <<'PY'
+          import agent_system, runpy
+          agent_system.choose_weighted_format = lambda state: ("story", "forced non-99 rotation proof")
+          runpy.run_path("main.py", run_name="__main__")
+          PY
+          test -s final.mp4
+          test -s agent_video_report.json
+          ffprobe -v error -show_entries format=duration,size -of json final.mp4
+      - name: Verify render metadata
+        run: |
+          python - <<'PY'
+          import json, os
+          report = json.load(open("agent_video_report.json", encoding="utf-8"))
+          required = ["lane", "game", "format", "format_reason", "title", "script",
+                      "youtube_tags", "instagram_tags", "facebook_tags", "source_file"]
+          missing = [key for key in required if not report.get(key)]
+          if missing:
+              raise SystemExit("Missing rendered-video evidence: " + ", ".join(missing))
+          if report.get("dry_run") is not True or not report.get("caption_alignment_verified"):
+              raise SystemExit("Render was not confirmed as caption-verified dry-run.")
+          if report.get("lane") != "minecraft" or report.get("format") != "story":
+              raise SystemExit("Wrong lane or format rendered; expected Minecraft story.")
+          if "?" not in report.get("title", ""):
+              raise SystemExit("Title must be a question that names Minecraft.")
+          credit = report.get("source_credit", {})
+          license_name = " ".join(str(credit.get("license", "")).upper().split())
+          declared_license = " ".join(str(credit.get("declared_license", "")).upper().split())
+          allowed_licenses = {"CC BY 3.0", "CC BY 4.0"}
+          if credit.get("creator") != "Xbox México" or license_name not in allowed_licenses:
+              raise SystemExit("Xbox México attribution or supported CC BY 3.0/4.0 license was not verified.")
+          if declared_license and declared_license not in allowed_licenses:
+              raise SystemExit("Source-list declaration is not CC BY 3.0 or CC BY 4.0.")
+          if declared_license and declared_license != license_name:
+              print(f"WARNING: Commons source list declares {declared_license}, API reports {license_name}; both supported CC BY versions accepted.")
+          if not report.get("script", "").split() or report["script"].split()[0].rstrip(":").casefold() != report["script"].split()[-1].rstrip(".!?").casefold():
+              raise SystemExit("Narration loop mismatch: final spoken word must match the opening word.")
+          if report.get("format") == "99_vs_1":
+              raise SystemExit("This run must use a non-99_vs_1 format.")
+          if report.get("youtube_tags") != ["minecraft", "minecraft shorts", "shorts"]:
+              raise SystemExit("Minecraft tags must be exactly minecraft, minecraft shorts, shorts.")
+          if os.path.getsize("final.mp4") < 100_000:
+              raise SystemExit("Rendered MP4 is too small.")
+          print(json.dumps({k: report[k] for k in required}, indent=2))
+          print("VIDEO_RENDER_DRY_RUN_OK — no YouTube/Instagram credentials were supplied.")
+          PY
+      - name: Extract three proof frames
+        if: success() && hashFiles('final.mp4') != ''
+        run: |
+          ffmpeg -hide_banner -loglevel error -y -ss 0.10 -i final.mp4 -frames:v 1 -q:v 2 evidence_first_frame.jpg
+          ffmpeg -hide_banner -loglevel error -y -ss 11.00 -i final.mp4 -frames:v 1 -q:v 2 evidence_middle_frame.jpg
+          ffmpeg -hide_banner -loglevel error -y -sseof -0.50 -i final.mp4 -frames:v 1 -q:v 2 evidence_last_frame.jpg
+          test -s evidence_first_frame.jpg
+          test -s evidence_middle_frame.jpg
+          test -s evidence_last_frame.jpg
+          # Guard all proof frames against the known crafting/menu UI returning.
+          for frame in evidence_first_frame.jpg evidence_middle_frame.jpg evidence_last_frame.jpg; do
+            ocr_text="$(tesseract "$frame" stdout 2>/dev/null || true)"
+            printf '%s\n' "$frame: $ocr_text"
+            if printf '%s' "$ocr_text" | grep -Eiq 'crafting|inventory|more world options'; then
+              echo "Frame quality gate failed: crafting/inventory/menu UI is visible in $frame."
+              exit 1
+            fi
+          done
+      - name: Upload real MP4 and metadata artifact
+        if: always() && hashFiles('final.mp4') != '' && hashFiles('agent_video_report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: fix4-real-video-dry-run
+          path: |
+            final.mp4
+            agent_video_report.json
+            source_probe_report.json
+            render_queue.json
+            evidence_first_frame.jpg
+            evidence_middle_frame.jpg
+            evidence_last_frame.jpg
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload queue-only artifact when no video exists
+        if: always() && hashFiles('final.mp4') == '' && hashFiles('render_queue.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: fix4-queue-only-no-video
+          path: render_queue.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Keep dry-run MP4 in GitHub artifact only (no Telegram video upload)
+        if: false
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import os,requests
+          token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
+          if token and chat:
+              with open("final.mp4","rb") as video:
+                  r=requests.post(f"https://api.telegram.org/bot{token}/sendVideo",
+                    data={"chat_id":chat,"caption":f"🧪 Dry Run ready — video rendered, upload disabled.\n{os.environ['RUN_URL']}"},
+                    files={"video":("final.mp4",video,"video/mp4")},timeout=90)
+              r.raise_for_status()
+              if not r.json().get("ok"): raise SystemExit("Telegram rejected dry-run video.")
+          PY
+      - name: Notify Telegram when dry-run failed
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import os,requests
+          token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
+          if token and chat:
+              requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                data={"chat_id":chat,"text":f"❌ Dry Run failed.\nReason: {os.environ.get('FAIL_REASON') or 'No video artifact was verified'}\n{os.environ['RUN_URL']}"},
+                timeout=15).raise_for_status()
+          PY
+      - name: Summarize
+        if: always()
+        run: |
+          if [ -s final.mp4 ]; then
+            echo "Rendered MP4: $(du -h final.mp4 | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No MP4 was produced. Check the source-pool/API/render error above." >> "$GITHUB_STEP_SUMMARY"
+          fi

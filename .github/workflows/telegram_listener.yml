@@ -1,20 +1,12 @@
-name: Telegram Bot Poller
+name: Telegram Legacy Poller (manual recovery only)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'telegram_bot.py'
-      - '.github/workflows/telegram_listener.yml'
-      - 'requirements.txt'
-  schedule:
-    - cron: '*/5 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
   actions: write
 concurrency:
   group: telegram-bot-poller
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   poll:
     if: github.repository == 'shayanroyxyz/gaming-short-yt'
@@ -32,11 +24,5 @@ jobs:
         run: python -m pip install --disable-pip-version-check requests
       - name: Compile isolated Telegram bot
         run: python -m py_compile telegram_bot.py
-      - name: Poll Telegram updates
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          GH_PAT: ${{ secrets.GH_PAT }}
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python telegram_bot.py
+      - name: Manual legacy poller is disabled for webhook mode
+        run: echo "Webhook Worker owns Telegram updates. Do not enable long polling while webhook is configured."
