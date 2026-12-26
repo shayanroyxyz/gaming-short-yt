@@ -119,7 +119,7 @@ for platform in list(SEARCH)+list(SEEDS):
 counts={g:sum(x["game"]==g for x in ready) for g in GAMES}
 Path("source_probe_report.json").write_text(json.dumps({"platforms":stats,"games":{g:{"ready":counts[g]} for g in GAMES},"candidates":rows,"ready_pool":ready},indent=2))
 Path("probe_attempts.jsonl").write_text("".join(json.dumps(x)+"\n" for x in rows))
-lines=["# Runtime-ready source pool (CC/public-domain metadata verified)"]
+lines=["# Runtime-ready source pool (CC/public-domain metadata verified)", "# Static candidate/search entry points are attempted and logged; not assumed licensed.", "Internet Archive | https://archive.org/advancedsearch.php?q=title%3A%28minecraft%29+AND+mediatype%3Amovies&fl%5B%5D=identifier&rows=5&page=1&output=json", "Medal.tv | https://medal.tv/search?q=minecraft%20parkour", "Official press kit | https://www.minecraft.net/en-us", "Pexels | https://www.pexels.com/search/videos/parkour/", "Pixabay | https://pixabay.com/videos/search/parkour/", "Mixkit | https://mixkit.co/free-stock-video/"]
 for x in ready: lines.append(" | ".join([x["game"],x["platform"],x["creator"],x["url"],x["license"],x["credit"],x["resolution"],f'{x["duration"]:.1f}s',x["local_file"]]))
 Path("sources.txt").write_text("\n".join(lines)+"\n")
 print(json.dumps({"games":counts,"platforms":stats,"attempts":len(rows)},indent=2))
