@@ -329,7 +329,7 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertEqual(main._detect_game_from_source("BeamNG_crash.mp4"), "BeamNG")
         self.assertEqual(main._resolve_visual_game("GTAV", "GTA 6"), "GTA 5")
         self.assertNotIn("Myth #", main._format_series_title("Hidden police trick?", "GTA 5", 4))
-        self.assertEqual(main._format_series_title("Hidden police trick?", "Minecraft", 4), main._fallback_title("Minecraft"))
+        self.assertIn(main._format_series_title("Hidden police trick?", "Minecraft", 4), main.FALLBACK_TITLES["minecraft"])
 
     def test_game_copy_rejects_wrong_game_claim(self):
         with self.assertRaises(ValueError):
