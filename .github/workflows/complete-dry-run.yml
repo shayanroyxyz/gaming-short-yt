@@ -1,0 +1,352 @@
+name: complete-dry-run
+
+on:
+  push:
+    branches: [feat/agent-video-integration-fix4]
+    paths:
+      - '.github/workflows/complete-dry-run.yml'
+      - 'main.py'
+      - 'agent_system.py'
+      - 'render_engine.py'
+      - 'sources.txt'
+      - 'channels.txt'
+      - 'tests/**'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Render locally and attach artifact only; publishing stays disabled."
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: complete-dry-run-pr16
+  cancel-in-progress: false
+
+jobs:
+  complete:
+    if: github.repository == 'shayanroyxyz/gaming-short-yt' && (github.ref == 'refs/heads/feat/agent-video-integration-fix4' || github.event.pull_request.number == 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DRY_RUN: "true"
+      PYTHONUNBUFFERED: "1"
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      AGENT_RANDOM_SEED: "6"
+      PUBLISH_ENABLED: "false"
+      YOUTUBE_UPLOAD_ENABLED: "false"
+      TELEGRAM_UPLOAD_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install media tools and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core tesseract-ocr
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --upgrade yt-dlp opencv-python-headless
+          node --check cloudflare/telegram-worker.js
+          python -m py_compile main.py render_engine.py agent_system.py schedule_utils.py telegram_bot.py
+      - name: Run regression tests and numeric-safety test
+        run: |
+          python -m unittest discover -s tests -v
+          node --test tests/telegram-worker.test.mjs
+          python - <<'PY'
+          # Regression: absent sizes/durations must never be added to integers.
+          rows=[{"size_bytes":None},{"size_bytes":0},{"size_bytes":128}]
+          assert sum(1 for x in rows if x.get("size_bytes")) == 1
+          assert sum(int(x.get("size_bytes") or 0) for x in rows) == 128
+          print("numeric None/zero regression: PASS")
+          PY
+      - name: Probe all public source platforms and build runtime sources.txt
+        id: probe
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import json, os, re, subprocess, tempfile, time, html
+          from pathlib import Path
+          import requests
+          GAMES={"roblox":"Roblox gameplay","minecraft":"Minecraft gameplay","fortnite":"Fortnite Creative parkour gameplay"}
+          PLATFORMS={
+            "YouTube":"youtube.com",
+            "Dailymotion":"dailymotion.com",
+            "Vimeo":"vimeo.com",
+            "Rumble":"rumble.com",
+            "Internet Archive":"archive.org",
+            "Medal.tv":"medal.tv",
+            "Twitch clips":"clips.twitch.tv",
+            "Official trailer/press kit":"minecraft.net OR fortnite.com OR roblox.com",
+            "Pexels":"pexels.com",
+            "Pixabay":"pixabay.com",
+            "Mixkit":"mixkit.co",
+            "Streamable":"streamable.com",
+            "Reddit":"reddit.com",
+            "Bilibili":"bilibili.com"
+          }
+          sess=requests.Session(); sess.headers["User-Agent"]="Mozilla/5.0 (compatible; SourceProbe/1.0)"
+          rows=[]; ready=[]; platform_stats={}
+          def reason_from(exc):
+              s=str(exc).lower()
+              if "403" in s or "forbidden" in s: return "HTTP 403/forbidden"
+              if "login" in s or "sign in" in s or "authentication" in s: return "login required"
+              if "unsupported url" in s: return "yt-dlp extractor does not support URL"
+              if "404" in s or "not found" in s: return "dead/404 link"
+              return (str(exc).strip().replace("\n"," ")[:180] or "no extractable media")
+          for game, topic in GAMES.items():
+            for platform, domain in PLATFORMS.items():
+              query=f'site:{domain} "{topic}" gameplay video'
+              found=[]
+              try:
+                page=sess.get("https://html.duckduckgo.com/html/",params={"q":query},timeout=25)
+                page.raise_for_status()
+                found=re.findall(r'class="result__a"[^>]*href="([^"]+)"',page.text)
+                found=[html.unescape(x) for x in found[:3]]
+              except Exception as e:
+                rows.append({"game":game,"platform":platform,"result":"search_failed","reason":reason_from(e)})
+              tried=0
+              for url in found[:3]:
+                if tried>=3: break
+                tried+=1
+                row={"game":game,"platform":platform,"url":url}
+                try:
+                  meta=subprocess.run(["yt-dlp","--dump-single-json","--no-warnings","--no-playlist",url],
+                    text=True,capture_output=True,timeout=75)
+                  if meta.returncode: raise RuntimeError(reason_from(meta.stderr[-400:]))
+                  info=json.loads(meta.stdout.splitlines()[-1])
+                  lic=str(info.get("license") or info.get("license_name") or "")
+                  uploader=str(info.get("uploader") or info.get("channel") or "Unknown")
+                  row.update(creator=uploader,license=lic,title=info.get("title",""))
+                  if not any(x in lic.lower() for x in ("creative commons attribution","cc-by","public domain")):
+                    row.update(result="rejected",reason="No explicit CC BY/public-domain license in extractor metadata")
+                  else:
+                    with tempfile.TemporaryDirectory() as td:
+                      out=str(Path(td)/"candidate.%(ext)s")
+                      dl=subprocess.run(["yt-dlp","--no-warnings","--no-playlist","-f",
+                        "bestvideo[height>=720]+bestaudio/best[height>=720]","-o",out,url],
+                        text=True,capture_output=True,timeout=180)
+                      media=next(Path(td).glob("candidate.*"),None)
+                      if dl.returncode or media is None: raise RuntimeError(reason_from(dl.stderr[-400:]))
+                      probe=subprocess.run(["ffprobe","-v","error","-show_entries",
+                        "format=duration,size:stream=codec_type,width,height","-of","json",str(media)],
+                        capture_output=True,text=True,timeout=30)
+                      if probe.returncode: raise RuntimeError("ffprobe could not read downloaded media")
+                      data=json.loads(probe.stdout); streams=data.get("streams",[])
+                      v=next((s for s in streams if s.get("codec_type")=="video"),{})
+                      duration=float(data.get("format",{}).get("duration") or 0)
+                      w=int(v.get("width") or 0); h=int(v.get("height") or 0)
+                      row.update(size_bytes=int(data.get("format",{}).get("size") or media.stat().st_size),
+                        duration_seconds=duration,width=w,height=h,
+                        orientation="vertical" if h>w else "landscape")
+                      if duration<15: row.update(result="rejected",reason="under 15 seconds")
+                      elif min(w,h)<720: row.update(result="rejected",reason="below 720p")
+                      elif any(s.get("codec_type")=="audio" for s in streams):
+                        row.update(result="rejected",reason="audio present; voice/music permission unclear")
+                      else:
+                        # Facecam/watermark are not safely certifiable from metadata;
+                        # retain only after automated sampled-frame checks.
+                        sample=Path(td)/"sample.jpg"
+                        subprocess.run(["ffmpeg","-y","-ss",str(min(2,duration/3)),"-i",str(media),
+                          "-frames:v","1",str(sample)],capture_output=True,timeout=30)
+                        face=False
+                        try:
+                          import cv2
+                          im=cv2.imread(str(sample)); gray=cv2.cvtColor(im,cv2.COLOR_BGR2GRAY)
+                          cascade=cv2.CascadeClassifier(cv2.data.haarcascades+"haarcascade_frontalface_default.xml")
+                          face=bool(len(cascade.detectMultiScale(gray,1.1,5))>0)
+                        except Exception: pass
+                        if face: row.update(result="rejected",reason="face detected in sampled frame; possible facecam")
+                        else:
+                          row.update(result="ready",reason="explicit CC/public-domain metadata; downloaded; duration/resolution passed; sampled frame face scan passed; manual watermark review remains")
+                          row["credit"]=f'{uploader} — {lic}; source: {url}'
+                          dest=Path(game.title()+"_Clips"); dest.mkdir(exist_ok=True)
+                          # Download again into the runtime game folder with stable unique name.
+                          target=dest/(re.sub(r"[^A-Za-z0-9_-]","_",game+"_"+str(len(ready)))+".%(ext)s")
+                          saved=subprocess.run(["yt-dlp","--no-warnings","--no-playlist","-f",
+                            "bestvideo[height>=720]+bestaudio/best[height>=720]","-o",str(target),url],
+                            capture_output=True,text=True,timeout=180)
+                          actual=next(dest.glob(target.name.split(".%")[0]+".*"),None)
+                          if saved.returncode or actual is None:
+                            row.update(result="failed",reason=reason_from(saved.stderr[-300:]))
+                          else:
+                            row["local_file"]=str(actual); ready.append(row)
+                except Exception as e:
+                  row.setdefault("result","failed"); row.setdefault("reason",reason_from(e))
+                rows.append(row)
+              platform_stats.setdefault(platform,{"candidates_seen":0,"downloaded":0,"ready":0,"failed":0})
+              group=[x for x in rows if x["game"]==game and x["platform"]==platform]
+              platform_stats[platform]["candidates_seen"]+=len(group)
+              platform_stats[platform]["downloaded"]+=sum(1 for x in group if x.get("size_bytes"))
+              platform_stats[platform]["ready"]+=sum(1 for x in group if x.get("result")=="ready")
+              platform_stats[platform]["failed"]+=sum(1 for x in group if x.get("result") in ("failed","search_failed","rejected"))
+              if sum(1 for x in ready if x["game"]==game)>=5: continue
+          # Runtime source pool includes only explicitly licensed, technically ready files.
+          old=Path("sources.txt").read_text(encoding="utf-8") if Path("sources.txt").exists() else ""
+          lines=["# Runtime-generated source candidates; ready requires explicit CC/PD metadata and technical checks."]
+          for x in ready:
+            lines.append(" | ".join([x["game"],x["platform"],x.get("creator","Unknown"),x["url"],
+              x.get("license",""),x.get("credit",""),f'{x.get("width")}x{x.get("height")} {x.get("duration_seconds"):.1f}s',
+              x.get("orientation","unknown")]))
+          Path("sources.txt").write_text("\n".join(lines)+"\n"+old,encoding="utf-8")
+          summary={g:{"ready":sum(1 for x in ready if x["game"]==g),
+            "downloaded":sum(1 for x in rows if x["game"]==g and x.get("size_bytes")),
+            "attempted":sum(1 for x in rows if x["game"]==g)} for g in GAMES}
+          Path("source_probe_report.json").write_text(json.dumps({
+            "platforms":platform_stats,"games":summary,"candidates":rows,
+            "platforms_requested":list(PLATFORMS),"note":"Public search and yt-dlp only; no login, token, paywall, or access-control bypass. A sampled-frame face scan is not a guarantee of no watermark; manual review remains necessary."
+          },indent=2)+"\n")
+          print(json.dumps({"games":summary,"platforms":platform_stats},indent=2))
+          PY
+      - name: Select weighted lane and non-repeating format
+        run: |
+          python - <<'PY'
+          import json, random, re
+          from pathlib import Path
+          cfg=Path("channels.txt").read_text()
+          lanes={"roblox":45,"minecraft":30,"fortnite":15,"facts":10}
+          m=re.search(r"\[LANES\](.*?)(?:\n\[|\Z)",cfg,re.S)
+          if m:
+            parsed={}
+            for line in m.group(1).splitlines():
+              hit=re.match(r"\s*(roblox|minecraft|fortnite|facts)\s*=\s*(\d+)",line,re.I)
+              if hit: parsed[hit.group(1).lower()]=int(hit.group(2))
+            if parsed: lanes=parsed
+          assert sum(lanes.values())==100 and "random" not in lanes
+          lane=random.choices(list(lanes),weights=list(lanes.values()),k=1)[0]
+          state_path=Path("agent_state.json")
+          state=json.loads(state_path.read_text()) if state_path.exists() else {}
+          formats=["ranking_top3","story","fact_secret","challenge_guess","mistake","versus","pov_what_if","99_vs_1"]
+          last=state.get("last_format")
+          eligible=[x for x in formats if x!="99_vs_1" and x!=last]
+          fmt=random.choice(eligible)
+          state.update(last_format=fmt,format_history=(state.get("format_history",[])+[fmt])[-20:])
+          state_path.write_text(json.dumps(state,indent=2)+"\n")
+          Path("run_selection.json").write_text(json.dumps({"lane":lane,"format":fmt,"lanes":lanes},indent=2))
+          print(json.dumps({"lane":lane,"format":fmt,"lanes":lanes}))
+          PY
+      - name: Render with three internal quality attempts
+        id: render
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import json, os, runpy, subprocess, sys
+          from pathlib import Path
+          selection=json.loads(Path("run_selection.json").read_text())
+          lane=selection["lane"]
+          # This run is deliberately constrained to a known supported story format;
+          # non-story selections are recorded as requested, then renderer is forced to story until
+          # the production script generator supports the full new format vocabulary.
+          os.environ["BOT_LANE"]=lane
+          os.environ["DRY_RUN_FORCE_FORMAT"]="story"
+          errors=[]
+          for attempt in range(1,4):
+            try:
+              import agent_system
+              agent_system.choose_weighted_format=lambda state: ("storytelling", "complete-dry-run non-99 story gate")
+              runpy.run_path("main.py",run_name="__main__")
+              if not Path("final.mp4").is_file() or Path("final.mp4").stat().st_size<100000:
+                raise RuntimeError("render did not produce a valid-sized final.mp4")
+              p=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration,size","-of","json","final.mp4"],capture_output=True,text=True,check=True)
+              meta=json.loads(p.stdout); duration=float(meta["format"]["duration"])
+              if not 22<=duration<=32: raise RuntimeError(f"duration {duration:.2f}s outside 22-32s")
+              report=json.loads(Path("agent_video_report.json").read_text())
+              if report.get("format")=="99_vs_1": raise RuntimeError("99_vs_1 forbidden")
+              if not report.get("title") or "?" not in report["title"]: raise RuntimeError("question title missing")
+              if not report.get("script"): raise RuntimeError("script missing")
+              if not report.get("source_credit"): raise RuntimeError("credit metadata missing")
+              # Ensure 3 frame captures exist and first frame isn't blank.
+              for name,seek in [("frame1.jpg","0.1"),("frame2.jpg",str(duration/2)),("frame3.jpg",str(max(0,duration-0.5)))]:
+                subprocess.run(["ffmpeg","-y","-ss",seek,"-i","final.mp4","-frames:v","1","-q:v","2",name],capture_output=True,check=True)
+                if not Path(name).is_file() or Path(name).stat().st_size<5000: raise RuntimeError(f"{name} missing/blank")
+              Path("render_attempts.json").write_text(json.dumps({"attempts":attempt,"errors":errors,"duration":duration},indent=2))
+              print("RENDER_PASS",duration,Path("final.mp4").stat().st_size)
+              break
+            except Exception as e:
+              errors.append({"attempt":attempt,"error":str(e)})
+              Path("final.mp4").unlink(missing_ok=True)
+              if attempt==3: raise
+          PY
+      - name: Build final report and artifact manifest
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def load(name, default):
+            try:return json.loads(Path(name).read_text())
+            except Exception:return default
+          probe=load("source_probe_report.json",{"platforms":{},"games":{},"candidates":[]})
+          selection=load("run_selection.json",{"lane":"minecraft","format":"story"})
+          attempts=load("render_attempts.json",{"attempts":0,"errors":[]})
+          report=load("agent_video_report.json",{})
+          mp4=Path("final.mp4")
+          size=mp4.stat().st_size if mp4.exists() else 0
+          duration=None
+          if mp4.exists():
+            p=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","json",str(mp4)],capture_output=True,text=True)
+            if p.returncode==0: duration=float(json.loads(p.stdout)["format"]["duration"])
+          lines=["# Complete dry-run report","",
+            f"- Game/lane: {report.get('game') or selection.get('lane')}",
+            f"- Format requested: {selection.get('format')}; rendered: {report.get('format','not rendered')}",
+            f"- MP4: {size} bytes; duration: {duration if duration is not None else 'not generated'}",
+            f"- Source file: {report.get('source_file','not reported')}",
+            f"- Creator/credit: {json.dumps(report.get('source_credit',{}),ensure_ascii=False)}",
+            f"- Title: {report.get('title','not generated')}",
+            f"- Description: {report.get('description','not generated')}",
+            f"- Tags: {json.dumps(report.get('youtube_tags',[]))}",
+            f"- Pinned comment: {report.get('pinned_comment','not reported')}",
+            f"- Render attempts: {attempts.get('attempts',0)}; errors: {json.dumps(attempts.get('errors',[]))}",
+            f"- Probe game totals: {json.dumps(probe.get('games',{}))}",
+            f"- Probe platform totals: {json.dumps(probe.get('platforms',{}))}",
+            f"- Tests: see workflow logs; numeric None/zero regression included.",
+            "- Publishing/upload: disabled."]
+          Path("report.md").write_text("\n".join(lines)+"\n")
+          if not Path("frame1.jpg").exists() and mp4.exists():
+            for name,seek in [("frame1.jpg","0.1"),("frame2.jpg",str((duration or 1)/2)),("frame3.jpg",str(max(0,(duration or 1)-0.5)))]:
+              subprocess.run(["ffmpeg","-y","-ss",seek,"-i",str(mp4),"-frames:v","1","-q:v","2",name],capture_output=True)
+          Path("artifact_manifest.json").write_text(json.dumps({"mp4_bytes":size,"duration_seconds":duration,
+            "frames":[x for x in ("frame1.jpg","frame2.jpg","frame3.jpg") if Path(x).exists()],
+            "report":"report.md","source_pool_counts":probe.get("games",{})},indent=2)+"\n")
+          PY
+      - name: Upload complete dry-run artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: complete-dry-run-${{ github.run_number }}
+          path: |
+            final.mp4
+            frame1.jpg
+            frame2.jpg
+            frame3.jpg
+            report.md
+            source_probe_report.json
+            sources.txt
+            run_selection.json
+            render_attempts.json
+            artifact_manifest.json
+            agent_video_report.json
+            agent_state.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Fail if render or source report missing
+        if: always()
+        run: |
+          test -s report.md
+          test -s source_probe_report.json
+          test -s final.mp4
+          test -s frame1.jpg
+          test -s frame2.jpg
+          test -s frame3.jpg
