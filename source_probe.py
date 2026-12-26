@@ -41,29 +41,46 @@ def record(game, platform, url, status, error="", creator="", license_name=""):
     rows.append({"game":game,"platform":platform,"url":url,"downloaded":status=="downloaded",
                  "result":status,"error":error,"creator":creator,"license":license_name})
 def extract_links(platform, query, template, domain):
+    # Prefer yt-dlp's native search/playlist extractor for supported platforms.
     if platform == "YouTube":
-        p=run(["yt-dlp","--flat-playlist","--dump-single-json","--no-warnings",template+query],75)
-        if p.returncode: return [], p.stderr[-500:]
+        target=template+query
+    else:
+        target=template.format(q=urllib.parse.quote(query))
+    p=run(["yt-dlp","--flat-playlist","--dump-single-json","--no-warnings","--no-playlist",target],75)
+    links=[]
+    if p.returncode == 0:
         try:
             data=json.loads(p.stdout.splitlines()[-1])
-            return [x.get("webpage_url") or x.get("url") for x in data.get("entries",[]) if x], ""
-        except Exception as e: return [], "yt-dlp search JSON parse: "+str(e)
-    url=template.format(q=urllib.parse.quote(query))
-    try:
-        resp=session.get(url,timeout=25); resp.raise_for_status()
-        if platform=="Reddit":
-            data=resp.json()
-            links=["https://www.reddit.com"+x["data"]["permalink"] for x in data.get("data",{}).get("children",[])]
+            entries=data.get("entries") or [data]
+            for item in entries:
+                if not item: continue
+                link=item.get("webpage_url") or item.get("original_url") or item.get("url")
+                if link and str(link).startswith("http"): links.append(str(link))
+        except Exception as exc:
+            native_error=f"yt-dlp search parse: {type(exc).__name__}: {exc}"
         else:
-            links=[]
-            for raw in re.findall(r'href=["\']([^"\']+)["\']',resp.text):
-                raw=html.unescape(raw)
-                if raw.startswith("//"): raw="https:"+raw
-                if raw.startswith("/") and platform in ("Dailymotion","Vimeo","Rumble","Bilibili"): 
-                    host=urllib.parse.urlparse(url).netloc; raw="https://"+host+raw
-                if domain in urllib.parse.urlparse(raw).netloc and raw.startswith("http"): links.append(raw)
-        return list(dict.fromkeys(links))[:3], ""
-    except Exception as e: return [], f"{type(e).__name__}: {e}"
+            native_error=""
+    else:
+        native_error=(p.stderr or p.stdout or "yt-dlp search returned no result")[-500:]
+    # Search page parsing is a secondary discovery path, not a success by itself.
+    if not links and platform != "YouTube":
+        try:
+            resp=session.get(target,timeout=25); resp.raise_for_status()
+            if platform=="Reddit":
+                data=resp.json()
+                links=["https://www.reddit.com"+x["data"]["permalink"] for x in data.get("data",{}).get("children",[])]
+            else:
+                for raw in re.findall(r'href=["\\']([^"\\']+)["\\']',resp.text):
+                    raw=html.unescape(raw)
+                    if raw.startswith("//"): raw="https:"+raw
+                    if raw.startswith("/") and platform in ("Dailymotion","Vimeo","Rumble","Bilibili"):
+                        raw="https://"+urllib.parse.urlparse(target).netloc+raw
+                    if raw.startswith("http") and domain in urllib.parse.urlparse(raw).netloc:
+                        links.append(raw)
+        except Exception as exc:
+            native_error += f"; page fallback: {type(exc).__name__}: {exc}"
+    links=list(dict.fromkeys(links))[:3]
+    return links, ("" if links else native_error or "Search completed; no playable candidate URLs extracted")
 
 for game, query in GAMES.items():
     for platform,(template,domain) in SEARCH.items():
