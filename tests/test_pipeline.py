@@ -508,7 +508,7 @@ class PipelineRegressionTests(unittest.TestCase):
 
             self.assertIn("Style: PopCap,DejaVu Sans,72,", content)
             self.assertIn(",70,70,0,1", content)
-            self.assertIn(r"\an5\pos(540,1050)", content)
+            self.assertIn(r"\an5\pos(540,1480)", content)
             self.assertIn(r"\fscx100", content)
             self.assertIn("Dialogue: 0,0:00:00.00,0:00:00.20", content)
             self.assertIn("Dialogue: 0,0:00:00.30,0:00:00.50", content)
