@@ -273,7 +273,17 @@ class PipelineRegressionTests(unittest.TestCase):
 
     def test_title_repair_rejects_abstract_trivia_and_myth_framing(self):
         self.assertNotIn("Myth #", main._repair_title("Myth #12: Does X Change Y?"))
-        self.assertEqual(main._repair_title("Do Your Choices Matter?", "GTA 5"), "GTA 5: One Move From Disaster")
+        self.assertEqual(main._repair_title("Do Your Choices Matter?", "Minecraft"), main._fallback_title("Minecraft"))
+
+    def test_all_deterministic_fallback_titles_pass_title_gates(self):
+        for game, titles in main.FALLBACK_TITLES.items():
+            self.assertGreaterEqual(len(titles), 10)
+            for title in titles:
+                self.assertEqual(main._repair_title(title, game), title)
+                main._validate_public_copy(title, "Can you cross the final platform? Would you try it?")
+                self.assertNotRegex(title.lower(), r"one move from disaster|what happens next|gaming moments|epic gameplay")
+        self.assertNotEqual(main._fallback_title("Roblox"), main._fallback_title("Minecraft"))
+        self.assertNotEqual(main._fallback_title("Minecraft"), main._fallback_title("Fortnite"))
 
     def test_loop_bridge_rejoins_first_word(self):
         script = "Nobody survives this landing when the brakes fail and the car starts sliding toward the edge. " * 3
@@ -319,7 +329,7 @@ class PipelineRegressionTests(unittest.TestCase):
         self.assertEqual(main._detect_game_from_source("BeamNG_crash.mp4"), "BeamNG")
         self.assertEqual(main._resolve_visual_game("GTAV", "GTA 6"), "GTA 5")
         self.assertNotIn("Myth #", main._format_series_title("Hidden police trick?", "GTA 5", 4))
-        self.assertIn("One Move From Disaster", main._format_series_title("Hidden police trick?", "GTA 5", 4))
+        self.assertEqual(main._format_series_title("Hidden police trick?", "Minecraft", 4), main._fallback_title("Minecraft"))
 
     def test_game_copy_rejects_wrong_game_claim(self):
         with self.assertRaises(ValueError):
