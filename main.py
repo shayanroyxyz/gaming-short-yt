@@ -244,7 +244,7 @@ FALLBACK_TITLES = {
         "Fortnite: Can You Cross the Final Platform?",
         "Fortnite: Can This Jump Reach the Last Level?",
         "Fortnite: Can You Find the Hidden Exit?",
-        "Fortnite: Can This Course Beat Your Best Time?",
+        "Fortnite: Can This Course Win Your Best Time?",
         "Fortnite: Can You Escape Before the Gate Closes?",
     ],
 }
