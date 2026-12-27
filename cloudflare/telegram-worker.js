@@ -27,7 +27,8 @@ async function mainMenu(env) {
   return { inline_keyboard: [
     [{ text: "🚀 Make Short Now", callback_data: "make" }],
     [{ text: `🎯 Lane: ${selected.toUpperCase()}`, callback_data: "lane_menu" }],
-    [{ text: "📥 Queue Status", callback_data: "queue" }, { text: "📊 Today Report", callback_data: "report" }],
+    [{ text: "📥 Queue Status", callback_data: "queue" }, { text: "🎬 Latest Video", callback_data: "latest" }],
+    [{ text: "📊 Today Report", callback_data: "report" }],
     [{ text: "☁️ Cloud & YT Status", callback_data: "status" }],
     [{ text: "🧪 Dry Run", callback_data: "dry" }, { text: "🩺 Self-Repair Now", callback_data: "repair" }],
     [{ text: "🗑️ Delete Last", callback_data: "delete" }]
@@ -38,7 +39,7 @@ function laneMenu() {
     [{ text: "AUTO", callback_data: "lane:auto" }],
     [{ text: "Roblox", callback_data: "lane:roblox" }, { text: "Fortnite", callback_data: "lane:fortnite" }],
     [{ text: "Minecraft", callback_data: "lane:minecraft" }, { text: "Facts", callback_data: "lane:facts" }],
-    [{ text: "Random", callback_data: "lane:random_viral" }],
+    
     [{ text: "⬅️ Back", callback_data: "menu" }]
   ] };
 }
@@ -178,6 +179,10 @@ async function handleAction(env, chatId, action, fromId) {
     return say(env, chatId, await dispatch(env, "self_repair.yml"));
   }
   if (action === "status") return say(env, chatId, await latestRun(env), await mainMenu(env));
+  if (action === "latest") return say(env, chatId,
+    String(env.ENABLE_GITHUB_DISPATCH || "").toLowerCase() !== "true"
+      ? "Dispatch OFF hai, merge ke baad chalega. Latest Video abhi read nahi kiya gaya."
+      : await latestRun(env), await mainMenu(env));
   if (action === "queue") return say(env, chatId, await queueStatus(env), await mainMenu(env));
   if (action === "report") return say(env, chatId, await todayReport(env), await mainMenu(env));
   if (action === "delete") return say(env, chatId,
@@ -277,12 +282,10 @@ export default {
     if (env.BOT_STATE) await env.BOT_STATE.put(updateKey, "1", { expirationTtl: 604800 });
     if (update.callback_query) {
       // Run both Telegram acknowledgements concurrently; dispatch stays in waitUntil.
-      const acknowledgement = Promise.allSettled([
-        tg(env, "answerCallbackQuery", { callback_query_id: update.callback_query.id,
-          text: "Mil gaya, kaam shuru" }),
-        say(env, chat, "Mil gaya, kaam shuru.")
-      ]);
-      const backgroundTask = acknowledgement.then(() => processUpdate(env, update)).catch(async e => {
+      const acknowledgement = tg(env, "answerCallbackQuery", { callback_query_id: update.callback_query.id,
+        text: "Mil gaya, kaam shuru" });
+      const backgroundTask = acknowledgement.then(() => say(env, chat, "Kaam shuru ho gaya..."))
+        .then(() => processUpdate(env, update)).catch(async e => {
         await say(env, chat, `Kaam start nahi hua: ${String(e.message || e).slice(0, 250)}`).catch(() => {});
       });
       ctx.waitUntil(backgroundTask);

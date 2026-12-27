@@ -53,6 +53,13 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+      - name: Cache Kokoro model files
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: kokoro-82m-${{ runner.os }}-am-michael-v1
+          restore-keys: |
+            kokoro-82m-${{ runner.os }}-
       - name: Install media tools and dependencies
         run: |
           sudo apt-get update
@@ -60,8 +67,12 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           python -m pip install --upgrade yt-dlp opencv-python-headless
+          mkdir -p /tmp/piper
+          curl -fsSL https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx -o /tmp/piper/en_US-lessac-medium.onnx
+          curl -fsSL https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json -o /tmp/piper/en_US-lessac-medium.onnx.json
+          echo "PIPER_MODEL=/tmp/piper/en_US-lessac-medium.onnx" >> "$GITHUB_ENV"
           node --check cloudflare/telegram-worker.js
-          python -m py_compile main.py render_engine.py agent_system.py schedule_utils.py telegram_bot.py source_probe.py
+          python -m py_compile main.py render_engine.py agent_system.py schedule_utils.py telegram_bot.py source_probe.py topic_engine.py pool_policy.py
       - name: Run regression tests and numeric-safety test
         run: |
           python -m unittest discover -s tests -v
@@ -73,39 +84,21 @@ jobs:
           assert sum(int(x.get("size_bytes") or 0) for x in rows) == 128
           print("numeric None/zero regression: PASS")
           PY
+      - name: Select topic, game and non-repeating format before source search
+        run: |
+          python topic_engine.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          s=json.loads(Path("run_selection.json").read_text())
+          print("TOPIC_FIRST",s["game"],s["format"],s["topic"],s["search_query"])
+          PY
       - name: Probe all public source platforms and build runtime sources.txt
         id: probe
         run: |
           python source_probe.py
           test -s source_probe_report.json
           test -s probe_attempts.jsonl
-      - name: Select weighted lane and non-repeating format
-        run: |
-          python - <<'PY'
-          import json, random, re
-          from pathlib import Path
-          cfg=Path("channels.txt").read_text()
-          lanes={"roblox":45,"minecraft":30,"fortnite":15,"facts":10}
-          m=re.search(r"\[LANES\](.*?)(?:\n\[|\Z)",cfg,re.S)
-          if m:
-            parsed={}
-            for line in m.group(1).splitlines():
-              hit=re.match(r"\s*(roblox|minecraft|fortnite|facts)\s*=\s*(\d+)",line,re.I)
-              if hit: parsed[hit.group(1).lower()]=int(hit.group(2))
-            if parsed: lanes=parsed
-          assert sum(lanes.values())==100 and "random" not in lanes
-          lane=random.choices(list(lanes),weights=list(lanes.values()),k=1)[0]
-          state_path=Path("agent_state.json")
-          state=json.loads(state_path.read_text()) if state_path.exists() else {}
-          formats=["story","ranking_top3","fact","challenge","mistake","versus","pov","99_vs_1"]
-          last=state.get("last_format")
-          eligible=[x for x in formats if x!="99_vs_1" and x!=last]
-          fmt=random.choice(eligible)
-          state.update(last_format=fmt,format_history=(state.get("format_history",[])+[fmt])[-20:])
-          state_path.write_text(json.dumps(state,indent=2)+"\n")
-          Path("run_selection.json").write_text(json.dumps({"lane":lane,"format":fmt,"lanes":lanes},indent=2))
-          print(json.dumps({"lane":lane,"format":fmt,"lanes":lanes}))
-          PY
       - name: Render with three internal quality attempts
         id: render
         continue-on-error: true
@@ -124,7 +117,7 @@ jobs:
           for attempt in range(1,4):
             try:
               import agent_system
-              agent_system.choose_weighted_format=lambda state: ("story", "complete-dry-run non-99 story gate")
+              agent_system.choose_weighted_format=lambda state: (selection["format"], "topic-first format rotation")
               runpy.run_path("main.py",run_name="__main__")
               if not Path("final.mp4").is_file() or Path("final.mp4").stat().st_size<100000:
                 raise RuntimeError("render did not produce a valid-sized final.mp4")
@@ -132,7 +125,7 @@ jobs:
               meta=json.loads(p.stdout); duration=float(meta["format"]["duration"])
               if not 22<=duration<=32: raise RuntimeError(f"duration {duration:.2f}s outside 22-32s")
               report=json.loads(Path("agent_video_report.json").read_text())
-              if report.get("format")=="99_vs_1": raise RuntimeError("99_vs_1 forbidden")
+              if report.get("format")!=selection["format"]: raise RuntimeError("rendered format does not match selected topic-first format")
               if not report.get("title") or "?" not in report["title"]: raise RuntimeError("question title missing")
               if not report.get("script"): raise RuntimeError("script missing")
               if not report.get("source_credit"): raise RuntimeError("credit metadata missing")
@@ -197,6 +190,7 @@ jobs:
           name: complete-dry-run-${{ github.run_number }}
           path: |
             final.mp4
+            sample_voice.wav
             frame1.jpg
             frame2.jpg
             frame3.jpg
