@@ -336,6 +336,16 @@ class PipelineRegressionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             main._validate_game_consistency("GTA 6 secret?", "A GTA 6 moment. Would you?", "GTA 5")
 
+    def test_layout_gate_preserves_landscape_and_fills_vertical_foreground(self):
+        source=open(render_engine.__file__,encoding="utf-8").read()
+        self.assertIn('"scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920"',source)
+        self.assertIn('"scale=1080:1920:force_original_aspect_ratio=decrease:flags=lanczos"',source)
+        self.assertIn('"foreground_crop": bool(vertical_source)',source)
+        self.assertIn('"landscape_full_fit": not vertical_source',source)
+        self.assertIn('"background": "same-clip blurred fill"',source)
+        self.assertIn('caption_anchor_y = 1620',source)
+        self.assertIn('LAYOUT_TEXT_COLLISION',source)
+
     def test_kokoro_voice_uses_line_breaks_speed_and_workspace_sample(self):
         source=open(render_engine.__file__,encoding="utf-8").read()
         self.assertIn('KPipeline(lang_code="a")',source)

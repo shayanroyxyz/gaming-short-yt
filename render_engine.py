@@ -4,6 +4,7 @@ import edge_tts
 NEURAL_VOICES = ["am_michael"]
 LAST_CAPTION_ALIGNMENT = {}
 LAST_VOICE_REPORT = {}
+LAST_LAYOUT_REPORT = {}
 PALETTE_BGR = ["&H0014D8FF&", "&H00FFF200&", "&H005EFF00&", "&H00008CFF&", "&H00FF4DFF&", "&H00FFFFFF&"]
 
 def _edge_synthesize(text,out_path):
@@ -563,13 +564,38 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
         "-of", "default=noprint_wrappers=1:nokey=1", src_video
     ], text=True, timeout=60).strip())
+    dimensions = subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "stream=width,height", "-of", "csv=s=x:p=0", src_video
+    ], text=True, timeout=30).strip()
+    source_width, source_height = [int(x) for x in dimensions.split("x", 1)]
+    source_aspect = source_width / max(1, source_height)
+    vertical_source = source_aspect < 0.80
+    foreground_filter = (
+        "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920"
+        if vertical_source else
+        "scale=1080:1920:force_original_aspect_ratio=decrease:flags=lanczos"
+    )
+    hook_y = 140
+    caption_anchor_y = 1620
+    label_safe = 984 + 120 if comparison_mode else 0
+    if caption_anchor_y - max(hook_y + 140, label_safe) < 250:
+        raise RuntimeError("LAYOUT_TEXT_COLLISION: hook/format label overlaps bottom captions.")
+    LAST_LAYOUT_REPORT.clear()
+    LAST_LAYOUT_REPORT.update({
+        "canvas": "1080x1920", "source": f"{source_width}x{source_height}",
+        "source_aspect": round(source_aspect, 4), "vertical_source": vertical_source,
+        "foreground_crop": bool(vertical_source), "landscape_full_fit": not vertical_source,
+        "hook_y": hook_y, "caption_y": caption_anchor_y,
+        "text_collision": False, "background": "same-clip blurred fill",
+    })
+    print("[layout-gate] " + json.dumps(LAST_LAYOUT_REPORT), flush=True)
     if source_dur < 8.0:
         raise RuntimeError(f"Gameplay source must be at least 8 seconds; got {source_dur:.2f}s.")
     if source_dur < segment_dur:
         raise RuntimeError("Gameplay source is shorter than one required cut.")
     ranked_starts = _score_motion_windows(src_video, source_dur, segment_dur, step=0.25)
     comparison_mode = str(format_mode or "").strip().lower() == "99_vs_1"
-    hook_y = 1080 if comparison_mode else 140
     opening_start, opening_metrics = select_opening_window(
         src_video, ranked_starts, segment_dur, label="visual-gate", require_strict=comparison_mode
     )
@@ -612,7 +638,7 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
             f"[0:v]trim=start={cut_start:.3f}:duration={segment_dur:.3f},"
             "setpts=PTS-STARTPTS,fps=30,split=2"
             f"[fg{index}][bg{index}];"
-            f"[fg{index}]scale=1080:1920:force_original_aspect_ratio=decrease:flags=lanczos,"
+            f"[fg{index}]{foreground_filter},"
             f"{punch}setsar=1[fgfit{index}];"
             f"[bg{index}]scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,"
             "crop=1080:1920,gblur=sigma=28,eq=brightness=-0.16,setsar=1[bgfit{index}];"
