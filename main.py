@@ -2803,6 +2803,19 @@ if __name__ == "__main__":
             title, top_hook, script, first_comment, ig_caption, tags, creative_angle = generate_viral_package(
                 fname, hist, focus, local_clip, source_hint=source_key
             )
+            selected_topic = hist.get("_topic_first_selection", {})
+            if isinstance(selected_topic, dict) and selected_topic.get("topic"):
+                from topic_engine import make_script
+                script = make_script(selected_topic)
+                game_label = str(selected_topic.get("game") or hist.get("_active_game") or "Gaming").title()
+                topic_label = str(selected_topic["topic"])
+                title = f"{game_label}: What makes {topic_label} so surprising?"
+                top_hook = script.splitlines()[0][:80]
+                first_comment = f"Would you try {topic_label}, or choose another way?"
+                ig_caption = f"{game_label}: {topic_label}. Original narration and edit built around this exact gameplay topic."
+                tags = [game_label.lower(), f"{game_label.lower()} shorts", "gaming shorts"]
+                creative_angle = "clip_focused"
+                print(f"[topic-first] Script locked to selected topic: {topic_label}", flush=True)
         # Reserve an episode number; increment only after YouTube confirms publication.
         series_number = max(1, int(cfg.get("series_counter", 1) or 1))
         source_game = _detect_game_from_source(fname, source_key)

@@ -17,9 +17,32 @@ def choose_topic(state=None,forced_lane=None,rng=None):
  if lane=="facts":game="minecraft" if topic.lower().startswith("minecraft") else "roblox" if topic.lower().startswith("roblox") else "fortnite"
  return {"lane":lane,"game":game,"format":fmt,"topic":topic,"search_query":f"{game} {topic} gameplay no commentary"}
 def make_script(s):
- t=s["topic"];f=s["format"]
- hooks={"story":f"What makes {t} worth a second look?","ranking_top3":f"Which detail makes {t} stand out?","fact":f"Did you notice this about {t}?","challenge":f"Could you handle the {t} challenge?","mistake":f"Are you making this {t} mistake?","versus":f"Which matters more in {t}?","pov":f"What if you tried {t} this way?","99_vs_1":f"Are you doing {t} the wrong way?"}
- return "\n".join([f"1 {hooks[f][0].lower()+hooks[f][1:].rstrip('?')}","One detail can change how you approach "+t+".","Keep your eyes on the exact moment.","The small choice is what changes the result.","Do not guess what the footage cannot prove.","Watch it once more and compare the options.","Would you try it this way, or take another look at that first detail?"])
+ t=str(s["topic"]);f=s["format"];game=str(s["game"]).title()
+ hooks={
+  "story":f"{game}: What happened during {t}?",
+  "ranking_top3":f"{game}: Which detail makes {t} stand out?",
+  "fact":f"{game}: Did you notice this about {t}?",
+  "challenge":f"{game}: Can you handle the {t} challenge?",
+  "mistake":f"{game}: Are you making this {t} mistake?",
+  "versus":f"{game}: Which side wins in {t}?",
+  "pov":f"{game}: What if you tried {t} this way?",
+  "99_vs_1":f"{game}: Are you doing {t} the wrong way?"
+ }
+ if f=="99_vs_1":
+  lines=[hooks[f],"The first version shows the common mistake.","The second version shows the better choice.",
+         "Compare the timing and watch what changes.","One small detail can decide the whole result.",
+         "Do not guess what the footage cannot prove.",
+         f"Are you in the 1%? Yes or No? {game}."]
+ else:
+  lines=[hooks[f],f"One small choice can change the whole result.",
+         "Watch the exact moment the move begins.",
+         "Notice what happens just before the outcome.",
+         "The timing matters more than the speed.",
+         f"Look closely at the detail most players miss in {t}.",
+         "Would you make the same choice after seeing it?",
+         f"{game}."]
+ return "\n".join(lines)
+
 def main():
  STATE_DIR.mkdir(exist_ok=True)
  try:state=json.loads(STATE_FILE.read_text())
