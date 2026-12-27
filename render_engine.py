@@ -4,6 +4,7 @@ import edge_tts
 NEURAL_VOICES = ["am_michael"]
 LAST_CAPTION_ALIGNMENT = {}
 LAST_VOICE_REPORT = {}
+PALETTE_BGR = ["&H0014D8FF&", "&H00FFF200&", "&H005EFF00&", "&H00008CFF&", "&H00FF4DFF&", "&H00FFFFFF&"]
 
 def _edge_synthesize(text,out_path):
     async def _run():

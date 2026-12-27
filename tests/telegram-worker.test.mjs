@@ -75,7 +75,7 @@ test("dispatch enabled requires GitHub token; disabled does not", async () => {
 });
 
 test("main menu exposes Latest Video and legacy Random lane stays absent", async () => {
-  const source = await readFile(new URL("../cloudflare/telegram-worker.js", import.meta.url), "utf8");
+  const source = fs.readFileSync(new URL("../cloudflare/telegram-worker.js", import.meta.url), "utf8");
   assert.match(source, /callback_data: "latest"/);
   assert.doesNotMatch(source, /callback_data: "lane:random_viral"/);
 });

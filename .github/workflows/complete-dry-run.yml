@@ -53,6 +53,13 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+      - name: Cache topic format rotation state
+        uses: actions/cache@v4
+        with:
+          path: .format-state
+          key: format-history-${{ github.ref_name }}-${{ github.run_number }}
+          restore-keys: |
+            format-history-${{ github.ref_name }}-
       - name: Cache Kokoro model files
         uses: actions/cache@v4
         with:
@@ -170,6 +177,7 @@ jobs:
             f"- Description: {report.get('description','not generated')}",
             f"- Tags: {json.dumps(report.get('youtube_tags',[]))}",
             f"- Pinned comment: {report.get('pinned_comment','not reported')}",
+            f"- Voice: {json.dumps(report.get('voice_report',{}),ensure_ascii=False)}",
             f"- Render attempts: {attempts.get('attempts',0)}; errors: {json.dumps(attempts.get('errors',[]))}",
             f"- Probe game totals: {json.dumps(probe.get('games',{}))}",
             f"- Probe platform totals: {json.dumps(probe.get('platforms',{}))}",
@@ -191,6 +199,8 @@ jobs:
           path: |
             final.mp4
             sample_voice.wav
+            .format-state/format_history.json
+            probe_attempts.jsonl
             frame1.jpg
             frame2.jpg
             frame3.jpg
