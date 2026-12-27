@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Topic-first selector: weighted game lane, rotating format, concrete topic."""
+import json, os, random
+from pathlib import Path
+LANES={"roblox":45,"minecraft":30,"fortnite":15,"facts":10}
+FORMATS=("story","ranking_top3","fact","challenge","mistake","versus","pov","99_vs_1")
+TOPICS={"roblox":["Brookhaven secret doors","Fisch hidden treasure chests","Adopt Me pet tricks","99 Nights forest campfire","Steal An Egg rare egg"],"minecraft":["ravine jump","secret doors","village blacksmith loot","water bucket clutch","redstone hidden entrance"],"fortnite":["zero build final circle","creative map hidden rooms","storm rotation","shield potion timing","supply drop route"],"facts":["Minecraft redstone doors","Roblox hidden rooms","Fortnite storm rotation"]}
+def choose_topic(state=None,forced_lane=None,rng=None):
+ state=state if isinstance(state,dict) else {};rng=rng or random
+ lane=str(forced_lane or state.get("selected_lane") or "").lower()
+ if lane not in LANES:lane=rng.choices(list(LANES),weights=list(LANES.values()),k=1)[0]
+ hist=state.get("format_history",[]);hist=hist if isinstance(hist,list) else []
+ last=str(hist[-1] if hist else state.get("last_format") or "")
+ fmt=rng.choice([x for x in FORMATS if x!=last]);topic=rng.choice(TOPICS[lane]);game=lane
+ if lane=="facts":game="minecraft" if topic.lower().startswith("minecraft") else "roblox" if topic.lower().startswith("roblox") else "fortnite"
+ return {"lane":lane,"game":game,"format":fmt,"topic":topic,"search_query":f"{game} {topic} gameplay no commentary"}
+def make_script(s):
+ t=s["topic"];f=s["format"]
+ hooks={"story":f"What makes {t} worth a second look?","ranking_top3":f"Which detail makes {t} stand out?","fact":f"Did you notice this about {t}?","challenge":f"Could you handle the {t} challenge?","mistake":f"Are you making this {t} mistake?","versus":f"Which matters more in {t}?","pov":f"What if you tried {t} this way?","99_vs_1":f"Are you doing {t} the wrong way?"}
+ return "\n".join([hooks[f],f"One detail can change how you approach {t}.","Keep your eyes on the exact moment.","The small choice is what changes the result.","Do not guess what the footage cannot prove.","Watch it once more and compare the options.","Would you try it this way?"])
+def main():
+ p=Path("agent_state.json")
+ try:state=json.loads(p.read_text())
+ except Exception:state={}
+ lane=os.environ.get("BOT_LANE","");s=choose_topic(state,lane if lane in LANES else None);s["script"]=make_script(s)
+ state["last_format"]=s["format"];state["format_history"]=(state.get("format_history",[])+[s["format"]])[-20:]
+ p.write_text(json.dumps(state,indent=2)+"\n");Path("run_selection.json").write_text(json.dumps(s,indent=2)+"\n")
+ Path("topic_script.txt").write_text(s["script"]+"\n");print("TOPIC_FIRST",json.dumps(s))
+if __name__=="__main__":main()
