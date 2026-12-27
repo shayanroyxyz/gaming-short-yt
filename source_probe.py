@@ -133,8 +133,8 @@ def main():
               search_query=f"{game} {topic} gameplay no commentary")
    from topic_engine import make_script
    sel["script"]=make_script(sel)
-   Path("run_selection.json").write_text(json.dumps(sel,indent=2)+"\\n")
-   Path("topic_script.txt").write_text(sel["script"]+"\\n")
+   Path("run_selection.json").write_text(json.dumps(sel,indent=2)+"\n")
+   Path("topic_script.txt").write_text(sel["script"]+"\n")
    print("TOPIC_RETARGETED_TO_VERIFIED_POOL",json.dumps(sel,ensure_ascii=False),flush=True)
  for game in GAMES:
   folder=Path(game.title()+"_Clips");folder.mkdir(exist_ok=True)
