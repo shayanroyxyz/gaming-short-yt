@@ -334,6 +334,18 @@ class PipelineRegressionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             main._validate_game_consistency("GTA 6 secret?", "A GTA 6 moment. Would you?", "GTA 5")
 
+    def test_external_source_rejects_gta_before_metadata_lookup(self):
+        with patch.object(main, "_yt_dlp_metadata") as metadata:
+            self.assertIsNone(main._external_window_from_candidate(
+                "https://example.com/GTA6_gameplay.mp4", "GTA 6 gameplay", {}, "CC BY"
+            ))
+            metadata.assert_not_called()
+
+    def test_pool_exhaustion_has_approved_non_gta_fallback_lane_sequence(self):
+        source = open(main.__file__, encoding="utf-8").read()
+        self.assertIn('for fallback_lane in ("minecraft", "fortnite", "roblox"):', source)
+        self.assertIn('if is_gta_source(str(fname) + " " + str(source_key)):', source)
+
     def test_source_game_overrides_conflicting_ai_game_guess(self):
         self.assertEqual(main._resolve_actual_game("GTA 5", "GTA 6"), "GTA 5")
         self.assertEqual(main._resolve_actual_game("GTA 6", "GTA 5"), "GTA 6")

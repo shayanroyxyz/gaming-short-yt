@@ -996,6 +996,10 @@ def _download_commons_gameplay(url, label, hist, declared_license=""):
 
 def _external_window_from_candidate(url, label, hist, declared_license=""):
     """Download one non-overlapping licensed window, never an entire long video."""
+    # Reject prohibited GTA candidates before any metadata or media request.
+    if is_gta_source(str(url) + " " + str(label)):
+        print(f"[source] REJECT GTA candidate before download: {label}", flush=True)
+        return None
     if urllib.parse.urlparse(url).netloc.lower() in ("commons.wikimedia.org", "www.commons.wikimedia.org"):
         return _download_commons_gameplay(url, label, hist, declared_license)
     metadata = _yt_dlp_metadata(url)
@@ -1547,6 +1551,43 @@ def stream_unique_action_clips(hist, focus):
             hist["used_sources"] = used_sources[-500:]
             print(f"[source] New licensed source selected: {source_key}@{start_second:.0f}s.", flush=True)
             return fname, local_clip, source_hash, start_second, window_seconds, source_key
+
+        # When a weighted lane has no usable source, try the other approved game lanes
+        # rather than terminating while licensed game-matched material is available.
+        fallback_topics = {
+            "minecraft": ("minecraft", "Minecraft Beta", "Minecraft Beta gameplay"),
+            "fortnite": ("fortnite", "zero build final circle", "Fortnite zero build final circle"),
+            "roblox": ("roblox", "Brookhaven secret doors", "Roblox Brookhaven secret doors"),
+        }
+        for fallback_lane in ("minecraft", "fortnite", "roblox"):
+            if fallback_lane == target_lane:
+                continue
+            fallback_game, fallback_topic, _label = fallback_topics[fallback_lane]
+            fallback_selection = {
+                "lane": fallback_lane, "game": fallback_game,
+                "format": str(hist.get("_agent_format_override") or "story"),
+                "topic": fallback_topic,
+                "search_query": f"{fallback_game} {fallback_topic} gameplay no commentary",
+            }
+            hist["_topic_first_selection"] = fallback_selection
+            hist["_active_lane"] = fallback_lane
+            hist["_active_game"] = fallback_game.title()
+            hist["_active_context"] = {
+                "selected": {"name": fallback_topic}, "topic": fallback_topic,
+                "format": fallback_selection["format"],
+            }
+            hist["_agent_format_override"] = fallback_selection["format"]
+            print("[pool] FALLBACK_LANE_SEARCH " + json.dumps(fallback_selection), flush=True)
+            external = _discover_external_source_window(hist, fallback_lane, fallback_game)
+            if external:
+                fname, local_clip, source_hash, start_second, window_seconds, source_key = external
+                if is_gta_source(str(fname) + " " + str(source_key)):
+                    print(f"[pool] REJECT GTA fallback source: {source_key}", flush=True)
+                    continue
+                used_sources.append(f"{source_key}@{start_second:.0f}s")
+                hist["used_sources"] = used_sources[-500:]
+                print(f"[pool] LICENSED FALLBACK LANE selected: {fallback_lane}; {source_key}", flush=True)
+                return fname, local_clip, source_hash, start_second, window_seconds, source_key
 
     if chosen is None and fallback_candidates:
         fallback_candidates.sort(key=lambda candidate: (candidate[0], -len(candidate[6])))
