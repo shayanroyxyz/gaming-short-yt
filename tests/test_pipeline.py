@@ -169,7 +169,7 @@ class PipelineRegressionTests(unittest.TestCase):
              patch.object(render_engine, "_score_motion_windows",
                           return_value=list(metric_by_start.keys())), \
              patch.object(render_engine, "_opening_window_metrics", side_effect=fake_metrics), \
-             patch.object(render_engine.subprocess, "check_output", side_effect=["65.0", str(audio_duration)]), \
+             patch.object(render_engine.subprocess, "check_output", side_effect=["65.0", "1920x1080", str(audio_duration)]), \
              patch.object(render_engine.subprocess, "run", side_effect=fake_run):
             result = render_engine.render_full_bleed_short(
                 source, "A current length test narration.", output,
