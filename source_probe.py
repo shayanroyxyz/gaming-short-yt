@@ -37,7 +37,7 @@ def links_for(platform,template,query,domain):
  if not links:
   try:
    r=S.get(target,timeout=20);r.raise_for_status()
-   for raw in re.findall(r'href=["\']([^"\']+)["\']',r.text):
+   for raw in re.findall("href=[\"']([^\"']+)[\"']",r.text):
     raw=html.unescape(raw)
     if raw.startswith("//"):raw="https:"+raw
     elif raw.startswith("/"):raw="https://"+domain+raw
