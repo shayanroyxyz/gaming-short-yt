@@ -119,7 +119,7 @@ jobs:
           # non-story selections are recorded as requested, then renderer is forced to story until
           # the production script generator supports the full new format vocabulary.
           os.environ["BOT_LANE"]=lane
-          os.environ["DRY_RUN_FORCE_FORMAT"]="story"
+          os.environ["DRY_RUN_FORCE_FORMAT"]=selection["format"]
           errors=[]
           for attempt in range(1,4):
             try:
