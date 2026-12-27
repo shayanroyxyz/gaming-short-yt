@@ -32,15 +32,14 @@ def make_script(s):
   lines=[hooks[f],"The first version shows the common mistake.","The second version shows the better choice.",
          "Compare the timing and watch what changes.","One small detail can decide the whole result.",
          "Do not guess what the footage cannot prove.",
-         f"Are you in the 1%? Yes or No? {game}."]
+         f"Are you in the 1% — yes or no, {game}?"]
  else:
   lines=[hooks[f],f"One small choice can change the whole result.",
          "Watch the exact moment the move begins.",
          "Notice what happens just before the outcome.",
          "The timing matters more than the speed.",
          f"Look closely at the detail most players miss in {t}.",
-         "Would you make the same choice after seeing it?",
-         f"{game}."]
+         f"Back to {game}."]
  return "\n".join(lines)
 
 def main():

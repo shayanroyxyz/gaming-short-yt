@@ -13,7 +13,7 @@ class TopicFirstTests(unittest.TestCase):
   self.assertTrue(s["search_query"].endswith("gameplay no commentary"))
   script=make_script(s)
   self.assertTrue(script.splitlines()[0].startswith("Minecraft:"))
-  self.assertEqual(script.count("?"),1)
+  self.assertEqual(script.count("?"),2 if s["format"]=="99_vs_1" else 1)
   self.assertGreaterEqual(len(script.split()),35)
   self.assertLessEqual(len(script.split()),75)
   self.assertTrue(main._has_verbal_loop(script))
