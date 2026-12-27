@@ -1335,6 +1335,7 @@ def stream_unique_action_clips(hist, focus):
             topic_selection = json.load(selection_file)
         if str(topic_selection.get("lane", "")).lower() == target_lane:
             hist["_topic_first_selection"] = topic_selection
+            hist["_agent_format_override"] = str(topic_selection.get("format") or "")
             hist["_active_game"] = str(topic_selection.get("game", "")).title()
             hist["_active_context"] = {"selected": {"name": topic_selection.get("topic", "")},
                                        "topic": topic_selection.get("topic", ""),
@@ -1388,6 +1389,12 @@ def stream_unique_action_clips(hist, focus):
                     if _normalize_game_name(_detect_game_from_source(name)) == _normalize_game_name(selected_game)]
             print(f"[lane/game] selected_lane=random_viral; selected_game={selected_game}; "
                   f"eligible_games={eligible_games}", flush=True)
+    if hist.get("_topic_first_selection"):
+        selection = hist["_topic_first_selection"]
+        hist["_active_game"] = str(selection.get("game", "")).title()
+        hist["_active_context"] = {"selected": {"name": selection.get("topic", "")},
+                                   "topic": selection.get("topic", ""),
+                                   "format": selection.get("format", "")}
     if target_lane == "facts":
         pool = [(remote, name) for remote, name in pool
                 if (_detect_game_from_source(name) in ("Fortnite", "Minecraft")
@@ -2781,7 +2788,7 @@ if __name__ == "__main__":
         lane_name = str(hist.get("_active_lane", ""))
         trend_words = re.findall(r"[A-Za-z0-9]+", str(actual_game))[:3]
         platform_tags = _agent_system.tag_agent(lane_name, trend_words)
-        if hist.get("_agent_format_override") == "99_vs_1" and lane_name == "minecraft":
+        if hist.get("_agent_format_override") == "99_vs_1" and lane_name == "minecraft" and not hist.get("_topic_first_selection"):
             platform_tags["youtube"] = ["minecraft", "minecraft shorts", "shorts"]
         tags = platform_tags["youtube"]
         _credit = hist.get("_active_source_credit", {}) or {}
