@@ -1,0 +1,88 @@
+name: Cloud and YouTube Health Check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  status:
+    if: github.repository == 'shayanroyxyz/gaming-short-yt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install rclone and YouTube client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl
+          curl --proto '=https' --tlsv1.2 -sSf https://rclone.org/install.sh | sudo bash
+          python -m pip install --disable-pip-version-check google-auth google-api-python-client requests
+      - name: Check MEGA and pCloud connectivity
+        id: cloud
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          mkdir -p "$HOME/.config/rclone"
+          printf '%s' "$RCLONE_CONF" > "$HOME/.config/rclone/rclone.conf"
+          {
+            echo "## Cloud storage"
+            if [ -z "$RCLONE_CONF" ]; then
+              echo "RCLONE_CONF: NOT CONFIGURED"
+              exit 0
+            fi
+            for remote in mega pcloud; do
+              if rclone listremotes | grep -q "^$remote:$"; then
+                if rclone lsd "$remote:" >/dev/null 2>&1; then
+                  echo "$remote: CONNECTED"
+                else
+                  echo "$remote: AUTH/NETWORK ERROR"
+                fi
+              else
+                echo "$remote: REMOTE NOT CONFIGURED"
+              fi
+            done
+          } | tee cloud_status.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Check YouTube OAuth account
+        env:
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+        run: |
+          python - <<'PY' | tee -a cloud_status.txt
+          import os
+          try:
+              from google.oauth2.credentials import Credentials
+              from google.auth.transport.requests import Request
+              from googleapiclient.discovery import build
+              if not all(os.environ.get(x) for x in ("YOUTUBE_REFRESH_TOKEN","YOUTUBE_CLIENT_ID","YOUTUBE_CLIENT_SECRET")):
+                  print("YouTube OAuth: NOT CONFIGURED")
+              else:
+                  c=Credentials(token=None,refresh_token=os.environ["YOUTUBE_REFRESH_TOKEN"],
+                    client_id=os.environ["YOUTUBE_CLIENT_ID"],client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],
+                    token_uri="https://oauth2.googleapis.com/token")
+                  c.refresh(Request())
+                  yt=build("youtube","v3",credentials=c,cache_discovery=False)
+                  result=yt.channels().list(part="snippet,statistics",mine=True).execute()
+                  channel=(result.get("items") or [{}])[0]
+                  print("YouTube OAuth: CONNECTED")
+                  print("Channel: "+channel.get("snippet",{}).get("title","unknown"))
+                  print("Subscribers: "+channel.get("statistics",{}).get("subscriberCount","hidden"))
+                  print("Channel views: "+channel.get("statistics",{}).get("viewCount","unknown"))
+          except Exception as e:
+              print("YouTube OAuth: ERROR "+type(e).__name__+": "+str(e)[:180])
+          PY
+      - name: Send Cloud and YouTube status to Telegram
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import os,requests
+          token=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
+          if token and chat:
+              details=open("cloud_status.txt",encoding="utf-8").read() if os.path.exists("cloud_status.txt") else "Status check did not produce details."
+              requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                data={"chat_id":chat,"text":"☁️ Cloud & YouTube status\n"+details[:3000]+"\n"+os.environ["RUN_URL"]},
+                timeout=20).raise_for_status()
+          PY

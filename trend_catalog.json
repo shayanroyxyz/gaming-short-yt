@@ -1,0 +1,39 @@
+{
+  "refreshed_at": "2026-12-25T00:00:00Z",
+  "source": "Seeded candidate list; live counts refreshed by weekly workflow",
+  "minimum_live_players": 25000,
+  "games": [
+    {
+      "name": "Grow a Garden 2",
+      "query": "Grow a Garden 2"
+    },
+    {
+      "name": "Grow a Garden",
+      "query": "Grow a Garden"
+    },
+    {
+      "name": "99 Nights in the Forest",
+      "query": "99 Nights in the Forest"
+    },
+    {
+      "name": "Steal a Brainrot",
+      "query": "Steal a Brainrot"
+    },
+    {
+      "name": "Adopt Me",
+      "query": "Adopt Me"
+    },
+    {
+      "name": "Brookhaven RP",
+      "query": "Brookhaven RP"
+    },
+    {
+      "name": "Fisch",
+      "query": "Fisch"
+    },
+    {
+      "name": "Dress To Impress",
+      "query": "Dress To Impress"
+    }
+  ]
+}

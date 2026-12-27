@@ -1,0 +1,38 @@
+name: Weekly Roblox trend catalogue (read-only)
+on:
+  schedule:
+    - cron: "0 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    if: github.repository == 'shayanroyxyz/gaming-short-yt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install trend dependencies
+        run: python -m pip install requests
+      - name: Refresh live Roblox subgame catalogue
+        run: |
+          python agent_system.py --refresh-trends
+          python - <<'PY'
+          import json
+          data = json.load(open("roblox_trends.json", encoding="utf-8"))
+          print("WEEKLY_ROBLOX_CATALOG_OK", len(data["games"]))
+          for game in data["games"]:
+              print(f'{game["name"]}: {game["playing"]:,} live players')
+          PY
+      - name: Save refreshed catalogue as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-roblox-trend-catalogue
+          path: roblox_trends.json
+          if-no-files-found: error
+          retention-days: 14

@@ -25,9 +25,18 @@ ROOT = Path(__file__).resolve().parent
 STATE = ROOT / "agent_state.json"
 REPORT = ROOT / "agent_report.json"
 QUEUE = ROOT / "render_queue.json"
-LANES = {"roblox": 40, "fortnite": 25, "minecraft": 20, "facts": 10, "random_viral": 5}
-FORMATS = ["storytelling", "ranking", "update_news", "myth_fact",
-           "horror_reaction", "fail_funny", "before_after"]
+LANES = {"roblox": 45, "minecraft": 30, "fortnite": 15, "facts": 10}
+FORMATS = ["story", "ranking_top3", "fact", "challenge", "mistake", "versus", "pov", "99_vs_1"]
+FORMAT_PROMPTS = {
+    "story": "Tell a compact mini-story with a clear twist, grounded only in visible gameplay. One claim, one payoff.",
+    "ranking_top3": "Rank exactly 3 visibly supported items/moments from #3 to #1; reveal #1 last. If 3 cannot be verified, use only verified items.",
+    "fact": "State one numbered, verifiable game fact and explain only what the clip/evidence supports. No invented stats.",
+    "challenge": "Frame a non-weapon gameplay challenge with one safe in-game constraint; do not feature weapons or dangerous stunts.",
+    "mistake": "Show one common gameplay mistake visible or clearly implied by the clip, then the correct move. No invented stats.",
+    "versus": "Compare two visible options/paths/items and pick a winner based only on what the clip supports.",
+    "pov": "Use a POV angle ('what if/you are') grounded in the visible gameplay moment; no invented outcomes.",
+    "99_vs_1": "Use 99% vs 1% as a clearly illustrative split only when evidence supports it; never invent a measured survey. If no evidence, say 'Most players miss this'. End with exactly: Are you in the 1%? Yes or No?",
+}
 VOICE = "en-US-AndrewMultilingualNeural"
 TIMEOUT = 15
 SESSION = requests.Session()
@@ -56,7 +65,7 @@ def fetch_json(url: str, *, params: dict | None = None) -> dict:
 # 1. Trend Agent — live APIs, no pinned seasons or stale event claims.
 def trend_agent() -> dict:
     out = {"checked_at": utc_now().isoformat(), "roblox": [], "fortnite": {}, "minecraft": {}, "errors": []}
-    candidates = ["Steal a Brainrot", "Grow a Garden", "Brookhaven RP", "Steal An Egg"]
+    candidates = ["Grow a Garden", "Steal An Egg", "Fisch", "Brookhaven RP", "Adopt Me", "Dress To Impress"]
     for name in candidates:
         try:
             # Roblox retired games.roblox.com/v1/games/search. Use the current
@@ -79,13 +88,15 @@ def trend_agent() -> dict:
                                       "place_id": game.get("rootPlaceId"),
                                       "universe_id": game.get("universeId"),
                                       "playing": players, "hot": players >= 25000})
-            # One strong live hit is enough for today's Roblox lane; stop
-            # immediately to avoid hammering Roblox and triggering HTTP 429.
-            if any(item.get("hot") for item in out["roblox"]):
-                break
+            # Continue through the bounded shortlist so stale subgames drop out.
         except Exception as exc:
             out["errors"].append(f"Roblox {name}: {type(exc).__name__}: {exc}")
     out["roblox"].sort(key=lambda x: int(x.get("playing") or 0), reverse=True)
+    # Weekly catalogue contains only currently active, exact-name matches.
+    out["roblox_catalog"] = [
+        {**row, "last_verified": out["checked_at"]}
+        for row in out["roblox"] if row.get("hot") and row.get("place_id")
+    ]
     try:
         # Fortnite-API's current-season route was retired; its no-key current
         # news endpoint is the live event/update signal. Do not invent a season.
@@ -135,14 +146,112 @@ def channel_watch_agent(api_key: str = "") -> dict:
 
 # 3. Lane Agent — desired weights plus a bounded analytics adjustment.
 def lane_agent(history: dict | None = None) -> dict:
-    history = history or {}
-    scores = history.get("lane_scores", {})
-    weights = {}
-    for lane, base in LANES.items():
-        score = max(0.5, min(2.0, float(scores.get(lane, 1.0))))
-        weights[lane] = base * score
-    total = sum(weights.values()) or 100
-    return {k: round(v * 100 / total, 2) for k, v in weights.items()}
+    """Keep the channel's declared lane allocation exact and auditable."""
+    return {lane: float(weight) for lane, weight in LANES.items()}
+
+
+def choose_weighted_format(state: dict) -> tuple[str, str]:
+    """Choose a format with real view-performance weighting and a no-repeat-2 rule."""
+    results = [x for x in state.get("format_results", []) if isinstance(x, dict) and x.get("format")]
+    recent = [str(x) for x in (state.get("format_history", []) or []) if str(x)]
+    # Back-compat aliases from old format names.
+    alias = {"storytelling":"story","ranking":"ranking_top3","myth_fact":"fact","update_news":"fact","before_after":"versus","fail_funny":"mistake","horror_reaction":"pov"}
+    recent = [alias.get(x, x) for x in recent]
+    verified_99_claim = state.get("verified_99_vs_1_claim")
+    has_99_evidence = isinstance(verified_99_claim, dict) and bool(
+        str(verified_99_claim.get("source_url", "")).startswith(("https://", "http://"))
+        and str(verified_99_claim.get("claim", "")).strip()
+    )
+    eligible_formats = [name for name in FORMATS if name != "99_vs_1" or has_99_evidence]
+    # Never 2 same in a row (also avoid last-2 where possible).
+    blocked = set(recent[-1:])  # hard: never same as last
+    eligible = [name for name in eligible_formats if name not in blocked] or list(eligible_formats)
+    soft_eligible = [name for name in eligible if name not in recent[-2:]] or eligible
+    totals = {}
+    for row in results[-100:]:
+        name = alias.get(str(row.get("format", "")), str(row.get("format", "")))
+        if name in FORMATS:
+            bucket = totals.setdefault(name, {"views": 0, "videos": 0})
+            bucket["views"] += max(0, int(row.get("views", 0) or 0))
+            bucket["videos"] += 1
+    averages = {name: data["views"] / data["videos"] for name, data in totals.items() if data["videos"]}
+    baseline = (sum(averages.values()) / len(averages)) if averages else 0.0
+    weights = []
+    for name in soft_eligible:
+        avg = averages.get(name)
+        performance = 1.0 if avg is None or baseline <= 0 else max(0.5, min(2.5, avg / baseline))
+        weights.append(0.75 + performance)
+    selected = random.choices(soft_eligible, weights=weights, k=1)[0]
+    reason = (f"No real format-level view sample yet; equal exploration with no-repeat rule."
+              if not averages else
+              f"Weighted by observed mean views/video ({averages.get(selected, 0):.0f}); no-repeat-last enforced; sample={totals.get(selected,{}).get('videos',0)}.")
+    return selected, reason
+
+
+def select_pipeline_plan(state: dict | None = None) -> dict:
+    """Production entry point consumed by main.py; returns a lane and weighted format."""
+    state = dict(state or {})
+    seed_value = os.getenv("AGENT_RANDOM_SEED", "").strip()
+    if seed_value:
+        random.seed(int(seed_value))
+    lane_weights = lane_agent(state)
+    lane_names = list(lane_weights)
+    lane = random.choices(lane_names, weights=[lane_weights[x] for x in lane_names], k=1)[0]
+    content_format, reason = choose_weighted_format(state)
+    next_state = dict(state)
+    next_state["last_lane"] = lane
+    next_state["last_format"] = content_format
+    next_state["format_history"] = (list(state.get("format_history", [])) + [content_format])[-14:]
+    next_state["last_format_reason"] = reason
+    return {"lane": lane, "lane_weights": lane_weights, "format": content_format,
+            "format_reason": reason, "format_prompt": FORMAT_PROMPTS[content_format],
+            "state": next_state}
+
+
+def collect_lane_analytics(history: dict, state: dict, api_key: str) -> dict:
+    """Fetch real public view counts for known published IDs; never fabricate missing metrics."""
+    if not api_key:
+        return {"status": "skipped", "reason": "YOUTUBE_API_KEY unavailable", "lane_views": {}}
+    entries = [x for x in history.get("recent_creative_entries", [])
+               if isinstance(x, dict) and x.get("video_id")][-50:]
+    if not entries:
+        return {"status": "skipped", "reason": "No published video IDs mapped to creative entries", "lane_views": {}}
+    ids = list(dict.fromkeys(str(x["video_id"]) for x in entries))
+    try:
+        response = SESSION.get("https://www.googleapis.com/youtube/v3/videos",
+                               params={"part": "statistics,snippet", "id": ",".join(ids[:50]), "key": api_key},
+                               timeout=20)
+        response.raise_for_status()
+        items = response.json().get("items", [])
+        by_id = {str(x.get("id")): x for x in items}
+        buckets, format_rows = {}, []
+        for entry in entries:
+            item = by_id.get(str(entry.get("video_id")))
+            if not item:
+                continue
+            views = int(item.get("statistics", {}).get("viewCount", 0) or 0)
+            game = str(entry.get("game", "")).lower()
+            lane = ("roblox" if "roblox" in game else "fortnite" if "fortnite" in game else
+                    "minecraft" if "minecraft" in game else str(entry.get("lane", "")))
+            if lane in LANES:
+                bucket = buckets.setdefault(lane, {"views": 0, "videos": 0})
+                bucket["views"] += views
+                bucket["videos"] += 1
+            fmt = str(entry.get("content_format", ""))
+            if fmt:
+                format_rows.append({"format": fmt, "views": views, "video_id": str(entry["video_id"])})
+        if buckets:
+            overall = sum(x["views"] for x in buckets.values()) / max(1, sum(x["videos"] for x in buckets.values()))
+            state["lane_scores"] = {lane: max(0.5, min(2.0, (row["views"] / max(1, row["videos"])) / max(1.0, overall)))
+                                    for lane, row in buckets.items()}
+        if format_rows:
+            seen = {row["video_id"] for row in format_rows}
+            old = [x for x in state.get("format_results", []) if x.get("video_id") not in seen]
+            state["format_results"] = (old + format_rows)[-100:]
+        return {"status": "ok", "videos_fetched": len(items), "lane_views": buckets, "format_samples": len(format_rows)}
+    except Exception as exc:
+        return {"status": "error", "reason": f"{type(exc).__name__}: {exc}", "lane_views": {}}
+
 
 # 4. Source Agent — ordered adapters. Only owned/licensed sources may be fetched.
 SOURCE_ORDER = ["yt-dlp", "streamlink", "gallery-dl", "licensed_pool"]
@@ -287,11 +396,10 @@ def run_daily(dry_run: bool = True) -> dict:
     trends = cached_trends if isinstance(cached_trends, dict) else trend_agent()
     lanes = lane_agent(state)
     formats = state.get("format_history", [])
-    # Weighted random with a cooldown: avoid repeating the last two types.
-    eligible = [x for x in FORMATS if x not in formats[-2:]] or FORMATS
-    format_name = random.choice(eligible)
+    format_name, format_reason = choose_weighted_format(state)
     report = {"generated_at": utc_now().isoformat(), "dry_run": dry_run, "trends": trends,
               "lane_weights": lanes, "content_format_candidate": format_name,
+              "format_reason": format_reason,
               "source": source_agent(), "voice": voice_agent(), "editor": editor_agent(),
               "analytics": analytics_agent(state), "channel_watch": channel_watch_agent(os.getenv("YOUTUBE_API_KEY", "")),
               "comments": comment_miner(os.getenv("YOUTUBE_API_KEY", ""), state.get("published_video_ids", [])),
@@ -308,8 +416,18 @@ def run_daily(dry_run: bool = True) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true", help="Live public trend APIs; no upload or queue mutation")
+    parser.add_argument("--refresh-trends", action="store_true", help="Refresh the weekly Roblox trend catalogue only")
     args = parser.parse_args()
     try:
+        if args.refresh_trends:
+            trends = trend_agent()
+            catalog = {"checked_at": trends["checked_at"], "source": "Roblox public search API",
+                       "minimum_live_players": 25000, "games": trends.get("roblox_catalog", []),
+                       "errors": trends.get("errors", [])}
+            write_json(ROOT / "roblox_trends.json", catalog)
+            print(json.dumps({"weekly_catalog_games": len(catalog["games"]),
+                              "games": catalog["games"], "errors": catalog["errors"]}, ensure_ascii=False))
+            return 0 if catalog["games"] and not catalog["errors"] else 2
         report = run_daily(dry_run=args.dry_run)
         print("AGENT_DRY_RUN_OK" if args.dry_run else "AGENT_DAILY_OK")
         print(json.dumps({"roblox_candidates": len(report["trends"]["roblox"]),

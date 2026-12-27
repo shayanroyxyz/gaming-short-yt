@@ -9,3 +9,8 @@ duckduckgo-search>=8.1.1
 faster-whisper>=1.1.0
 streamlink>=7.0
 langdetect>=1.0.9
+
+kokoro>=0.9.4
+soundfile>=0.12.1
+numpy>=1.26
+piper-tts>=1.2.0
