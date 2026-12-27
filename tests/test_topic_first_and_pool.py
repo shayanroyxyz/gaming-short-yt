@@ -1,6 +1,7 @@
 import unittest
 from topic_engine import choose_topic,make_script,LANES
 from pool_policy import is_gta_source,select_reuse_window
+import main
 class TopicFirstTests(unittest.TestCase):
  def test_lane_weights_and_no_random(self):
   self.assertEqual(LANES,{"roblox":45,"minecraft":30,"fortnite":15,"facts":10})
@@ -16,6 +17,7 @@ class TopicFirstTests(unittest.TestCase):
   self.assertEqual(script.count("?"),1)
   self.assertGreaterEqual(len(script.split()),35)
   self.assertLessEqual(len(script.split()),75)
+  self.assertEqual(main._loopify_script(script,allow_single_number=True).count("\\n"),6)
  def test_gta_rejected(self):
   for x in ("GTA5_Clip.mp4","GTA 6 gameplay","Grand Theft Auto IV","GTAV"):self.assertTrue(is_gta_source(x))
   for x in ("Roblox Brookhaven","Minecraft ravine jump","Fortnite creative"):self.assertFalse(is_gta_source(x))

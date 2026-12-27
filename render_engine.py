@@ -27,9 +27,12 @@ def _kokoro_synthesize(lines,out_path):
     started=time.time();pipe=KPipeline(lang_code="a");parts=[];pause=np.zeros(int(0.18*24000),dtype=np.float32)
     for idx,line in enumerate(lines):
         emitted=False
-        for _g,_p,audio in pipe(line,voice="am_michael",speed=1.05):
+        line_speed=0.98 if idx==0 else 1.05
+        for _g,_p,audio in pipe(line,voice="am_michael",speed=line_speed):
             samples=np.asarray(audio,dtype=np.float32).reshape(-1)
-            if samples.size:parts.append(samples);emitted=True
+            if samples.size:
+                if idx==0:samples=samples*1.12
+                parts.append(samples);emitted=True
         if not emitted:raise RuntimeError(f"Kokoro returned no audio for line {idx+1}")
         if idx<len(lines)-1:parts.append(pause)
     sf.write(out_path,np.concatenate(parts),24000,subtype="PCM_16")
@@ -48,7 +51,7 @@ def synthesize_human_voice(script_text,out_mp3="/tmp/voice.wav"):
     clean=str(script_text).translate(str.maketrans("", "", "#*_~[]()")).strip()
     lines=[re.sub(r"\\s+"," ",x).strip() for x in clean.splitlines() if x.strip()]
     if not lines:lines=[clean]
-    report={"voice":"","speed":1.05,"generation_seconds":0.0,"sample_audio":"/tmp/sample_voice.wav"}
+    report={"voice":"","speed":1.05,"hook_speed":0.98,"generation_seconds":0.0,"sample_audio":"/tmp/sample_voice.wav"}
     started=__import__("time").time()
     try:
         elapsed=_kokoro_synthesize(lines,out_mp3)

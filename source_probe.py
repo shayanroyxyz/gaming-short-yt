@@ -87,16 +87,31 @@ def main():
  except Exception:sel={"lane":"minecraft","game":"minecraft","format":"fact","topic":"ravine jump"}
  active=str(sel.get("game","minecraft")).lower()
  topics={g:(str(sel.get("topic")) if g==active else t) for g,t in GAMES.items()}
- for game,topic in topics.items():
-  fmt=sel.get("format","fact") if game==active else "fact";query=f"{game} {topic} gameplay no commentary";seen=set();index=0
-  for platform,template,domain in PLATFORMS:
-   if sum(x["game"]==game for x in READY)>=TARGET:break
-   candidates,error=links_for(platform,template,query,domain)
-   if error:log(game,fmt,topic,platform,"","search:"+query,"search_failed",error)
-   for url in candidates[:10]:
-    if url in seen:continue
-    seen.add(url);index+=1;probe_candidate(game,fmt,topic,platform,url,index)
+ for game,base_topic in topics.items():
+  fmt=sel.get("format","fact") if game==active else "fact";seen=set();index=0
+  alternates=[]
+  if game==active:
+   pool_topics=["secret doors","village blacksmith loot"] if game=="minecraft" else ["Brookhaven secret doors","Adopt Me pet tricks"] if game=="roblox" else ["storm rotation","creative map hidden rooms"]
+   alternates=[x for x in pool_topics if x!=base_topic][:2]
+  for topic_attempt,topic in enumerate([base_topic]+alternates,1):
+   before=sum(x["game"]==game for x in READY);query=f"{game} {topic} gameplay no commentary"
+   for platform,template,domain in PLATFORMS:
     if sum(x["game"]==game for x in READY)>=TARGET:break
+    candidates,error=links_for(platform,template,query,domain)
+    if error:log(game,fmt,topic,platform,"","search:"+query,"search_failed",error)
+    for url in candidates[:10]:
+     if url in seen:continue
+     seen.add(url);index+=1;probe_candidate(game,fmt,topic,platform,url,index)
+     if sum(x["game"]==game for x in READY)>=TARGET:break
+   after=sum(x["game"]==game for x in READY)
+   if game==active and before==0 and after>0 and topic!=base_topic:
+    sel["topic"]=topic;sel["search_query"]=query
+    from topic_engine import make_script
+    sel["script"]=make_script(sel)
+    Path("run_selection.json").write_text(json.dumps(sel,indent=2)+"\n")
+    Path("topic_script.txt").write_text(sel["script"]+"\n")
+    print("TOPIC_CHANGED_AFTER_NO_MATCH",json.dumps(sel),flush=True)
+   if after>before or after>=TARGET:break
  for game in GAMES:
   folder=Path(game.title()+"_Clips");folder.mkdir(exist_ok=True)
   for side in folder.glob("*.json"):

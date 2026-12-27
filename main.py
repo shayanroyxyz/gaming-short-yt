@@ -1880,7 +1880,9 @@ def _has_verbal_loop(script):
 
 def _loopify_script(script, allow_single_number=False):
     """Normalize narration without appending a generic AI loop phrase."""
-    value = re.sub(r"\s+", " ", str(script or "")).strip()
+    raw = str(script or "").strip()
+    lines = [re.sub(r"\s+", " ", line).strip() for line in raw.splitlines() if line.strip()]
+    value = "\n".join(lines) if lines else re.sub(r"\s+", " ", raw).strip()
     if not value:
         raise ValueError("narration is empty")
     if not value.endswith("?"):
