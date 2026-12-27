@@ -17,7 +17,7 @@ def choose_topic(state=None,forced_lane=None,rng=None):
 def make_script(s):
  t=s["topic"];f=s["format"]
  hooks={"story":f"What makes {t} worth a second look?","ranking_top3":f"Which detail makes {t} stand out?","fact":f"Did you notice this about {t}?","challenge":f"Could you handle the {t} challenge?","mistake":f"Are you making this {t} mistake?","versus":f"Which matters more in {t}?","pov":f"What if you tried {t} this way?","99_vs_1":f"Are you doing {t} the wrong way?"}
- return "\\n".join([f"1 {hooks[f][0].lower()+hooks[f][1:].rstrip('?')}","One detail can change how you approach "+t+".","Keep your eyes on the exact moment.","The small choice is what changes the result.","Do not guess what the footage cannot prove.","Watch it once more and compare the options.","Would you try it this way?"])
+ return "\n".join([f"1 {hooks[f][0].lower()+hooks[f][1:].rstrip('?')}","One detail can change how you approach "+t+".","Keep your eyes on the exact moment.","The small choice is what changes the result.","Do not guess what the footage cannot prove.","Watch it once more and compare the options.","Would you try it this way, or take another look at that first detail?"])
 def main():
  p=Path("agent_state.json")
  try:state=json.loads(p.read_text())

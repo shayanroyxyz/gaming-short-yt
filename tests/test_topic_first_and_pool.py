@@ -10,7 +10,12 @@ class TopicFirstTests(unittest.TestCase):
   self.assertNotEqual(s["format"],"fact")
   self.assertIn(s["topic"],s["search_query"])
   self.assertTrue(s["search_query"].endswith("gameplay no commentary"))
-  self.assertTrue(make_script(s).splitlines()[0].endswith("?"))
+  script=make_script(s)
+  self.assertTrue(script.splitlines()[0].startswith("1 "))
+  self.assertTrue(script.endswith("?"))
+  self.assertEqual(script.count("?"),1)
+  self.assertGreaterEqual(len(script.split()),35)
+  self.assertLessEqual(len(script.split()),75)
  def test_gta_rejected(self):
   for x in ("GTA5_Clip.mp4","GTA 6 gameplay","Grand Theft Auto IV","GTAV"):self.assertTrue(is_gta_source(x))
   for x in ("Roblox Brookhaven","Minecraft ravine jump","Fortnite creative"):self.assertFalse(is_gta_source(x))
