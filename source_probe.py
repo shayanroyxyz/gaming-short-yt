@@ -1,309 +1,118 @@
 #!/usr/bin/env python3
-"""Real, auditable public gameplay source probe. Never bypasses login or paywalls."""
-import json, re, subprocess, tempfile, html, urllib.parse
+"""Topic-first, auditable public gameplay source probe. Metadata and download are tested per candidate."""
+import json,re,subprocess,tempfile,html,urllib.parse
 from pathlib import Path
 import requests
-
-GAMES = {
-    "roblox": {
-        "query": "Roblox obby gameplay no commentary",
-        "queries": ["Roblox obby gameplay no commentary", "Roblox gameplay Creative Commons", "Roblox parkour gameplay"],
-    },
-    "minecraft": {
-        "query": "Minecraft parkour gameplay no commentary",
-        "queries": ["Minecraft parkour gameplay no commentary", "Minecraft gameplay Creative Commons", "Minecraft speedrun gameplay"],
-    },
-    "fortnite": {
-        "query": "Fortnite creative gameplay no commentary",
-        "queries": ["Fortnite creative gameplay no commentary", "Fortnite gameplay Creative Commons", "Fortnite parkour creative mode"],
-    },
-}
-SEARCH_PLATFORMS = [
-    ("YouTube", "https://www.youtube.com/results?search_query={q}&sp=EgIwAQ%253D%253D", "youtube.com"),
-    ("Dailymotion", "https://www.dailymotion.com/search/{q}/videos", "dailymotion.com"),
-    ("Vimeo", "https://vimeo.com/search?q={q}", "vimeo.com"),
-    ("Rumble", "https://rumble.com/search/video?q={q}", "rumble.com"),
-    ("Internet Archive", "https://archive.org/advancedsearch.php?q={q}+AND+mediatype%3Amovies+AND+%28licenseurl%3A%2Acreativecommons%2A+OR+licenseurl%3A%2Apublicdomain%2A%29&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=licenseurl&rows=10&page=1&output=json", "archive.org"),
-    ("Medal.tv", "https://medal.tv/search?q={q}", "medal.tv"),
-    ("Twitch clips", "https://clips.twitch.tv/", "twitch.tv"),
-    ("Official trailers", "https://www.youtube.com/results?search_query={q}+official+trailer", "youtube.com"),
-    ("Pexels", "https://www.pexels.com/search/videos/{q}/", "pexels.com"),
-    ("Pixabay", "https://pixabay.com/videos/search/{q}/", "pixabay.com"),
-    ("Mixkit", "https://mixkit.co/free-stock-video/{q}/", "mixkit.co"),
-]
-SEED_URLS = {
-    "roblox": [
-        ("YouTube Creative Commons", "https://www.youtube.com/results?search_query=Roblox+gameplay+creative+commons&sp=EgIwAQ%253D%253D"),
-        ("Internet Archive", "https://archive.org/advancedsearch.php?q=title%3A%28roblox%29+AND+mediatype%3Amovies&fl%5B%5D=identifier&rows=10&page=1&output=json"),
-        ("Pexels", "https://www.pexels.com/search/videos/video%20game/"),
-        ("Pixabay", "https://pixabay.com/videos/search/video%20game/"),
-        ("Mixkit", "https://mixkit.co/free-stock-video/game/"),
-    ],
-    "minecraft": [
-        ("Wikimedia Commons", "https://commons.wikimedia.org/wiki/File:Minecraft_Beta_Gameplay.webm"),
-        ("Internet Archive", "https://archive.org/advancedsearch.php?q=title%3A%28minecraft%29+AND+mediatype%3Amovies&fl%5B%5D=identifier&rows=10&page=1&output=json"),
-        ("Official trailers", "https://www.minecraft.net/en-us"),
-        ("Pexels", "https://www.pexels.com/search/videos/minecraft/"),
-        ("Pixabay", "https://pixabay.com/videos/search/minecraft/"),
-        ("Mixkit", "https://mixkit.co/free-stock-video/game/"),
-    ],
-    "fortnite": [
-        ("YouTube Creative Commons", "https://www.youtube.com/results?search_query=Fortnite+creative+gameplay+creative+commons&sp=EgIwAQ%253D%253D"),
-        ("Internet Archive", "https://archive.org/advancedsearch.php?q=title%3A%28fortnite%29+AND+mediatype%3Amovies&fl%5B%5D=identifier&rows=10&page=1&output=json"),
-        ("Pexels", "https://www.pexels.com/search/videos/video%20game/"),
-        ("Pixabay", "https://pixabay.com/videos/search/fortnite/"),
-        ("Mixkit", "https://mixkit.co/free-stock-video/game/"),
-    ],
-}
-MIN_READY_PER_GAME = 5
-session = requests.Session()
-session.headers["User-Agent"] = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 PublicMediaProbe/1.0"
-rows, ready = [], []
-
-def run(cmd, timeout=90):
-    try:
-        return subprocess.run(cmd, text=True, capture_output=True, timeout=timeout)
-    except FileNotFoundError as e:
-        return subprocess.CompletedProcess(cmd, 127, "", f"missing tool: {cmd[0]}: {e}")
-    except Exception as e:
-        return subprocess.CompletedProcess(cmd, 1, "", f"{type(e).__name__}: {e}")
-
-def record(game, platform, url, status, error="", creator="", license_name="", extra=None):
-    row = {
-        "game": game,
-        "platform": platform,
-        "url": url,
-        "downloaded": status == "downloaded",
-        "result": status,
-        "error": (error or "")[:500],
-        "creator": creator,
-        "license": license_name,
-    }
-    if extra:
-        row.update(extra)
-    rows.append(row)
-    print(json.dumps({"probe": row}, ensure_ascii=False), flush=True)
-
-def _cc_license_ok(lic):
-    l = str(lic or "").lower()
-    return any(x in l for x in ("creative commons", "cc-by", "cc by", "public domain", "cc0", "pdm"))
-
-def _stock_license_ok(platform, lic):
-    l = str(lic or "").lower()
-    if "all rights reserved" in l:
-        return False
-    if platform in ("Pexels", "Pixabay", "Mixkit"):
-        return True
-    return False
-
-def _looks_like_facecam_or_watermark(title, description=""):
-    text = f"{title} {description}".lower()
-    bad = ["facecam", "face cam", "react", "reaction", "webcam", "my face", "tiktok watermark", "subscribe watermark"]
-    return any(b in text for b in bad)
-
-def extract_links(platform, query, template, domain):
-    quoted = urllib.parse.quote(query)
-    target = template.format(q=quoted)
-    links, native_error = [], ""
-    if platform == "Internet Archive":
-        try:
-            resp = session.get(target, timeout=25)
-            resp.raise_for_status()
-            docs = resp.json().get("response", {}).get("docs", [])
-            for doc in docs:
-                ident = doc.get("identifier")
-                if ident:
-                    links.append(f"https://archive.org/details/{ident}")
-        except Exception as exc:
-            native_error = f"archive API: {type(exc).__name__}: {exc}"
-        return list(dict.fromkeys(links))[:3], ("" if links else native_error or "Archive API returned zero CC/public-domain movie items")
-
-    if platform in ("YouTube", "Official trailers"):
-        yt_query = f"ytsearch5:{query}" + (" official trailer" if platform == "Official trailers" else "")
-        p = run(["yt-dlp", "--flat-playlist", "--dump-single-json", "--no-warnings", "--no-playlist", yt_query], 45)
-        if p.returncode == 0:
-            try:
-                data = json.loads(p.stdout.splitlines()[-1])
-                for item in data.get("entries") or [data]:
-                    if not item:
-                        continue
-                    link = item.get("webpage_url") or item.get("original_url") or item.get("url")
-                    if link and str(link).startswith("http"):
-                        links.append(str(link))
-            except Exception as exc:
-                native_error = f"yt-dlp search parse: {type(exc).__name__}: {exc}"
-        else:
-            native_error = (p.stderr or p.stdout or "yt-dlp search returned no result")[-500:]
-        return list(dict.fromkeys(links))[:3], ("" if links else native_error or "yt-dlp search completed; zero playable URLs")
-
-    p = run(["yt-dlp", "--flat-playlist", "--dump-single-json", "--no-warnings", "--no-playlist", target], 45)
-    if p.returncode == 0:
-        try:
-            data = json.loads(p.stdout.splitlines()[-1])
-            for item in data.get("entries") or [data]:
-                if not item:
-                    continue
-                link = item.get("webpage_url") or item.get("original_url") or item.get("url")
-                if link and str(link).startswith("http"):
-                    links.append(str(link))
-        except Exception as exc:
-            native_error = f"yt-dlp search parse: {type(exc).__name__}: {exc}"
-        else:
-            native_error = ""
-    else:
-        native_error = (p.stderr or p.stdout or "yt-dlp search returned no result")[-500:]
-
-    if not links:
-        try:
-            resp = session.get(target, timeout=25)
-            resp.raise_for_status()
-            for raw in re.findall(r'href=["\']([^"\']+)["\']', resp.text):
-                raw = html.unescape(raw)
-                if raw.startswith("//"):
-                    raw = "https:" + raw
-                elif raw.startswith("/"):
-                    raw = "https://" + urllib.parse.urlparse(target).netloc + raw
-                parsed = urllib.parse.urlparse(raw)
-                if parsed.scheme in ("http", "https") and domain in parsed.netloc:
-                    if any(x in parsed.path.lower() for x in (".css", ".js", ".png", ".jpg", ".svg", "/about", "/privacy", "/terms", "/login")):
-                        continue
-                    links.append(raw)
-        except Exception as exc:
-            native_error += f"; page fallback: {type(exc).__name__}: {exc}"
-    links = list(dict.fromkeys(links))[:3]
-    return links, ("" if links else native_error or "Search completed; no playable candidate URLs extracted")
-
-def verify_and_download(game, platform, url, base_name):
-    meta = run(["yt-dlp", "--dump-single-json", "--no-warnings", "--no-playlist", url], 60)
-    if meta.returncode:
-        record(game, platform, url, "failed", (meta.stderr or meta.stdout or "yt-dlp metadata failed")[-500:])
-        return False
-    try:
-        info = json.loads(meta.stdout.splitlines()[-1])
-    except Exception as exc:
-        record(game, platform, url, "failed", f"metadata parse: {type(exc).__name__}: {exc}")
-        return False
-    title = str(info.get("title") or "")
-    desc = str(info.get("description") or "")
-    lic = str(info.get("license") or info.get("license_name") or info.get("licenseurl") or "")
-    creator = str(info.get("uploader") or info.get("channel") or info.get("artist") or "Unknown")
-    if _looks_like_facecam_or_watermark(title, desc):
-        record(game, platform, url, "rejected", "Facecam or watermark metadata", creator, lic)
-        return False
-    if not (_cc_license_ok(lic) or _stock_license_ok(platform, lic)):
-        record(game, platform, url, "rejected", "No explicit CC/public-domain/free-stock license metadata", creator, lic)
-        return False
-    try:
-        duration = float(info.get("duration") or 0)
-    except (TypeError, ValueError):
-        duration = 0.0
-    if duration < 15:
-        record(game, platform, url, "rejected", f"Too short: {duration:.1f}s < 15s", creator, lic)
-        return False
-    with tempfile.TemporaryDirectory() as td:
-        out = str(Path(td) / "candidate.%(ext)s")
-        dl = run(["yt-dlp", "--no-warnings", "--no-playlist", "--max-filesize", "250M",
-                  "-f", "bestvideo[height>=720]+bestaudio/best[height>=720]/best", "-o", out, url], 180)
-        media = next(Path(td).glob("candidate.*"), None)
-        if dl.returncode or media is None or media.stat().st_size < 10000:
-            record(game, platform, url, "failed", (dl.stderr or dl.stdout or "download produced no usable media")[-500:], creator, lic)
-            return False
-        probe = run(["ffprobe", "-v", "error", "-show_entries",
-                     "format=duration,size:stream=codec_type,width,height", "-of", "json", str(media)], 30)
-        if probe.returncode:
-            record(game, platform, url, "failed", "ffprobe: " + (probe.stderr or "")[-300:], creator, lic)
-            return False
-        try:
-            dat = json.loads(probe.stdout)
-            streams = dat.get("streams", [])
-            v = next((s for s in streams if s.get("codec_type") == "video"), {})
-            dur = float(dat.get("format", {}).get("duration") or 0)
-            size = int(dat.get("format", {}).get("size") or media.stat().st_size)
-            w = int(v.get("width") or 0)
-            h = int(v.get("height") or 0)
-        except Exception as exc:
-            record(game, platform, url, "failed", f"ffprobe parse: {type(exc).__name__}: {exc}", creator, lic)
-            return False
-        if dur < 15 or min(w, h) < 720:
-            record(game, platform, url, "rejected", f"Quality gate: duration={dur:.1f}s resolution={w}x{h}", creator, lic)
-            return False
-        folder = Path(game.title() + "_Clips")
-        folder.mkdir(exist_ok=True)
-        dest = folder / f"{base_name}.mp4"
-        conv = run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(media),
-                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-                    "-pix_fmt", "yuv420p", "-an", str(dest)], 240)
-        if conv.returncode or not dest.exists() or dest.stat().st_size < 10000:
-            record(game, platform, url, "failed", "ffmpeg convert: " + (conv.stderr or "")[-300:], creator, lic)
-            return False
-        item = {
-            "game": game, "platform": platform, "url": url, "creator": creator, "license": lic or "free-stock",
-            "local_file": str(dest), "credit": f"{creator} — {lic or 'free-stock'}; {url}",
-            "duration": dur, "resolution": f"{w}x{h}", "size_bytes": dest.stat().st_size,
-        }
-        ready.append(item)
-        record(game, platform, url, "downloaded", "", creator, item["license"],
-               {"duration": dur, "resolution": item["resolution"], "local_file": str(dest), "size_bytes": item["size_bytes"]})
-        return True
-
+PLATFORMS=[
+ ("YouTube","ytsearch10:{q}","youtube.com"),
+ ("Dailymotion","https://www.dailymotion.com/search/{q}/videos","dailymotion.com"),
+ ("Vimeo","https://vimeo.com/search?q={q}","vimeo.com"),
+ ("Rumble","https://rumble.com/search/video?q={q}","rumble.com"),
+ ("Bilibili","https://search.bilibili.com/all?keyword={q}","bilibili.com"),
+ ("Twitch clips","https://www.twitch.tv/search?term={q}","twitch.tv"),
+ ("Reddit","https://www.reddit.com/search/?q={q}&type=video","reddit.com"),
+ ("Streamable","https://streamable.com/search?q={q}","streamable.com")]
+GAMES={"roblox":"Brookhaven secret doors","minecraft":"ravine jump","fortnite":"zero build final circle"}
+TARGET=10
+S=requests.Session();S.headers["User-Agent"]="Mozilla/5.0 (compatible; PublicGameplayProbe/2.0)"
+ROWS=[];READY=[]
+def run(cmd,timeout=90):
+ try:return subprocess.run(cmd,text=True,capture_output=True,timeout=timeout)
+ except Exception as e:return subprocess.CompletedProcess(cmd,1,"",f"{type(e).__name__}: {e}")
+def log(game,fmt,topic,platform,title,url,result,error="",creator="",lic=""):
+ x={"game":game,"format":fmt,"topic":topic,"platform":platform,"title":title,"link":url,"result":result,"error":str(error)[:500],"creator":creator,"license":lic}
+ ROWS.append(x);print("PROBE "+json.dumps(x,ensure_ascii=False),flush=True)
+def links_for(platform,template,query,domain):
+ target=template.format(q=urllib.parse.quote(query));links=[];error=""
+ expr=template.format(q=query)
+ p=run(["yt-dlp","--flat-playlist","--dump-single-json","--no-warnings","--no-playlist",expr],60)
+ if p.returncode==0:
+  try:
+   d=json.loads(p.stdout.splitlines()[-1])
+   for row in d.get("entries") or [d]:
+    u=row.get("webpage_url") or row.get("original_url") or row.get("url")
+    if u and str(u).startswith("http"):links.append(str(u))
+  except Exception as e:error=f"yt-dlp parse: {type(e).__name__}: {e}"
+ else:error=(p.stderr or p.stdout or "yt-dlp search unavailable")[-400:]
+ if not links:
+  try:
+   r=S.get(target,timeout=20);r.raise_for_status()
+   for raw in re.findall(r'href=["\\']([^"\\']+)["\\']',r.text):
+    raw=html.unescape(raw)
+    if raw.startswith("//"):raw="https:"+raw
+    elif raw.startswith("/"):raw="https://"+domain+raw
+    u=urllib.parse.urlparse(raw)
+    if u.scheme in ("http","https") and domain in u.netloc and not any(t in u.path.lower() for t in (".js",".css",".png",".jpg","/login","/privacy")):links.append(raw)
+  except Exception as e:error+=f"; page search: {type(e).__name__}: {e}"
+ return list(dict.fromkeys(links))[:10],error
+def probe_candidate(game,fmt,topic,platform,url,index):
+ p=run(["yt-dlp","--dump-single-json","--no-warnings","--no-playlist",url],60)
+ if p.returncode:log(game,fmt,topic,platform,"",url,"failed",p.stderr or p.stdout or "metadata failed");return False
+ try:info=json.loads(p.stdout.splitlines()[-1])
+ except Exception as e:log(game,fmt,topic,platform,"",url,"failed",f"metadata parse: {e}");return False
+ title=str(info.get("title") or "");desc=str(info.get("description") or "")
+ lic=str(info.get("license") or info.get("license_name") or info.get("licenseurl") or "")
+ creator=str(info.get("uploader") or info.get("channel") or "Unknown")
+ if re.search(r"\\b(?:gta\\s*[456]?|gtav|gtavi|grand theft auto)\\b",title+" "+url,re.I):
+  log(game,fmt,topic,platform,title,url,"rejected","GTA content prohibited",creator,lic);return False
+ if game not in title.lower():log(game,fmt,topic,platform,title,url,"rejected","Title game mismatch",creator,lic);return False
+ tokens=[x.lower() for x in re.findall(r"[a-z0-9]+",topic) if len(x)>2]
+ if not all(x in title.lower() for x in tokens):log(game,fmt,topic,platform,title,url,"rejected","Title does not contain topic tokens",creator,lic);return False
+ if re.search(r"face\\s?cam|webcam|reaction|react|watermark|subscribe",title+" "+desc,re.I):
+  log(game,fmt,topic,platform,title,url,"rejected","Facecam/reaction/watermark metadata",creator,lic);return False
+ if not any(x in lic.lower() for x in ("creative commons","cc-by","cc by","public domain","cc0","pdm")):
+  log(game,fmt,topic,platform,title,url,"rejected","No verifiable CC/public-domain license metadata",creator,lic);return False
+ if float(info.get("duration") or 0)<15:log(game,fmt,topic,platform,title,url,"rejected","Duration under 15 seconds",creator,lic);return False
+ with tempfile.TemporaryDirectory() as td:
+  out=str(Path(td)/"clip.%(ext)s")
+  dl=run(["yt-dlp","--no-warnings","--no-playlist","--max-filesize","250M","-f","bestvideo[height>=720]+bestaudio/best[height>=720]/best","-o",out,url],180)
+  media=next(Path(td).glob("clip.*"),None)
+  if dl.returncode or not media or media.stat().st_size<10000:
+   log(game,fmt,topic,platform,title,url,"failed",dl.stderr or dl.stdout or "download failed",creator,lic);return False
+  pp=run(["ffprobe","-v","error","-show_entries","format=duration:stream=codec_type,width,height","-of","json",str(media)],30)
+  if pp.returncode:log(game,fmt,topic,platform,title,url,"failed",pp.stderr or "ffprobe failed",creator,lic);return False
+  meta=json.loads(pp.stdout);v=next((x for x in meta.get("streams",[]) if x.get("codec_type")=="video"),{})
+  width=int(v.get("width") or 0);height=int(v.get("height") or 0);duration=float(meta.get("format",{}).get("duration") or 0)
+  if duration<15 or min(width,height)<720:
+   log(game,fmt,topic,platform,title,url,"rejected",f"Quality gate {width}x{height} {duration:.1f}s",creator,lic);return False
+  folder=Path(game.title()+"_Clips");folder.mkdir(exist_ok=True);dest=folder/f"topic_pool_{index:02d}.mp4"
+  cv=run(["ffmpeg","-y","-loglevel","error","-i",str(media),"-c:v","libx264","-preset","veryfast","-crf","23","-pix_fmt","yuv420p","-an",str(dest)],240)
+  if cv.returncode or not dest.exists() or dest.stat().st_size<10000:
+   log(game,fmt,topic,platform,title,url,"failed","ffmpeg conversion: "+cv.stderr,creator,lic);return False
+  item={"game":game,"format":fmt,"topic":topic,"platform":platform,"creator":creator,"link":url,"license":lic,"credit":f"{creator} — {lic}; {url}","local_file":str(dest),"duration":duration,"resolution":f"{width}x{height}","size_bytes":dest.stat().st_size,"title":title}
+  READY.append(item);dest.with_suffix(".json").write_text(json.dumps(item,indent=2)+"\\n")
+  log(game,fmt,topic,platform,title,url,"downloaded","",creator,lic);return True
 def main():
-    for game, cfg in GAMES.items():
-        seen = set()
-        base_idx = 0
-        for platform, template, domain in SEARCH_PLATFORMS:
-            if sum(1 for x in ready if x["game"] == game) >= MIN_READY_PER_GAME:
-                break
-            query = cfg["query"]
-            links, search_error = extract_links(platform, query, template, domain)
-            if search_error:
-                record(game, platform, "search:" + query, "search_failed", search_error)
-            if not links and not search_error:
-                record(game, platform, "search:" + query, "no_results", "Search completed; zero links returned")
-            for url in links:
-                if sum(1 for x in ready if x["game"] == game) >= MIN_READY_PER_GAME:
-                    break
-                if url in seen:
-                    continue
-                seen.add(url)
-                base_idx += 1
-                verify_and_download(game, platform, url, f"{platform.lower().replace(' ', '_')}_{game}_{base_idx}")
-        for platform, url in SEED_URLS.get(game, []):
-            if sum(1 for x in ready if x["game"] == game) >= MIN_READY_PER_GAME:
-                break
-            if url in seen:
-                continue
-            seen.add(url)
-            base_idx += 1
-            verify_and_download(game, platform, url, f"seed_{platform.lower().replace(' ', '_')}_{game}_{base_idx}")
-
-    platform_names = [p for p, _, _ in SEARCH_PLATFORMS] + sorted({p for urls in SEED_URLS.values() for p, _ in urls})
-    stats = {}
-    for platform in platform_names:
-        subset = [x for x in rows if x["platform"] == platform]
-        stats[platform] = {
-            "tried": len(subset),
-            "downloaded": sum(x["downloaded"] for x in subset),
-            "failed": sum(x["result"] in ("failed", "search_failed", "no_results") for x in subset),
-            "rejected": sum(x["result"] == "rejected" for x in subset),
-        }
-    counts = {g: sum(1 for x in ready if x["game"] == g) for g in GAMES}
-    Path("source_probe_report.json").write_text(json.dumps({
-        "platforms": stats,
-        "games": {g: {"ready": counts[g], "target": MIN_READY_PER_GAME} for g in GAMES},
-        "candidates": rows,
-        "ready_pool": ready,
-        "min_ready_per_game": MIN_READY_PER_GAME,
-    }, indent=2, ensure_ascii=False))
-    Path("probe_attempts.jsonl").write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in rows))
-    lines = [
-        "# Runtime-ready source pool (CC/public-domain/free-stock metadata verified)",
-        "# Every search, metadata check, rejection and download error is logged in probe_attempts.jsonl.",
-    ]
-    for x in ready:
-        lines.append(" | ".join([x["game"], x["platform"], x["creator"], x["url"], x["license"],
-                                 x["credit"], x["resolution"], f'{x["duration"]:.1f}s', x["local_file"]]))
-    Path("sources.txt").write_text("\n".join(lines) + "\n")
-    print(json.dumps({"games": counts, "platforms": stats, "attempts": len(rows)}, indent=2))
-
-if __name__ == "__main__":
-    main()
+ try:sel=json.loads(Path("run_selection.json").read_text())
+ except Exception:sel={"lane":"minecraft","game":"minecraft","format":"fact","topic":"ravine jump"}
+ active=str(sel.get("game","minecraft")).lower()
+ topics={g:(str(sel.get("topic")) if g==active else t) for g,t in GAMES.items()}
+ for game,topic in topics.items():
+  fmt=sel.get("format","fact") if game==active else "fact";query=f"{game} {topic} gameplay no commentary";seen=set();index=0
+  for platform,template,domain in PLATFORMS:
+   if sum(x["game"]==game for x in READY)>=TARGET:break
+   candidates,error=links_for(platform,template,query,domain)
+   if error:log(game,fmt,topic,platform,"","search:"+query,"search_failed",error)
+   for url in candidates[:10]:
+    if url in seen:continue
+    seen.add(url);index+=1;probe_candidate(game,fmt,topic,platform,url,index)
+    if sum(x["game"]==game for x in READY)>=TARGET:break
+ for game in GAMES:
+  folder=Path(game.title()+"_Clips");folder.mkdir(exist_ok=True)
+  for side in folder.glob("*.json"):
+   try:
+    item=json.loads(side.read_text())
+    if item.get("game")==game and item.get("topic") and item.get("license") and not re.search(r"\\b(?:gta\\s*[456]?|gtav|gtavi|grand theft auto)\\b",item.get("title",""),re.I):
+     if not any(x.get("local_file")==item.get("local_file") for x in READY):READY.append(item)
+   except Exception:pass
+ counts={g:sum(x["game"]==g for x in READY) for g in GAMES};platforms={}
+ for platform,_,_ in PLATFORMS:
+  rows=[x for x in ROWS if x["platform"]==platform]
+  platforms[platform]={"tried":len(rows),"downloaded":sum(x["result"]=="downloaded" for x in rows),"failed":sum(x["result"] in ("failed","search_failed") for x in rows),"rejected":sum(x["result"]=="rejected" for x in rows)}
+ Path("probe_attempts.jsonl").write_text("".join(json.dumps(x,ensure_ascii=False)+"\\n" for x in ROWS))
+ Path("source_probe_report.json").write_text(json.dumps({"platforms":platforms,"games":{g:{"ready":counts[g],"target":TARGET} for g in GAMES},"candidates":ROWS,"ready_pool":READY},indent=2,ensure_ascii=False))
+ lines=["# URL | game: format: topic: title | license | credit"]
+ for x in READY:lines.append(" | ".join([x["link"],f'{x["game"]}: {x["format"]}: {x["topic"]}: {x["title"]}',x["license"],x["credit"]]))
+ Path("sources.txt").write_text("\\n".join(lines)+"\\n")
+ print(json.dumps({"games":counts,"platforms":platforms,"attempts":len(ROWS)},indent=2))
+if __name__=="__main__":main()
