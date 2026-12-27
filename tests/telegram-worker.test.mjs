@@ -61,6 +61,21 @@ test("dispatch OFF + no GitHub token: video action gives exact pause message, no
   assert.ok(result.telegramCalls.some(x => x.payload.text === "Dispatch OFF hai, merge ke baad chalega."));
   assert.equal(result.githubCalls.length, 0);
 });
+test("callback is acknowledged before the immediate start message", async () => {
+  const result = await send({ update_id: 7, callback_query: { id: "cb-fast", from: { id: "owner-1" },
+    message: { chat: { id: "chat-1" } }, data: "dry" } });
+  assert.equal(result.response.status, 200);
+  assert.equal(result.telegramCalls[0].url.endsWith("/answerCallbackQuery"), true);
+  assert.equal(result.telegramCalls[1].payload.text, "Kaam shuru ho gaya...");
+  assert.ok(result.telegramCalls.some(x => x.payload.text === "Dispatch OFF hai, merge ke baad chalega."));
+});
+test("queue status uses real newline characters and not literal slash-n", async () => {
+  const result = await send({ update_id: 8, callback_query: { id: "cb-newline", from: { id: "owner-1" },
+    message: { chat: { id: "chat-1" } }, data: "queue" } });
+  const message = result.telegramCalls.find(x => /Queue Status:/.test(x.payload.text));
+  assert.ok(message);
+  assert.ok(!message.payload.text.includes("\\\\n"));
+});
 test("unauthorized chat is silently ignored", async () => {
   const result = await send({ update_id: 5, message: { from: { id: "intruder" },
     chat: { id: "other-chat" }, text: "/menu" } });

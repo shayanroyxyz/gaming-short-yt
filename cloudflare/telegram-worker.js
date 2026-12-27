@@ -128,7 +128,7 @@ async function queueStatus(env) {
       readyMp4 = (artifacts.artifacts || []).filter(x => x.name === "approved-short-video" && !x.expired).length;
     } else latest = "no successful render run";
   } catch { latest = "GitHub artifact status unavailable"; }
-  return `Queue ideas: ${items.length}\\nReady MP4 artifact(s): ${readyMp4}\\nNext planned slot: ${next?.scheduled_at_utc || next?.publish_at || "not planned"}\\nLatest successful render: ${latest}\\nUpload remains blocked until you tap Approve.`;
+  return `Queue ideas: ${items.length}\nReady MP4 artifact(s): ${readyMp4}\nNext planned slot: ${next?.scheduled_at_utc || next?.publish_at || "not planned"}\nLatest successful render: ${latest}\nUpload remains blocked until you tap Approve.`;
 }
 
 async function todayReport(env) {
@@ -158,7 +158,7 @@ async function handleAction(env, chatId, action, fromId) {
   if (action === "lane_menu") return say(env, chatId, "Choose a lane:", laneMenu());
   if (action.startsWith("lane:")) {
     const lane = action.slice(5);
-    const allowed = ["auto", "roblox", "fortnite", "minecraft", "facts", "random_viral"];
+    const allowed = ["auto", "roblox", "fortnite", "minecraft", "facts"];
     if (!allowed.includes(lane)) throw new Error("Unknown lane.");
     await env.BOT_STATE?.put("selected_lane", lane);
     return say(env, chatId, `Lane saved: ${lane.toUpperCase()}`, await mainMenu(env));
@@ -171,7 +171,7 @@ async function handleAction(env, chatId, action, fromId) {
     // an approval-gated preview. No direct upload can occur here.
     const detail = await dispatch(env, "auto_upload.yml", { dry_run: "true", lane });
     const label = action === "dry" ? "Dry Run" : "Render";
-    return say(env, chatId, `${label} accepted for ${lane.toUpperCase()}. Upload needs your approval.\\n${detail}`);
+    return say(env, chatId, `${label} accepted for ${lane.toUpperCase()}. Upload needs your approval.\n${detail}`);
   }
   if (action === "repair") {
     if (String(env.ENABLE_GITHUB_DISPATCH || "").toLowerCase() !== "true")
@@ -289,7 +289,7 @@ export default {
         await say(env, chat, `Kaam start nahi hua: ${String(e.message || e).slice(0, 250)}`).catch(() => {});
       });
       ctx.waitUntil(backgroundTask);
-      await Promise.race([acknowledgement, new Promise(resolve => setTimeout(resolve, 1800))]);
+      await Promise.race([acknowledgement, new Promise(resolve => setTimeout(resolve, 900))]);
       return new Response("ok", { status: 200 });
     }
     ctx.waitUntil(processUpdate(env, update).catch(async e => {
