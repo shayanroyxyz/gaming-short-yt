@@ -44,7 +44,7 @@ def _piper_synthesize(text,out_path):
     return 0.0
 
 def synthesize_human_voice(script_text,out_mp3="/tmp/voice.wav"):
-    clean=re.sub(r"[#*_~\\[\\]()]", "", str(script_text)).strip()
+    clean=str(script_text).translate(str.maketrans("", "", "#*_~[]()")).strip()
     lines=[re.sub(r"\\s+"," ",x).strip() for x in clean.splitlines() if x.strip()]
     if not lines:lines=[clean]
     report={"voice":"","speed":1.05,"generation_seconds":0.0,"sample_audio":"/tmp/sample_voice.wav"}

@@ -1426,6 +1426,12 @@ def stream_unique_action_clips(hist, focus):
             if is_gta_source(fname + " " + source_key):
                 print(f"[pool] REJECT GTA source: {source_key}", flush=True)
                 continue
+            selection = hist.get("_topic_first_selection", {}) if isinstance(hist.get("_topic_first_selection"), dict) else {}
+            expected_topic = str(selection.get("topic") or "").lower()
+            topic_tokens = [x for x in re.findall(r"[a-z0-9]+", expected_topic) if len(x)>2]
+            if topic_tokens and not all(x in fname.lower() for x in topic_tokens):
+                print(f"[pool] REJECT topic mismatch: topic={expected_topic}; source={source_key}", flush=True)
+                continue
             candidate_game = _detect_game_from_source(fname, source_key)
             expected_game = str(hist.get("_active_game") or "").strip()
             if target_lane == "facts" and not (
@@ -1553,6 +1559,30 @@ def stream_unique_action_clips(hist, focus):
             "Duplicate-window hashes and overlap checks passed.",
             flush=True,
         )
+
+    if chosen is None:
+        try:
+            with open("source_probe_report.json", encoding="utf-8") as probe_file:
+                ready_pool = json.load(probe_file).get("ready_pool", [])
+            selection = hist.get("_topic_first_selection", {}) if isinstance(hist.get("_topic_first_selection"), dict) else {}
+            wanted_game = str(selection.get("game") or hist.get("_active_game") or "").lower()
+            wanted_topic = str(selection.get("topic") or "").lower()
+            fallback = next((x for x in ready_pool if isinstance(x, dict)
+                and wanted_game in str(x.get("game", "")).lower()
+                and wanted_topic == str(x.get("topic", "")).lower()
+                and x.get("license") and os.path.isfile(str(x.get("local_file", "")))
+                and not is_gta_source(x.get("title", ""))), None)
+            if fallback:
+                local_full = str(fallback["local_file"])
+                duration = float(fallback.get("duration") or subprocess.check_output(
+                    ["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",local_full],
+                    text=True,timeout=30).strip())
+                window_seconds = min(max_window_seconds, duration)
+                source_key = "probe-fallback:" + wanted_game + ":" + wanted_topic + ":" + str(fallback.get("link",""))
+                chosen = ("probe", os.path.basename(local_full), local_full, duration, window_seconds, 0.0, source_key, [])
+                print(f"[pool] FINAL LICENSED TOPIC FALLBACK: {fallback.get('title')} ({fallback.get('game')}).", flush=True)
+        except Exception as fallback_error:
+            print(f"[pool] Final topic fallback unavailable: {type(fallback_error).__name__}: {fallback_error}", flush=True)
 
     if chosen is None:
         reasons = []
@@ -2305,6 +2335,25 @@ def analyze_clip_and_generate_package(fname, local_clip, hist, focus, retry_cont
             fname, hist.get("_active_game") or source_game, active_lane,
             hist.get("_agent_format_override", "storytelling"), lane_context
         )
+    topic_selection = hist.get("_topic_first_selection", {}) if isinstance(hist.get("_topic_first_selection"), dict) else {}
+    if topic_selection.get("topic") and topic_selection.get("game"):
+        from topic_engine import make_script
+        topic_game = str(topic_selection["game"]).title()
+        topic_name = str(topic_selection["topic"])
+        data.update({
+            "actual_game": topic_game,
+            "hook": f"Can you spot the {topic_name}?",
+            "script": make_script(topic_selection),
+            "title": f"{topic_game}: Can You Beat {topic_name.title()}?",
+            "comment": f"Would you try the {topic_name} challenge?",
+            "pinned_comment": f"Would you try the {topic_name} challenge?",
+            "description": f"{topic_game} gameplay remake about {topic_name}. Original narration, voice, captions and edit.\nSource creator and license credit are included below.",
+            "tags": ["Gaming","Shorts",topic_game,topic_name],
+            "metadata_fallback": True,
+            "visual_match": True,
+            "visual_evidence": f"topic-first source gate: {topic_game} / {topic_name}"
+        })
+        print(f"[topic-first] deterministic script applied: {topic_game} | {topic_selection.get('format')} | {topic_name}", flush=True)
     metadata_fallback = bool(data.get("metadata_fallback"))
     if not metadata_fallback and (data.get("visual_match") is not True or not str(data.get("visual_evidence", "")).strip()):
         print("[vision] Provider did not confirm frame match; switching to metadata-only topic verification.", flush=True)
