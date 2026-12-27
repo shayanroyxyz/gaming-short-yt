@@ -38,20 +38,33 @@ def _kokoro_synthesize(lines,out_path):
     sf.write(out_path,np.concatenate(parts),24000,subtype="PCM_16")
     return time.time()-started
 
-def _piper_synthesize(text,out_path):
-    import shutil
+def _piper_synthesize(lines,out_path):
+    import shutil,tempfile,time
+    import numpy as np,soundfile as sf
     binary=shutil.which("piper");model=os.environ.get("PIPER_MODEL","")
     if not binary or not model or not os.path.isfile(model):
         raise RuntimeError("Piper fallback unavailable: piper binary or PIPER_MODEL missing")
-    p=subprocess.run([binary,"--model",model,"--output_file",out_path],input=text,text=True,capture_output=True,timeout=120)
-    if p.returncode or not os.path.isfile(out_path):raise RuntimeError(p.stderr or "Piper produced no audio")
-    return 0.0
+    if isinstance(lines,str):lines=[x.strip() for x in re.split(r"(?<=[.!?])\s+",lines) if x.strip()]
+    started=time.time();parts=[];pause=np.zeros(int(0.18*22050),dtype=np.float32)
+    with tempfile.TemporaryDirectory() as td:
+        for idx,line in enumerate(lines):
+            segment=os.path.join(td,f"line_{idx:03d}.wav")
+            p=subprocess.run([binary,"--model",model,"--output_file",segment],input=line,text=True,capture_output=True,timeout=120)
+            if p.returncode or not os.path.isfile(segment):raise RuntimeError(p.stderr or f"Piper produced no audio for line {idx+1}")
+            samples,sr=sf.read(segment,dtype="float32")
+            if sr!=22050:raise RuntimeError(f"Piper sample rate unexpected: {sr}")
+            parts.append(np.asarray(samples).reshape(-1))
+            if idx<len(lines)-1:parts.append(pause)
+    sf.write(out_path,np.concatenate(parts),22050,subtype="PCM_16")
+    return time.time()-started
 
 def synthesize_human_voice(script_text,out_mp3="/tmp/voice.wav"):
     clean=str(script_text).translate(str.maketrans("", "", "#*_~[]()")).strip()
-    lines=[re.sub(r"\\s+"," ",x).strip() for x in clean.splitlines() if x.strip()]
+    lines=[re.sub(r"\s+"," ",x).strip() for x in clean.splitlines() if x.strip()]
+    if len(lines)<=1 and lines:
+        lines=[x.strip() for x in re.split(r"(?<=[.!?])\s+",lines[0]) if x.strip()]
     if not lines:lines=[clean]
-    report={"voice":"","speed":1.05,"hook_speed":0.98,"generation_seconds":0.0,"sample_audio":"/tmp/sample_voice.wav"}
+    report={"voice":"","speed":1.05,"hook_speed":0.98,"generation_seconds":0.0,"sample_audio":"sample_voice.wav"}
     started=__import__("time").time()
     try:
         elapsed=_kokoro_synthesize(lines,out_mp3)
@@ -60,7 +73,7 @@ def synthesize_human_voice(script_text,out_mp3="/tmp/voice.wav"):
     except Exception as kokoro_error:
         print(f"[voice] Kokoro failed: {type(kokoro_error).__name__}: {kokoro_error}; trying Piper.",flush=True)
         try:
-            elapsed=_piper_synthesize(" ".join(lines),out_mp3)
+            elapsed=_piper_synthesize(lines,out_mp3)
             report.update(voice="Piper fallback",generation_seconds=round(elapsed,2))
         except Exception as piper_error:
             print(f"[voice] Piper failed: {type(piper_error).__name__}: {piper_error}; using Edge last resort.",flush=True)

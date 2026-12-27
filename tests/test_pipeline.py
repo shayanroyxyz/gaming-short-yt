@@ -336,6 +336,14 @@ class PipelineRegressionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             main._validate_game_consistency("GTA 6 secret?", "A GTA 6 moment. Would you?", "GTA 5")
 
+    def test_kokoro_voice_uses_line_breaks_speed_and_workspace_sample(self):
+        source=open(render_engine.__file__,encoding="utf-8").read()
+        self.assertIn('KPipeline(lang_code="a")',source)
+        self.assertIn('pipe(line,voice="am_michael",speed=line_speed)',source)
+        self.assertIn('line_speed=0.98 if idx==0 else 1.05',source)
+        self.assertIn('"sample_audio":"sample_voice.wav"',source)
+        self.assertIn('elapsed=_piper_synthesize(lines,out_mp3)',source)
+
     def test_youtube_flat_search_ids_become_downloadable_urls(self):
         payload={"entries":[{"id":"abcdefghijk","url":"abcdefghijk","title":"Minecraft Ravine Jump",
                              "extractor_key":"Youtube"}]}
