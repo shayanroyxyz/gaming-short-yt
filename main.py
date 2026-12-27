@@ -98,6 +98,7 @@ from google.auth.transport.requests import Request
 import socket
 from google import genai
 import agent_system as _agent_system
+from pool_policy import is_gta_source, select_reuse_window
 from schedule_utils import youtube_scheduled_status as _youtube_scheduled_status
 
 def _discover_gemini_models(api_key):
@@ -1006,6 +1007,20 @@ def _external_window_from_candidate(url, label, hist, declared_license=""):
         return None
 
     title = str(metadata.get("title") or label or "licensed_gameplay").strip()
+    if is_gta_source(title + " " + url):
+        print(f"[source] REJECT GTA candidate: {title}", flush=True)
+        return None
+    selection = hist.get("_topic_first_selection", {}) if isinstance(hist.get("_topic_first_selection"), dict) else {}
+    expected_game = str(selection.get("game") or game_hint or lane or "").lower()
+    expected_topic = str(selection.get("topic") or hist.get("_active_context", {}).get("topic") or "").lower()
+    if expected_game and expected_game not in title.lower():
+        print(f"[source] REJECT game mismatch: expected={expected_game}; title={title}", flush=True)
+        return None
+    if expected_topic:
+        tokens = [x for x in re.findall(r"[a-z0-9]+", expected_topic) if len(x)>2]
+        if tokens and not all(x in title.lower() for x in tokens):
+            print(f"[source] REJECT topic mismatch: topic={expected_topic}; title={title}", flush=True)
+            return None
     source_key = "external:" + str(metadata.get("webpage_url") or url)
     used_entries = [
         entry for entry in (
@@ -1213,11 +1228,13 @@ def _discover_external_source_window(hist, lane="", game_hint=""):
             candidates.append((url, declared_license, label))
             if license_url:
                 print(f"[source] Declared license reference for {label}: {license_url}", flush=True)
-        elif urllib.parse.urlparse(url).netloc.lower() in ("commons.wikimedia.org", "www.commons.wikimedia.org"):
-            # Commons candidates are checked against imageinfo extmetadata before download.
+        elif urllib.parse.urlparse(url).scheme in ("http", "https"):
+            # The probe records topic/game candidates; yt-dlp independently rechecks rights.
             candidates.append((url, declared_license, label))
+            if license_url:
+                print(f"[source] License reference for {label}: {license_url}", flush=True)
         else:
-            print(f"[source] Existing source skipped unless CC/PD rights can be verified: {url[:140]}", flush=True)
+            print(f"[source] Invalid source URL skipped: {url[:140]}", flush=True)
 
     # If the repository's existing Archive.org URL is not reusable, search only CC/PD gameplay media.
     candidates.extend(_archive_cc_candidates())
@@ -1299,17 +1316,32 @@ def stream_unique_action_clips(hist, focus):
     else:
         remote_errors.append("RCLONE_CONF missing; cloud pool unavailable")
         print("[pool] RCLONE_CONF missing; skipping cloud listing and trying licensed repository sources.", flush=True)
-    requested_focus = str(focus or "").strip().lower()
+    requested_focus = str(os.environ.get("BOT_LANE") or focus or "").strip().lower()
     target_lane = requested_focus if requested_focus in lane_config else _choose_configured_lane(hist, lane_config)
+    if target_lane == "random_viral":
+        target_lane = _choose_configured_lane(hist, lane_config)
+        print("[lane] legacy Random lane disabled; using approved weighted lane.", flush=True)
     allowed_folders = lane_folder_map.get(target_lane, [])
     pool = [(remote, name) for remote, name in pool
             if any(name == folder or name.startswith(folder.rstrip("/") + "/")
-                   for folder in allowed_folders)]
+                   for folder in allowed_folders) and not is_gta_source(name)]
     print(f"[lane/source] selected_lane={target_lane}; allowed_folders={allowed_folders}; "
           f"candidate_files={len(pool)}; configured_lanes={','.join(lane_folder_map)}", flush=True)
     hist["_active_lane"] = target_lane
     hist["_active_game"] = ""
     hist["_active_context"] = {}
+    try:
+        with open("run_selection.json", encoding="utf-8") as selection_file:
+            topic_selection = json.load(selection_file)
+        if str(topic_selection.get("lane", "")).lower() == target_lane:
+            hist["_topic_first_selection"] = topic_selection
+            hist["_active_game"] = str(topic_selection.get("game", "")).title()
+            hist["_active_context"] = {"selected": {"name": topic_selection.get("topic", "")},
+                                       "topic": topic_selection.get("topic", ""),
+                                       "format": topic_selection.get("format", "")}
+            print("[topic-first] " + json.dumps(topic_selection, ensure_ascii=False), flush=True)
+    except (OSError, ValueError, TypeError):
+        topic_selection = {}
     game_hint = ""
     if target_lane == "roblox":
         trends = _roblox_live_trends(lane_parser, hist.get('_agent_trends'))
@@ -1391,6 +1423,9 @@ def stream_unique_action_clips(hist, focus):
             if ext not in (".mp4", ".mkv", ".webm"):
                 continue
             source_key = f"{remote}:{fname}"
+            if is_gta_source(fname + " " + source_key):
+                print(f"[pool] REJECT GTA source: {source_key}", flush=True)
+                continue
             candidate_game = _detect_game_from_source(fname, source_key)
             expected_game = str(hist.get("_active_game") or "").strip()
             if target_lane == "facts" and not (
@@ -1472,7 +1507,7 @@ def stream_unique_action_clips(hist, focus):
                 if available_starts:
                     fallback_candidates.append((
                         used_ratio, remote, fname, local_full, duration,
-                        window_seconds, available_starts, source_key, starts_used,
+                        window_seconds, available_starts, source_key, starts_used, False,
                     ))
                     print(
                         f"[pool] {source_key}: {used_ratio:.0%} used; "
@@ -1480,7 +1515,13 @@ def stream_unique_action_clips(hist, focus):
                         flush=True,
                     )
                 else:
-                    print(f"[pool] {source_key}: no unused non-overlapping window remains.", flush=True)
+                    reuse_start = select_reuse_window(duration, window_seconds, starts_used)
+                    if reuse_start is not None:
+                        fallback_candidates.append((1.0, remote, fname, local_full, duration,
+                                                    window_seconds, [reuse_start], source_key, starts_used, True))
+                        print(f"[pool] REUSE_OLDEST candidate: {source_key}@{reuse_start:.1f}s; pool exhausted.", flush=True)
+                    else:
+                        print(f"[pool] {source_key}: no alternate segment; trying final fallback.", flush=True)
             except Exception as exc:
                 print(f"[pool] Source skipped: {source_key}: {type(exc).__name__}: {exc}", flush=True)
 
@@ -1498,8 +1539,9 @@ def stream_unique_action_clips(hist, focus):
         fallback_candidates.sort(key=lambda candidate: (candidate[0], -len(candidate[6])))
         (
             used_ratio, remote, fname, local_full, duration,
-            window_seconds, available_starts, source_key, starts_used,
+            window_seconds, available_starts, source_key, starts_used, reuse_old,
         ) = fallback_candidates[0]
+        hist["_reuse_old_window"] = bool(reuse_old)
         start_second = random.choice(available_starts)
         chosen = (
             remote, fname, local_full, duration, window_seconds,
@@ -1540,8 +1582,8 @@ def stream_unique_action_clips(hist, focus):
         selected_game in ("Fortnite", "Minecraft") or selected_game.startswith("Roblox")
     ):
         raise RuntimeError(f"FACTS_LANE_GAME_REJECTED: {selected_game} from {source_key}")
-    if target_lane == "random_viral" and selected_game in ("GTA 5", "GTA 6"):
-        raise RuntimeError(f"RANDOM_LANE_GTA_REJECTED: {source_key}")
+    if is_gta_source(source_key + " " + fname):
+        raise RuntimeError(f"GTA_SOURCE_REJECTED: {source_key}")
     if selected_game == "Gaming":
         raise RuntimeError(f"CLIP_GAME_UNIDENTIFIED: refusing source without a game identity: {source_key}")
     if not hist.get("_active_game") or hist.get("_active_game") == "":
@@ -1578,10 +1620,13 @@ def stream_unique_action_clips(hist, focus):
         raise RuntimeError(f"Extracted gameplay window has invalid duration: {window_duration:.2f}s")
 
     source_hash = source_window_hash(source_key, start_second, window_seconds)
-    if source_hash in used_hashes:
+    if source_hash in used_hashes and not hist.get("_reuse_old_window"):
         raise RuntimeError(
             f"Duplicate {window_seconds:.0f}-second source window detected: {source_key} at {start_second:.0f}s"
         )
+    if hist.get("_reuse_old_window"):
+        print(f"[pool] REUSED_OLD_CLIP with alternate cut: {source_key}@{start_second:.1f}s", flush=True)
+        hist["_reuse_old_window"] = False
 
     used_sources.append(f"{source_key}@{start_second:.0f}s")
     hist["used_sources"] = used_sources[-500:]

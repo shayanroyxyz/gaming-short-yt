@@ -1,58 +1,75 @@
 import os, re, random, subprocess, asyncio
 import edge_tts
 
-NEURAL_VOICES = ["en-US-AndrewMultilingualNeural"]
+NEURAL_VOICES = ["am_michael"]
 LAST_CAPTION_ALIGNMENT = {}
+LAST_VOICE_REPORT = {}
 
-# ASS BGR colors for animated captions; adjacent chunks never repeat a color.
-PALETTE_BGR = [
-    "&H0014D8FF&",  # Gold / yellow
-    "&H00FFF200&",  # Electric cyan
-    "&H005EFF00&",  # Neon lime
-    "&H00008CFF&",  # Bright orange
-    "&H00FF4DFF&",  # Hot magenta
-    "&H00FFFFFF&",  # White
-]
+def _edge_synthesize(text,out_path):
+    async def _run():
+        comm=edge_tts.Communicate(text,"en-US-AndrewMultilingualNeural",rate="+1%",pitch="-1Hz")
+        audio=[];words=[]
+        async for chunk in comm.stream():
+            if chunk.get("type")=="audio":audio.append(chunk.get("data",b""))
+            elif chunk.get("type")=="WordBoundary":
+                st=float(chunk.get("offset",0))/10000000
+                words.append({"text":chunk.get("text",""),"start":st,"end":st+float(chunk.get("duration",0))/10000000})
+        with open(out_path,"wb") as f:
+            for part in audio:f.write(part)
+        if not audio:raise RuntimeError("Edge TTS returned no audio")
+        return words
+    return asyncio.run(_run())
 
+def _kokoro_synthesize(lines,out_path):
+    import time,numpy as np,soundfile as sf
+    from kokoro import KPipeline
+    started=time.time();pipe=KPipeline(lang_code="a");parts=[];pause=np.zeros(int(0.18*24000),dtype=np.float32)
+    for idx,line in enumerate(lines):
+        emitted=False
+        for _g,_p,audio in pipe(line,voice="am_michael",speed=1.05):
+            samples=np.asarray(audio,dtype=np.float32).reshape(-1)
+            if samples.size:parts.append(samples);emitted=True
+        if not emitted:raise RuntimeError(f"Kokoro returned no audio for line {idx+1}")
+        if idx<len(lines)-1:parts.append(pause)
+    sf.write(out_path,np.concatenate(parts),24000,subtype="PCM_16")
+    return time.time()-started
 
-async def _tts_async(text, out_mp3, voice):
-    # A slightly slower delivery keeps the 45–62-word format inside its 18–26s runtime.
-    comm = edge_tts.Communicate(text, voice, rate=random.choice(("-3%", "-1%", "+1%")), pitch="-1Hz")
-    audio_parts, word_boundaries = [], []
-    async for chunk in comm.stream():
-        if chunk.get("type") == "audio":
-            audio_parts.append(chunk.get("data", b""))
-        elif chunk.get("type") == "WordBoundary":
-            word_boundaries.append({
-                "text": chunk.get("text", ""),
-                "start": float(chunk.get("offset", 0)) / 10_000_000,
-                "duration": float(chunk.get("duration", 0)) / 10_000_000,
-            })
-    if not audio_parts:
-        raise RuntimeError("Edge TTS returned no audio data")
-    with open(out_mp3, "wb") as f:
-        for part in audio_parts:
-            f.write(part)
-    return word_boundaries
+def _piper_synthesize(text,out_path):
+    import shutil
+    binary=shutil.which("piper");model=os.environ.get("PIPER_MODEL","")
+    if not binary or not model or not os.path.isfile(model):
+        raise RuntimeError("Piper fallback unavailable: piper binary or PIPER_MODEL missing")
+    p=subprocess.run([binary,"--model",model,"--output_file",out_path],input=text,text=True,capture_output=True,timeout=120)
+    if p.returncode or not os.path.isfile(out_path):raise RuntimeError(p.stderr or "Piper produced no audio")
+    return 0.0
 
-
-def synthesize_human_voice(script_text, out_mp3="/tmp/voice.mp3"):
-    clean = re.sub(r"[#*_~\[\]()]", "", script_text).strip()
-    voice = "en-US-AndrewMultilingualNeural"
+def synthesize_human_voice(script_text,out_mp3="/tmp/voice.wav"):
+    clean=re.sub(r"[#*_~\\[\\]()]", "", str(script_text)).strip()
+    lines=[re.sub(r"\\s+"," ",x).strip() for x in clean.splitlines() if x.strip()]
+    if not lines:lines=[clean]
+    report={"voice":"","speed":1.05,"generation_seconds":0.0,"sample_audio":"/tmp/sample_voice.wav"}
+    started=__import__("time").time()
     try:
-        boundaries = asyncio.run(_tts_async(clean, out_mp3, voice))
-    except Exception as exc:
-        print(f"TTS voice {voice} failed; using Christopher fallback: {exc}")
-        voice = "en-US-ChristopherNeural"
-        boundaries = asyncio.run(_tts_async(clean, out_mp3, voice))
-    dur = float(subprocess.check_output([
-        "ffprobe", "-v", "error", "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1", out_mp3
-    ], text=True, timeout=60).strip())
-    if not (0.5 < dur < 180):
-        raise RuntimeError(f"Generated voice duration is invalid: {dur}")
-    return out_mp3, dur, voice, boundaries
-
+        elapsed=_kokoro_synthesize(lines,out_mp3)
+        report.update(voice="Kokoro-82M am_michael",generation_seconds=round(elapsed,2))
+        print("[voice] Kokoro-82M am_michael speed=1.05; line-by-line generation complete.",flush=True)
+    except Exception as kokoro_error:
+        print(f"[voice] Kokoro failed: {type(kokoro_error).__name__}: {kokoro_error}; trying Piper.",flush=True)
+        try:
+            elapsed=_piper_synthesize(" ".join(lines),out_mp3)
+            report.update(voice="Piper fallback",generation_seconds=round(elapsed,2))
+        except Exception as piper_error:
+            print(f"[voice] Piper failed: {type(piper_error).__name__}: {piper_error}; using Edge last resort.",flush=True)
+            boundaries=_edge_synthesize(" ".join(lines),out_mp3)
+            report.update(voice="Edge TTS last resort (en-US-AndrewMultilingualNeural)",speed=1.01,word_boundaries=boundaries)
+    if not report.get("word_boundaries"):report["word_boundaries"]=transcribe_word_timestamps(out_mp3)
+    duration=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",out_mp3],text=True,timeout=60).strip())
+    if not (0.5<duration<180):raise RuntimeError(f"Generated voice duration invalid: {duration}")
+    import shutil
+    shutil.copy2(out_mp3,report["sample_audio"])
+    report["generation_seconds"]=round(report.get("generation_seconds") or (__import__("time").time()-started),2)
+    LAST_VOICE_REPORT.clear();LAST_VOICE_REPORT.update(report)
+    return out_mp3,duration,report["voice"],report["word_boundaries"]
 
 def transcribe_word_timestamps(audio_path, model_name="tiny.en"):
     """Transcribe the final silence-trimmed voice track with CPU int8 word alignment."""

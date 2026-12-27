@@ -1,7 +1,7 @@
 """Pool exhaustion recovery and absolute GTA exclusion."""
 import re
 def is_gta_source(value):
- return bool(re.search(r"\\b(?:gta\\s*[456]?|gtav|gtavi|grand theft auto)\\b",str(value or ""),re.I))
+ return bool(re.search(r"\b(?:gta\s*[456]?|gtav|gtavi|grand theft auto)\b",str(value or ""),re.I))
 def select_reuse_window(duration,window_seconds,used_starts):
  duration=float(duration);window_seconds=float(window_seconds)
  if duration<window_seconds+1.0:return None

@@ -37,7 +37,7 @@ def links_for(platform,template,query,domain):
  if not links:
   try:
    r=S.get(target,timeout=20);r.raise_for_status()
-   for raw in re.findall(r'href=["\\']([^"\\']+)["\\']',r.text):
+   for raw in re.findall(r'href=["\']([^"\']+)["\']',r.text):
     raw=html.unescape(raw)
     if raw.startswith("//"):raw="https:"+raw
     elif raw.startswith("/"):raw="https://"+domain+raw
@@ -53,12 +53,12 @@ def probe_candidate(game,fmt,topic,platform,url,index):
  title=str(info.get("title") or "");desc=str(info.get("description") or "")
  lic=str(info.get("license") or info.get("license_name") or info.get("licenseurl") or "")
  creator=str(info.get("uploader") or info.get("channel") or "Unknown")
- if re.search(r"\\b(?:gta\\s*[456]?|gtav|gtavi|grand theft auto)\\b",title+" "+url,re.I):
+ if re.search(r"\b(?:gta\s*[456]?|gtav|gtavi|grand theft auto)\b",title+" "+url,re.I):
   log(game,fmt,topic,platform,title,url,"rejected","GTA content prohibited",creator,lic);return False
  if game not in title.lower():log(game,fmt,topic,platform,title,url,"rejected","Title game mismatch",creator,lic);return False
  tokens=[x.lower() for x in re.findall(r"[a-z0-9]+",topic) if len(x)>2]
  if not all(x in title.lower() for x in tokens):log(game,fmt,topic,platform,title,url,"rejected","Title does not contain topic tokens",creator,lic);return False
- if re.search(r"face\\s?cam|webcam|reaction|react|watermark|subscribe",title+" "+desc,re.I):
+ if re.search(r"face\s?cam|webcam|reaction|react|watermark|subscribe",title+" "+desc,re.I):
   log(game,fmt,topic,platform,title,url,"rejected","Facecam/reaction/watermark metadata",creator,lic);return False
  if not any(x in lic.lower() for x in ("creative commons","cc-by","cc by","public domain","cc0","pdm")):
   log(game,fmt,topic,platform,title,url,"rejected","No verifiable CC/public-domain license metadata",creator,lic);return False
@@ -80,7 +80,7 @@ def probe_candidate(game,fmt,topic,platform,url,index):
   if cv.returncode or not dest.exists() or dest.stat().st_size<10000:
    log(game,fmt,topic,platform,title,url,"failed","ffmpeg conversion: "+cv.stderr,creator,lic);return False
   item={"game":game,"format":fmt,"topic":topic,"platform":platform,"creator":creator,"link":url,"license":lic,"credit":f"{creator} — {lic}; {url}","local_file":str(dest),"duration":duration,"resolution":f"{width}x{height}","size_bytes":dest.stat().st_size,"title":title}
-  READY.append(item);dest.with_suffix(".json").write_text(json.dumps(item,indent=2)+"\\n")
+  READY.append(item);dest.with_suffix(".json").write_text(json.dumps(item,indent=2)+"\n")
   log(game,fmt,topic,platform,title,url,"downloaded","",creator,lic);return True
 def main():
  try:sel=json.loads(Path("run_selection.json").read_text())
@@ -102,17 +102,17 @@ def main():
   for side in folder.glob("*.json"):
    try:
     item=json.loads(side.read_text())
-    if item.get("game")==game and item.get("topic") and item.get("license") and not re.search(r"\\b(?:gta\\s*[456]?|gtav|gtavi|grand theft auto)\\b",item.get("title",""),re.I):
+    if item.get("game")==game and item.get("topic") and item.get("license") and not re.search(r"\b(?:gta\s*[456]?|gtav|gtavi|grand theft auto)\b",item.get("title",""),re.I):
      if not any(x.get("local_file")==item.get("local_file") for x in READY):READY.append(item)
    except Exception:pass
  counts={g:sum(x["game"]==g for x in READY) for g in GAMES};platforms={}
  for platform,_,_ in PLATFORMS:
   rows=[x for x in ROWS if x["platform"]==platform]
   platforms[platform]={"tried":len(rows),"downloaded":sum(x["result"]=="downloaded" for x in rows),"failed":sum(x["result"] in ("failed","search_failed") for x in rows),"rejected":sum(x["result"]=="rejected" for x in rows)}
- Path("probe_attempts.jsonl").write_text("".join(json.dumps(x,ensure_ascii=False)+"\\n" for x in ROWS))
+ Path("probe_attempts.jsonl").write_text("".join(json.dumps(x,ensure_ascii=False)+"\n" for x in ROWS))
  Path("source_probe_report.json").write_text(json.dumps({"platforms":platforms,"games":{g:{"ready":counts[g],"target":TARGET} for g in GAMES},"candidates":ROWS,"ready_pool":READY},indent=2,ensure_ascii=False))
  lines=["# URL | game: format: topic: title | license | credit"]
  for x in READY:lines.append(" | ".join([x["link"],f'{x["game"]}: {x["format"]}: {x["topic"]}: {x["title"]}',x["license"],x["credit"]]))
- Path("sources.txt").write_text("\\n".join(lines)+"\\n")
+ Path("sources.txt").write_text("\n".join(lines)+"\n")
  print(json.dumps({"games":counts,"platforms":platforms,"attempts":len(ROWS)},indent=2))
 if __name__=="__main__":main()
