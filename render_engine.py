@@ -576,6 +576,7 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
         if vertical_source else
         "scale=1080:1920:force_original_aspect_ratio=decrease:flags=lanczos"
     )
+    comparison_mode = str(format_mode or "").strip().lower() == "99_vs_1"
     hook_y = 140
     caption_anchor_y = 1620
     label_safe = 984 + 120 if comparison_mode else 0
@@ -595,7 +596,6 @@ def render_full_bleed_short(src_video, script_text, out_video="/tmp/final_short.
     if source_dur < segment_dur:
         raise RuntimeError("Gameplay source is shorter than one required cut.")
     ranked_starts = _score_motion_windows(src_video, source_dur, segment_dur, step=0.25)
-    comparison_mode = str(format_mode or "").strip().lower() == "99_vs_1"
     opening_start, opening_metrics = select_opening_window(
         src_video, ranked_starts, segment_dur, label="visual-gate", require_strict=comparison_mode
     )
