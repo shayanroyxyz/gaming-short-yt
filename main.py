@@ -2798,7 +2798,16 @@ if __name__ == "__main__":
             ig_caption = f"{game_for_template}: 99% vs 1% — backward replay vs forward replay. Which side gets it right?"
             tags = ["Gaming", "Shorts", game_for_template, "99 vs 1", "Challenge"]
             creative_angle = "clip_focused"
-            print("[script] Keyless 99_vs_1 dry-run template selected; no AI provider required.", flush=True)
+            selected_topic = hist.get("_topic_first_selection", {})
+            if isinstance(selected_topic, dict) and selected_topic.get("topic"):
+                from topic_engine import make_script
+                script = make_script(selected_topic)
+                topic_label = str(selected_topic["topic"])
+                top_hook = script.splitlines()[0][:80]
+                title = f"{game_for_template}: Which way wins for {topic_label}?"
+                first_comment = f"Would you choose the right way for {topic_label}?"
+                ig_caption = f"{game_for_template}: 99% vs 1% on {topic_label}. Which way is correct?"
+            print("[script] Keyless topic-specific 99_vs_1 dry-run template selected; no AI provider required.", flush=True)
         else:
             title, top_hook, script, first_comment, ig_caption, tags, creative_angle = generate_viral_package(
                 fname, hist, focus, local_clip, source_hint=source_key

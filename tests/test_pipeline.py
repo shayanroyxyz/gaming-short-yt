@@ -437,6 +437,11 @@ class PipelineRegressionTests(unittest.TestCase):
         ))
         self.assertFalse(main._has_verbal_loop("No repeated word here."))
 
+    def test_99_vs_1_main_uses_selected_topic_script(self):
+        source=open(main.__file__,encoding="utf-8").read()
+        self.assertIn('script = make_script(selected_topic)',source)
+        self.assertIn('title = f"{game_for_template}: Which way wins for {topic_label}?"',source)
+
     def test_minecraft_99_vs_1_keeps_question_hook_and_verbal_loop(self):
         source_path = os.path.join(os.path.dirname(main.__file__), "main.py")
         with open(source_path, encoding="utf-8") as source_file:
