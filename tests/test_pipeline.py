@@ -338,7 +338,7 @@ class PipelineRegressionTests(unittest.TestCase):
 
     def test_layout_gate_preserves_landscape_and_fills_vertical_foreground(self):
         source=open(render_engine.__file__,encoding="utf-8").read()
-        self.assertIn("import json",source)
+        self.assertRegex(source,r"^import .*[, ]json$")
         self.assertIn('"scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920"',source)
         self.assertIn('"scale=1080:1920:force_original_aspect_ratio=decrease:flags=lanczos"',source)
         self.assertIn('"foreground_crop": bool(vertical_source)',source)
