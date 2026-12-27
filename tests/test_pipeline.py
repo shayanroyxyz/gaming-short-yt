@@ -9,6 +9,8 @@ from unittest.mock import patch
 
 import main
 import render_engine
+import source_probe
+import topic_engine
 
 
 class PipelineRegressionTests(unittest.TestCase):
@@ -333,6 +335,23 @@ class PipelineRegressionTests(unittest.TestCase):
     def test_game_copy_rejects_wrong_game_claim(self):
         with self.assertRaises(ValueError):
             main._validate_game_consistency("GTA 6 secret?", "A GTA 6 moment. Would you?", "GTA 5")
+
+    def test_youtube_flat_search_ids_become_downloadable_urls(self):
+        payload={"entries":[{"id":"abcdefghijk","url":"abcdefghijk","title":"Minecraft Ravine Jump",
+                             "extractor_key":"Youtube"}]}
+        fake=__import__("subprocess").CompletedProcess([],0,json.dumps(payload),"")
+        with patch.object(source_probe,"run",return_value=fake):
+            urls,error=source_probe.links_for("YouTube","ytsearch10:{q}","minecraft ravine jump gameplay no commentary","youtube.com")
+        self.assertEqual(urls,["https://www.youtube.com/watch?v=abcdefghijk"])
+        self.assertEqual(error,"")
+
+    def test_topic_selector_builds_game_specific_query_and_rotates_format(self):
+        first=topic_engine.choose_topic({"format_history":["story"]},forced_lane="minecraft")
+        self.assertEqual(first["lane"],"minecraft")
+        self.assertIn("minecraft",first["search_query"])
+        self.assertIn(first["topic"],first["search_query"])
+        self.assertIn("gameplay no commentary",first["search_query"])
+        self.assertNotEqual(first["format"],"story")
 
     def test_external_source_rejects_gta_before_metadata_lookup(self):
         with patch.object(main, "_yt_dlp_metadata") as metadata:

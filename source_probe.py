@@ -31,6 +31,12 @@ def links_for(platform,template,query,domain):
    d=json.loads(p.stdout.splitlines()[-1])
    for row in d.get("entries") or [d]:
     u=row.get("webpage_url") or row.get("original_url") or row.get("url")
+    # Flat YouTube search entries frequently expose only an 11-character video ID.
+    if not (u and str(u).startswith("http")) and platform=="YouTube":
+     ident=str(row.get("id") or u or "").strip()
+     extractor=str(row.get("extractor_key") or row.get("ie_key") or row.get("extractor") or "").lower()
+     if ident and ("youtube" in extractor or re.fullmatch(r"[A-Za-z0-9_-]{11}",ident)):
+      u="https://www.youtube.com/watch?v="+ident
     if u and str(u).startswith("http"):links.append(str(u))
   except Exception as e:error=f"yt-dlp parse: {type(e).__name__}: {e}"
  else:error=(p.stderr or p.stdout or "yt-dlp search unavailable")[-400:]
@@ -56,8 +62,12 @@ def probe_candidate(game,fmt,topic,platform,url,index):
  if re.search(r"\b(?:gta\s*[456]?|gtav|gtavi|grand theft auto)\b",title+" "+url,re.I):
   log(game,fmt,topic,platform,title,url,"rejected","GTA content prohibited",creator,lic);return False
  if game not in title.lower():log(game,fmt,topic,platform,title,url,"rejected","Title game mismatch",creator,lic);return False
- tokens=[x.lower() for x in re.findall(r"[a-z0-9]+",topic) if len(x)>2]
- if not all(x in title.lower() for x in tokens):log(game,fmt,topic,platform,title,url,"rejected","Title does not contain topic tokens",creator,lic);return False
+ def norm_token(value):
+  value=value.lower()
+  return value[:-1] if len(value)>4 and value.endswith("s") else value
+ tokens=[norm_token(x) for x in re.findall(r"[a-z0-9]+",topic) if len(x)>2]
+ title_tokens={norm_token(x) for x in re.findall(r"[a-z0-9]+",title)}
+ if not all(x in title_tokens for x in tokens):log(game,fmt,topic,platform,title,url,"rejected","Title does not contain topic tokens",creator,lic);return False
  if re.search(r"face\s?cam|webcam|reaction|react|watermark|subscribe",title+" "+desc,re.I):
   log(game,fmt,topic,platform,title,url,"rejected","Facecam/reaction/watermark metadata",creator,lic);return False
  if not any(x in lic.lower() for x in ("creative commons","cc-by","cc by","public domain","cc0","pdm")):
@@ -112,6 +122,20 @@ def main():
     Path("topic_script.txt").write_text(sel["script"]+"\n")
     print("TOPIC_CHANGED_AFTER_NO_MATCH",json.dumps(sel),flush=True)
    if after>before or after>=TARGET:break
+ # If the selected topic has no usable source, retarget only to a game that has a
+ # verified, downloaded candidate; regenerate the script before rendering it.
+ selected_game=str(sel.get("game") or active).lower()
+ if not any(x.get("game")==selected_game for x in READY):
+  fallback=next((x for x in READY if x.get("game") in ("minecraft","roblox","fortnite")),None)
+  if fallback:
+   game=fallback["game"];topic=str(fallback.get("topic") or fallback.get("title") or "")
+   sel.update(lane=game,game=game,topic=topic,
+              search_query=f"{game} {topic} gameplay no commentary")
+   from topic_engine import make_script
+   sel["script"]=make_script(sel)
+   Path("run_selection.json").write_text(json.dumps(sel,indent=2)+"\\n")
+   Path("topic_script.txt").write_text(sel["script"]+"\\n")
+   print("TOPIC_RETARGETED_TO_VERIFIED_POOL",json.dumps(sel,ensure_ascii=False),flush=True)
  for game in GAMES:
   folder=Path(game.title()+"_Clips");folder.mkdir(exist_ok=True)
   for side in folder.glob("*.json"):
